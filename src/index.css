@@ -2530,3 +2530,45 @@ td,th{padding:12px 13px}
   .dashboard-welcome-card { flex-direction: column; }
   .dashboard-welcome-datetime { justify-items: start; text-align: left; }
 }
+
+
+/* Keep the search field border on its wrapper only. Prevent browser and
+   inherited form-control styles from drawing a second box around the input. */
+.searchbox,
+.plan-search {
+  min-width: 0;
+}
+.searchbox > input,
+.plan-search > input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 0 !important;
+  height: 100%;
+  margin: 0;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  appearance: none;
+  -webkit-appearance: none;
+  color: inherit;
+}
+.searchbox:focus-within,
+.plan-search:focus-within {
+  border-color: #d9954c;
+  box-shadow: 0 0 0 3px rgba(217, 149, 76, .12);
+}
+[data-theme="dark"] .searchbox,
+[data-theme="dark"] .plan-search {
+  background: #101b2b;
+  border-color: #35455d;
+  color: #dbe5f2;
+}
+[data-theme="dark"] .searchbox:focus-within,
+[data-theme="dark"] .plan-search:focus-within {
+  border-color: #b87b42;
+  box-shadow: 0 0 0 3px rgba(184, 123, 66, .18);
+}
