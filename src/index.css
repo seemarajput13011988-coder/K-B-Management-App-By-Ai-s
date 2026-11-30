@@ -2548,3 +2548,144 @@ th, td, .finance-table-wrap th, .finance-table-wrap td,
   z-index: 2;
   pointer-events: none;
 }
+
+
+/* K&B approved green dashboard theme and responsive quick-navigation dock. */
+:root {
+  --kb-primary: #168354;
+  --kb-primary-deep: #105f3e;
+  --kb-accent: #36a875;
+  --kb-success: #168354;
+  --nexus-primary: #168354;
+  --nexus-primary-soft: #e9f7ef;
+}
+.welcome-strip {
+  background: linear-gradient(112deg, #105f3e 0%, #168354 58%, #28a36d 100%) !important;
+  border-color: #168354 !important;
+}
+.welcome-strip .welcome-icon,
+.welcome-strip .welcome-mark,
+.welcome-symbol {
+  color: #c5f3d8 !important;
+}
+.stat-card {
+  border-color: #dcefe4;
+  border-top: 3px solid #2a9b68;
+  background: linear-gradient(145deg, #ffffff 0%, #f5fbf7 100%);
+  box-shadow: 0 7px 20px rgba(22, 131, 84, .055);
+}
+.stat-icon.green,
+.stat-icon.blue {
+  background: #e4f5eb !important;
+  color: #168354 !important;
+}
+.btn.primary {
+  background: linear-gradient(135deg, #1b9862, #116b45) !important;
+  border-color: #116b45 !important;
+  box-shadow: 0 4px 12px rgba(22, 131, 84, .18);
+}
+.nav-item.active {
+  background: linear-gradient(100deg, #e4f5eb, #d8f0e2) !important;
+  color: #116b45 !important;
+  box-shadow: inset 3px 0 #269b68 !important;
+}
+.nav-item.active svg { color: #168354 !important; }
+.workspace-dot,
+.system-status i,
+.live-tag i,
+.strip-right i {
+  background: #35a875 !important;
+  box-shadow: 0 0 0 3px rgba(53, 168, 117, .16) !important;
+}
+.status.active,
+.plan-state.is-active,
+.ops-pill.is-live,
+.registration-status-steps .done,
+.task-state.completed,
+.attendance-calendar-day.full {
+  color: #116b45 !important;
+  background: #e4f5eb !important;
+  border-color: #c9ead6 !important;
+}
+.ops-complete,
+.ops-history-row strong { color: #168354 !important; }
+.attendance-dot { background: #35a875 !important; }
+[data-theme="dark"] .stat-card {
+  background: linear-gradient(145deg, #172a23, #15251f);
+  border-color: #294b3a;
+  border-top-color: #35a875;
+}
+[data-theme="dark"] .stat-icon.green,
+[data-theme="dark"] .stat-icon.blue {
+  color: #9ce0b9 !important;
+  background: #1c3d2d !important;
+}
+[data-theme="dark"] .status.active,
+[data-theme="dark"] .plan-state.is-active,
+[data-theme="dark"] .ops-pill.is-live,
+[data-theme="dark"] .task-state.completed,
+[data-theme="dark"] .attendance-calendar-day.full {
+  color: #a9e7c1 !important;
+  background: #1c3d2d !important;
+  border-color: #315b43 !important;
+}
+.mobile-bottom-nav { display: none; }
+@media (max-width: 700px) {
+  .mobile-bottom-nav {
+    position: fixed;
+    z-index: 900;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    min-height: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid #d9ebdf;
+    background: rgba(255, 255, 255, .97);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 -6px 22px rgba(18, 58, 39, .09);
+  }
+  .mobile-bottom-nav-item {
+    min-width: 0;
+    min-height: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    color: #71877a;
+    font: 650 9px/1.2 'DM Sans', sans-serif;
+    padding: 4px 2px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .mobile-bottom-nav-item span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mobile-bottom-nav-item.active {
+    color: #116b45;
+    background: #e6f5ec;
+  }
+  .mobile-bottom-nav-item.active svg { color: #168354; }
+  .content {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  [data-theme="dark"] .mobile-bottom-nav {
+    background: rgba(18, 35, 27, .97);
+    border-top-color: #294b3a;
+    box-shadow: 0 -6px 22px rgba(0, 0, 0, .26);
+  }
+  [data-theme="dark"] .mobile-bottom-nav-item { color: #a9c0b2; }
+  [data-theme="dark"] .mobile-bottom-nav-item.active {
+    color: #b6ebca;
+    background: #1c3d2d;
+  }
+}
