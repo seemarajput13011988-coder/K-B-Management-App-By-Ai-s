@@ -285,3 +285,19 @@ A real CI run confirmed that TypeScript and Vite compilation succeeded, but the 
 - Source branch head for the latest visual pass is c48ca8d3ad255fbf41d59ca01b72c0c550b2c92f.
 - OTA validation and Vite build gates are passing for the latest workflow; final packaging/deployment is still running at this checkpoint.
 - Android web build and project generation have passed for the latest APK workflow; Gradle assembly is still running. Do not call the APK ready until the artifact upload step completes.
+
+
+### Fifth implementation increment — operational workspace scorecards
+
+- Inventory now starts with active stock types, total units, low-stock items and assigned-item counts.
+- Installations now starts with scheduled, in-progress, completed and total job counts.
+- Subscriptions now starts with active renewals, pending-payment renewals, expired renewals and total records.
+- All figures are derived from the existing workspace data already loaded by each screen; no backend schema, API route or permission changes were made.
+- Added responsive, dark-mode-aware scorecard styling with clear warning emphasis for low stock and payment follow-up.
+
+### Latest OTA checkpoint
+
+- The latest isolated OTA workflow for source commit 3e110834143ebcf444aa15c8fd199283e57d475f passed validation, Vite build, packaging, isolated Render deployment and fixed-release publication.
+- Latest published manifest: app ID kandbnet.designlab, version 1.0.55.
+- The Android APK workflow for the same source commit has passed the web build and Android project generation; Gradle assembly is still in progress. No APK artifact has been uploaded yet.
+- The latest bundle is for the isolated design-test app and is not a production release. Physical Android testing remains outstanding.
