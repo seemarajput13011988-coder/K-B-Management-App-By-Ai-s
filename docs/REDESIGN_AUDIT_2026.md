@@ -222,3 +222,30 @@ A real CI run confirmed that TypeScript and Vite compilation succeeded, but the 
 - The retry-safe isolated OTA workflow completed successfully on commit `3957edc9`.
 - The newer complete UI increment at `4b8c9d6b` has its OTA workflow run in progress and Android APK workflow queued/in progress. Do not treat the newer APK as available until the APK workflow uploads its artifact.
 - The OTA run for `2a50a5fb` failed due to the old binary rebase race; the workflow was corrected afterward. The newer retry-safe workflow is the verification gate.
+
+
+### Fourth implementation increment — command-desk dashboard and interaction clarity
+
+- Added a live India-time welcome header with weekday/date and a minute-refreshed clock; greeting uses the signed-in user's first name.
+- Replaced the compact generic quick-action row with a four-action launchpad. Admin shortcuts now open Add Customer, Record Payment, New Complaint and Team Operations directly; staff shortcuts lead to My Work, My Day, New Complaint and Customers.
+- Added a role-aware Priority Desk. Admins can jump directly to overdue billing, open complaints and pending staff/holiday approvals. Staff can jump to pending tasks, service requests and today's schedule.
+- Billing attention counts exclude accounts whose current billing-month balance is already covered by recorded payments. The dashboard displays the remaining overdue amount alongside the count.
+- Added a distinct responsive card language with per-action accents, compact mobile cards, dark-mode variants and reduced-motion support.
+- Fixed a first-name parsing expression found during static review before the build was started.
+- Kept existing route names, modal handlers, customer/payment state and API contracts. No new backend endpoints or data fields were introduced.
+
+### Fourth implementation increment verification
+
+- The dashboard changes are committed to the isolated design branch; latest source commit at this checkpoint is 7c71fba09614b42b4e195af52ae9a94c60a6dea0.
+- Isolated OTA and Android APK workflows have started for this commit. Their final results, bundle publication and APK artifact are still pending. The app has not yet been tested on a physical phone.
+- The previous verified APK and OTA commits do not include this fourth dashboard increment and must not be presented as containing it.
+
+### Follow-up design and audit tasks
+
+1. Inspect and refine the page-level hierarchy for Finance, Subscriptions, Inventory, Installations, GPS, Invoices and Calendar with real screen/device checks.
+2. Review staff-facing flows separately from admin flows, including My Day and My Work and the priority shortcuts.
+3. Confirm that all navigation shortcuts reach a valid page for each role; confirm modal-open shortcuts preserve form validation and permissions.
+4. Check page transitions for scroll restoration, keyboard focus, modal state and bottom-dock overlap.
+5. Complete a static search for remaining spinner elements and test the branded loading fallback on slow native chunk loads.
+6. Re-run TypeScript/Vite/Android builds against the final latest branch tip; inspect OTA manifest version/checksum and isolated service response.
+7. Validate the Ganesh welcome frame on a real mobile screen and verify that the exact existing image remains unchanged.
