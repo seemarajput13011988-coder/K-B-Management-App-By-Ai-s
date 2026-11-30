@@ -1,0 +1,70 @@
+name: Build K&B Nexus Design Lab Android APK
+
+on:
+  push:
+    branches: [nexus-design-test]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "package-lock.json"
+      - "capacitor.config.ts"
+      - "vite.config.ts"
+      - ".github/workflows/design-test-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kb-design-lab-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v4
+      - name: Install Android build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Build isolated demo web app
+        env:
+          VITE_DEMO_MODE: "true"
+          VITE_API_BASE_URL: "https://design-test-api.invalid"
+        run: |
+          npm install
+          npx tsc --noEmit
+          npm run build
+      - name: Generate separate Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/gradle/wrapper/gradle-wrapper.properties")
+          if p.exists():
+              s = p.read_text().replace("-all.zip", "-bin.zip").replace("https://services.gradle.org/distributions/", "https://downloads.gradle.org/distributions/")
+              p.write_text(s)
+          PY
+      - name: Assemble debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - name: Upload design lab APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: K-B-Nexus-Design-Lab-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
