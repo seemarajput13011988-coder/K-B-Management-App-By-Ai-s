@@ -15,6 +15,7 @@ const GpsTrackingWorkspace = lazy(() => import('./GpsTrackingWorkspace'));
 const InstallationsWorkspace = lazy(() => import('./InstallationsWorkspace'));
 const CalendarWorkspace = lazy(() => import('./CalendarWorkspace'));
 import { useAppPreferences } from './appPreferences';
+import WelcomeIntro from './ShubhUtsav';
 import { api as client, changeAppPassword, changeAppUserId, signInAppUser, signOutAppUser, submitStaffRegistrationRequest, getStaffRegistrationStatus, nativeApiPost } from './lib/api';
 import {
   Activity,
@@ -2555,17 +2556,17 @@ function FestivalCelebration(){
   const [festival,setFestival]=useState<FestivalInfo|null>(()=>currentFestival());
   useEffect(()=>{const update=()=>setFestival(currentFestival());const timer=window.setInterval(update,60_000);return()=>window.clearInterval(timer);},[]);
   if(!festival)return null;
-  const motifs:Record<string,string[]>={holi:['🎨','🟣','🟡','🩷','🟢'],diwali:['🪔','✨','🌟','🪷','✨'],rakhi:['🎀','🪷','✨','🧵','🌸'],janmashtami:['🦚','🪈','🌼','🪷','✨'],ganesh:['🪷','🐘','🌺','✨','🌼'],navratri:['✨','💃','🥁','🌺','🪔'],dussehra:['🏹','🌼','✨','🚩','🌺'],sankranti:['🪁','🪁','☀️','🎏','✨'],vasant:['🌼','🌸','🦋','🌿','✨'],ramnavami:['🚩','🏹','🌼','🪷','✨'],shivratri:['🔱','🌙','🪷','✨','🌺'],'rath-yatra':['🛕','🌼','🚩','✨','🌺']};
+  const motifs:Record<string,string[]>={holi:['🎨','💦','🌈','🪣','🌸'],diwali:['🪔','🌺','✨','🌟','🪷'],rakhi:['🎀','🪷','🧵','🪔','🌸'],janmashtami:['🦚','🪈','🌼','🪷','✨'],ganesh:['🪷','🐘','🌺','🍬','✨'],navratri:['💃','🥁','🪘','🌺','🪔'],dussehra:['🏹','🌼','✨','🚩','🌺'],sankranti:['🪁','🪁','🧵','☀️','🎏'],vasant:['🌼','🌸','🦋','🌿','✨'],ramnavami:['🚩','🏹','🌼','🪷','✨'],shivratri:['🔱','🌙','🪷','✨','🌺'],'rath-yatra':['🛕','🌼','🚩','✨','🌺']};
   const motifsForDay=motifs[festival.theme]||['✨','🌼','🪷','✨','🌸'];
   return <section className={'kb-festival-hero kb-festival-'+festival.theme} aria-label={festival.name+' celebration'}>
-    <div className="kb-festival-art" aria-hidden="true">{festival.theme==='diwali'?<div className="kb-diya-row">{Array.from({length:5},(_,index)=><span key={index} style={{animationDelay:(index*.18)+'s'}}>🪔</span>)}</div>:motifsForDay.map((motif,index)=><span key={index} className={'kb-festival-float kb-festival-float-'+index}>{motif}</span>)}</div>
+    <div className={'kb-festival-art kb-festival-art-'+festival.theme} aria-hidden="true">{festival.theme==='diwali'?<><div className="kb-festival-rangoli"><span/><span/><span/></div><div className="kb-diya-row">{Array.from({length:5},(_,index)=><span key={index} style={{animationDelay:(index*.18)+'s'}}>🪔</span>)}</div><div className="kb-diwali-sparkles">✦　✧　✦　✧</div></>:motifsForDay.map((motif,index)=><span key={index} className={'kb-festival-float kb-festival-float-'+index}>{motif}</span>)}</div>
     <div className="kb-festival-network" aria-hidden="true"><Wifi size={72}/><span>K&amp;B CONNECTED CELEBRATIONS</span><i/><i/><i/></div>
     <div className="kb-festival-hero-copy"><span className="kb-festival-kicker">K&amp;B FESTIVE CELEBRATION</span><h2>{festival.name}</h2><p>Wishing our K&amp;B family joy, prosperity and a wonderful celebration.</p></div>
     <div className="kb-festival-seal" aria-hidden="true">{motifsForDay[0]}</div>
     <span className="kb-festival-spark kb-festival-spark-one" aria-hidden="true">✦</span><span className="kb-festival-spark kb-festival-spark-two" aria-hidden="true">✧</span>
   </section>;
 }
-function WelcomeIntro(){return <div className="kb-welcome-intro" role="status" aria-label="Welcome to K&B Management Nexus"><div className="kb-welcome-orbit"><span/><span/><span/><div className="kb-welcome-mark"><Signal size={34}/></div></div><div className="kb-welcome-brand">K&amp;B <b>NET SERVICE</b></div><div className="kb-welcome-caption">MANAGEMENT NEXUS</div><div className="kb-welcome-loading"><i/></div></div>;}
+
 type WorkspaceErrorBoundaryProps={children:ReactNode;onReset:()=>void};
 type WorkspaceErrorBoundaryState={hasError:boolean};
 class WorkspaceErrorBoundary extends Component<WorkspaceErrorBoundaryProps,WorkspaceErrorBoundaryState>{
@@ -2579,11 +2580,11 @@ class WorkspaceErrorBoundary extends Component<WorkspaceErrorBoundaryProps,Works
 }
 function App(){
  const [session,setSession]=useState<Session|null>(null);const [checking,setChecking]=useState(true);const [showWelcome,setShowWelcome]=useState(true);
- useEffect(()=>{const timer=window.setTimeout(()=>setShowWelcome(false),1500);return()=>window.clearTimeout(timer);},[]);
+ useEffect(()=>{const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;const timer=window.setTimeout(()=>setShowWelcome(false),reduced?1300:2800);return()=>window.clearTimeout(timer);},[]);
  useEffect(()=>{void client.get('/api/_healthcheck').catch(()=>undefined);},[]);
  useEffect(()=>{let live=true;async function restore(){localStorage.removeItem('kb-customer-session');const raw=sessionStorage.getItem('kb-customer-session');if(!raw){setChecking(false);return;}try{const old=JSON.parse(raw) as Session;const r=await client.get('/api/auth/me?sessionToken='+encodeURIComponent(old.token));if(live)setSession({...old,user:r.data.user});}catch{sessionStorage.removeItem('kb-customer-session');}finally{if(live)setChecking(false);}}restore();return()=>{live=false;};},[]);
  async function login(userId:string,password:string,expectedRole:'admin'|'staff'){const next=await signInAppUser(userId,password,expectedRole) as Session;if(next.user.role!==expectedRole){await signOutAppUser();throw new Error(expectedRole==='admin'?'This account is not an admin account. Choose Staff Sign In instead.':'This account is not a staff account. Choose Admin Sign In instead.');}sessionStorage.setItem('kb-customer-session',JSON.stringify(next));setSession(next);}
- if(showWelcome)return <><FestivalTheme/><WelcomeIntro/></>;
+ if(showWelcome)return <><FestivalTheme/><WelcomeIntro onSkip={()=>setShowWelcome(false)}/></>;
  if(checking)return <><FestivalTheme/><div className="loading-cover"><div className="loader"/><span>Preparing secure sign-in…</span></div></>;
  return <><FestivalTheme/>{session?<WorkspaceErrorBoundary key={session.user.id} onReset={()=>{void (async()=>{let preserveServerSession=false;if(session.user.role==='staff'){try{const attendance=await client.get('/api/attendance?sessionToken='+encodeURIComponent(session.token));preserveServerSession=(attendance.data.items||[]).some((item:AttendanceRecord)=>item.userId===session.user.id&&isAttendanceShiftActive(item));}catch{preserveServerSession=true;}}if(!preserveServerSession)await signOutAppUser();sessionStorage.removeItem('kb-customer-session');localStorage.removeItem('kb-customer-session');setSession(null);})();}}><Workspace session={session} onLogout={()=>{void signOutAppUser().then(()=>{sessionStorage.removeItem('kb-customer-session');localStorage.removeItem('kb-customer-session');setSession(null);}).catch(error=>window.alert(error instanceof Error?error.message:'Sign out was blocked.'));}}/></WorkspaceErrorBoundary>:<LoginScreen onLogin={login}/>}</>;
 }
