@@ -57,7 +57,15 @@ export default function InstallationsWorkspace({customers,staff,isAdmin,flash}:{
     finally{setSaving(false);}
   }
 
-  return <section className="panel table-panel">
+  const scheduledJobs=items.filter(item=>item.status==='Scheduled').length;
+  const inProgressJobs=items.filter(item=>item.status==='In progress').length;
+  const completedJobs=items.filter(item=>item.status==='Completed').length;
+  return <><div className="nexus-page-metrics nexus-ops-metrics">
+    <article><span>Scheduled jobs</span><strong>{scheduledJobs}</strong><small>Upcoming field visits</small></article>
+    <article><span>In progress</span><strong>{inProgressJobs}</strong><small>Work currently underway</small></article>
+    <article><span>Completed</span><strong>{completedJobs}</strong><small>Jobs marked finished</small></article>
+    <article><span>Total jobs</span><strong>{items.length}</strong><small>All installation records</small></article>
+  </div><section className="panel table-panel">
     <div className="toolbar"><div><h2>Installation jobs</h2><p className="subtle">Schedule new connections, upgrades, repairs and relocations.</p></div><div className="installation-toolbar-actions"><div className="searchbox"><input aria-label="Search installation jobs" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search customer, staff, address or status..."/></div><button className="btn secondary" disabled={!items.length} onClick={()=>exportInstallations(items)}><Download size={14}/> Export CSV</button><button className="btn secondary" disabled={!items.length} onClick={()=>exportInstallationsPdf(items)}><FileText size={14}/> Export PDF</button>{isAdmin&&<button className="btn primary" onClick={()=>{setEditingJob(null);setShowForm(value=>!value);}}>+ Schedule installation</button>}</div></div>
     {showForm&&isAdmin&&<form className="installation-form" onSubmit={createJob}><strong className="installation-form-heading">{editingJob?'Edit installation job':'Schedule installation'}</strong>
       {!editingJob&&<label>Customer<select required value={customerId} onChange={e=>setCustomerId(e.target.value)}>{customers.map(item=><option key={item.id} value={item.id}>{item.name} · {item.phone||'Customer'}</option>)}</select></label>}
@@ -90,5 +98,5 @@ export default function InstallationsWorkspace({customers,staff,isAdmin,flash}:{
       .installation-status{padding:5px 8px;border-radius:99px;background:var(--surface-soft,#eef2f8);font-size:11px;font-weight:800}.installation-status.completed{background:#e5f7ee;color:#087443}.installation-status.cancelled{background:#ffeded;color:#a33}.installation-status.in-progress{background:#eaf1ff;color:#315fbd}
       @media(max-width:540px){.installation-form{grid-template-columns:1fr}.installation-address{grid-column:auto}.installation-main{display:grid}.installation-date{text-align:left}.installation-footer{align-items:flex-start;flex-direction:column}}
     `}</style>
-  </section>;
+  </section></>;
 }
