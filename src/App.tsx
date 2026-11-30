@@ -1070,7 +1070,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
               <header className="nexus-dashboard-greeting">
                 <div className="nexus-dashboard-greeting-copy">
                   <span className="nexus-dashboard-eyebrow">YOUR K&amp;B WORKSPACE</span>
-                  <h1>{greeting}, {session.user.displayName.trim().split(/\\s+/)[0] || 'there'}.</h1>
+                  <h1>{greeting}, {session.user.displayName.trim().split(/\s+/)[0] || 'there'}.</h1>
                   <p>Your operations, people and customer connections at a glance.</p>
                 </div>
                 <div className="nexus-dashboard-timecard" aria-label={'Current date and time: ' + dashboardDate + ', ' + dashboardTime}>
