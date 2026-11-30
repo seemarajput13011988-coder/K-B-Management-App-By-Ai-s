@@ -31,7 +31,7 @@ app.get('/bundles/current.zip', async (_req, res) => {
 async function getRelease() {
   if (cache.until > Date.now() && cache.manifest && cache.bundleUrl) return cache;
   const manifest = JSON.parse(await readFile(path.join(root, 'public', 'ota-manifest.json'), 'utf8'));
-  if (manifest.appId !== APP_ID || !/^\\d+\\.\\d+\\.\\d+$/.test(manifest.version || '') || !/^[a-f0-9]{64}$/i.test(manifest.checksum || '')) {
+  if (manifest.appId !== APP_ID || !/^\d+\.\d+\.\d+$/.test(manifest.version || '') || !/^[a-f0-9]{64}$/i.test(manifest.checksum || '')) {
     throw new Error('The design-test OTA manifest failed validation.');
   }
   const bundleUrl = BASE_URL + '/bundles/current.zip';
@@ -48,7 +48,7 @@ app.post('/api/app-updates/check', async (req, res) => {
   try {
     const release = await getRelease();
     const current = typeof info.version_name === 'string' ? info.version_name : '';
-    const a = current.match(/^\\d+\\.\\d+\\.\\d+$/) ? current.split('.').map(Number) : [0, 0, 0];
+    const a = current.match(/^\d+\.\d+\.\d+$/) ? current.split('.').map(Number) : [0, 0, 0];
     const b = release.manifest.version.split('.').map(Number);
     const comparison = a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
     if (comparison >= 0) return res.status(200).json({ message: 'No update is available.' });
