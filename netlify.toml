@@ -4,7 +4,8 @@
   command = "npm install && npm run build"
   publish = "dist"
 
-[context.nexus-design-test.environment]
+[build.environment]
+  VITE_DEMO_MODE = "true"
   VITE_API_BASE_URL = "https://design-test-api.invalid"
 
 [[redirects]]
