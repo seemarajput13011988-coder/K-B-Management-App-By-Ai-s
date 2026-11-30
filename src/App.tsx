@@ -184,7 +184,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   }, []);
   useEffect(() => {
     let active = true;
-    if (session.user.role !== 'staff' || !Capacitor.isNativePlatform()) return;
+    if (session.user.role !== 'staff' || !Capacitor.isNativePlatform() || demoApiEnabled()) return;
     if (localStorage.getItem('kb-staff-permissions-v1') === 'done') return;
     // A permission already granted in Android settings should be reused silently.
     Geolocation.checkPermissions().then(permission => {
@@ -2002,7 +2002,7 @@ function StaffLocationResponder({ activeShift, userId }: { activeShift: boolean;
     let stopped = false;
     let browserTimer: number | null = null;
     const stopNativeTracking = () => {
-      if (Capacitor.isNativePlatform()) void WorkLocationTracking.stopTracking().catch(() => undefined);
+      if (Capacitor.isNativePlatform() && !demoApiEnabled()) void WorkLocationTracking.stopTracking().catch(() => undefined);
     };
 
     if (!scheduleReady) return;
