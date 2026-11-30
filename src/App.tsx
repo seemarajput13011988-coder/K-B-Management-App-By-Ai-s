@@ -177,11 +177,18 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   const isAdmin = session.user.role === 'admin';
   const canManageAdmins = session.user.canManageAdmins === true;
   const { language, setLanguage, theme, toggleTheme } = useAppPreferences();
-  const [localHour, setLocalHour] = useState(() => new Date().getHours());
+  const [currentMoment, setCurrentMoment] = useState(() => new Date());
   useEffect(() => {
-    const timer = window.setInterval(() => setLocalHour(new Date().getHours()), 60_000);
+    const timer = window.setInterval(() => setCurrentMoment(new Date()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
+  const localHour = currentMoment.getHours();
+  const dashboardDate = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+  }).format(currentMoment);
+  const dashboardTime = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true,
+  }).format(currentMoment);
   useEffect(() => {
     let active = true;
     if (session.user.role !== 'staff' || !Capacitor.isNativePlatform() || demoApiEnabled()) return;
@@ -453,7 +460,15 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   payments.filter(p => p.month === currentBillingMonth).forEach(p => paidByCustomer.set(p.customerId, (paidByCustomer.get(p.customerId) || 0) + Number(p.amount || 0)));
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const staffShiftActive = attendanceRecords.some(item => item.userId === session.user.id && isAttendanceShiftActive(item));
-  const overdueValue = customers.filter(c => c.status === 'Active' && c.dueDate && c.dueDate <= today).reduce((sum, c) => sum + Math.max(0, Number(c.monthlyFee || 0) - (paidByCustomer.get(c.id) || 0)), 0);
+  const overdueCustomers = customers.filter(c =>
+    c.status === 'Active' && c.dueDate && c.dueDate <= today &&
+    Number(c.monthlyFee || 0) - (paidByCustomer.get(c.id) || 0) > 0
+  );
+  const overdueValue = overdueCustomers.reduce((sum, c) =>
+    sum + Math.max(0, Number(c.monthlyFee || 0) - (paidByCustomer.get(c.id) || 0)), 0
+  );
+  const pendingStaffApprovals = staffRegistrationRequests.filter(item => item.status === 'pending').length;
+  const pendingHolidayApprovals = staffHolidayRequests.filter(item => item.status === 'pending').length;
   const filtered = useMemo(
     () =>
       customers.filter(c =>
@@ -1052,6 +1067,18 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
 
           {page === 'Overview' && (
             <div className="nexus-dashboard-2026">
+              <header className="nexus-dashboard-greeting">
+                <div className="nexus-dashboard-greeting-copy">
+                  <span className="nexus-dashboard-eyebrow">YOUR K&amp;B WORKSPACE</span>
+                  <h1>{greeting}, {session.user.displayName.trim().split(/\\s+/)[0] || 'there'}.</h1>
+                  <p>Your operations, people and customer connections at a glance.</p>
+                </div>
+                <div className="nexus-dashboard-timecard" aria-label={'Current date and time: ' + dashboardDate + ', ' + dashboardTime}>
+                  <span><CalendarDays size={15}/>{dashboardDate}</span>
+                  <strong><Clock3 size={17}/>{dashboardTime}</strong>
+                  <small>INDIA STANDARD TIME</small>
+                </div>
+              </header>
               <section className="nexus-dashboard-hero" aria-label="Operations centre">
                 <div className="nexus-dashboard-hero-copy">
                   <span className="nexus-dashboard-kicker"><span className="nexus-live-pulse"/> K&amp;B OPERATIONS CENTRE</span>
@@ -1062,12 +1089,62 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                 <div className="nexus-dashboard-orbit" aria-hidden="true"><span className="orbit-ring orbit-ring-one"/><span className="orbit-ring orbit-ring-two"/><span className="orbit-core"><Wifi size={29}/></span><i className="orbit-node orbit-node-one"/><i className="orbit-node orbit-node-two"/><i className="orbit-node orbit-node-three"/></div>
                 <div className="nexus-dashboard-hero-foot"><span><CheckCircle2 size={14}/> Workspace ready</span><span>{isAdmin ? 'Administrator overview' : 'Staff overview'}</span></div>
               </section>
-              <section className="quick-actions" aria-label="Quick actions">
-                <button type="button" onClick={() => setPage('Customers')}><Users size={18}/><span>Customers</span><small>Find and manage</small></button>
-                <button type="button" onClick={() => setPage('Complaints')}><MessageSquare size={18}/><span>Complaints</span><small>Track issues</small></button>
-                {isAdmin && <button type="button" onClick={() => { setEditing(null); setShowCustomer(true); }}><Plus size={18}/><span>Add customer</span><small>Create a record</small></button>}
-                {isAdmin && <button type="button" onClick={() => setPage('Salary')}><IndianRupee size={18}/><span>Salary</span><small>Staff operations</small></button>}
-                {!isAdmin && <button type="button" onClick={() => setPage('My Work')}><ClipboardList size={18}/><span>My work</span><small>See assigned tasks</small></button>}
+              <section className="nexus-focus-strip" aria-label="Priority overview">
+                <div className="nexus-focus-heading">
+                  <div><span className="nexus-dashboard-eyebrow">PRIORITY DESK</span><h2>{isAdmin ? 'What needs attention?' : 'Your day at a glance'}</h2></div>
+                  <span className="nexus-focus-caption">{isAdmin ? 'A short list of things to review' : 'Your current work snapshot'}</span>
+                </div>
+                <div className="nexus-focus-grid">
+                  {isAdmin ? <>
+                    <button type="button" className="nexus-focus-card focus-billing" onClick={() => setPage('Payments')}>
+                      <span className="nexus-focus-icon"><IndianRupee size={17}/></span>
+                      <span className="nexus-focus-copy"><b>Billing follow-up</b><small>{overdueCustomers.length ? money(overdueValue) + ' awaiting collection' : 'No overdue balance detected'}</small></span>
+                      <strong>{overdueCustomers.length}</strong><span className="nexus-focus-arrow">↗</span>
+                    </button>
+                    <button type="button" className="nexus-focus-card focus-service" onClick={() => setPage('Complaints')}>
+                      <span className="nexus-focus-icon"><MessageSquare size={17}/></span>
+                      <span className="nexus-focus-copy"><b>Service requests</b><small>{openComplaints ? 'Complaints waiting for resolution' : 'No open complaints'}</small></span>
+                      <strong>{openComplaints}</strong><span className="nexus-focus-arrow">↗</span>
+                    </button>
+                    <button type="button" className="nexus-focus-card focus-team" onClick={() => setPage('Staff')}>
+                      <span className="nexus-focus-icon"><Users size={17}/></span>
+                      <span className="nexus-focus-copy"><b>Team approvals</b><small>{pendingStaffApprovals + pendingHolidayApprovals ? 'Requests waiting for review' : 'No pending approvals'}</small></span>
+                      <strong>{pendingStaffApprovals + pendingHolidayApprovals}</strong><span className="nexus-focus-arrow">↗</span>
+                    </button>
+                  </> : <>
+                    <button type="button" className="nexus-focus-card focus-work" onClick={() => setPage(taskPage)}>
+                      <span className="nexus-focus-icon"><ClipboardList size={17}/></span>
+                      <span className="nexus-focus-copy"><b>My pending work</b><small>Tasks assigned to you</small></span>
+                      <strong>{pendingTasks}</strong><span className="nexus-focus-arrow">↗</span>
+                    </button>
+                    <button type="button" className="nexus-focus-card focus-service" onClick={() => setPage('Complaints')}>
+                      <span className="nexus-focus-icon"><MessageSquare size={17}/></span>
+                      <span className="nexus-focus-copy"><b>Service requests</b><small>Track customer issues</small></span>
+                      <strong>{openComplaints}</strong><span className="nexus-focus-arrow">↗</span>
+                    </button>
+                    <button type="button" className="nexus-focus-card focus-work" onClick={() => setPage('My Day')}>
+                      <span className="nexus-focus-icon"><CalendarDays size={17}/></span>
+                      <span className="nexus-focus-copy"><b>Today's schedule</b><small>{staffShiftActive ? 'Your shift is active' : 'View your daily plan'}</small></span>
+                      <strong>{staffShiftActive ? 'ON' : '→'}</strong><span className="nexus-focus-arrow">↗</span>
+                    </button>
+                  </>}
+                </div>
+              </section>
+              <section className="nexus-launchpad" aria-label="Quick actions">
+                <div className="nexus-launchpad-heading"><div><span className="nexus-dashboard-eyebrow">SHORTCUTS</span><h2>Jump straight into work</h2></div><span>One tap, less searching</span></div>
+                <div className="quick-actions">
+                  {isAdmin ? <>
+                    <button type="button" className="launch-customer" onClick={() => { setEditing(null); setShowCustomer(true); }}><span className="launch-icon"><Plus size={18}/></span><span>Add customer</span><small>Create a connection record</small></button>
+                    <button type="button" className="launch-payment" onClick={() => { setEditingPayment(null); setShowPayment(true); }}><span className="launch-icon"><IndianRupee size={18}/></span><span>Record payment</span><small>Log a customer collection</small></button>
+                    <button type="button" className="launch-complaint" onClick={() => setShowComplaint(true)}><span className="launch-icon"><MessageSquare size={18}/></span><span>New complaint</span><small>Register a service issue</small></button>
+                    <button type="button" className="launch-team" onClick={() => setPage('Team Operations')}><span className="launch-icon"><Users size={18}/></span><span>Team operations</span><small>Staff and daily activity</small></button>
+                  </> : <>
+                    <button type="button" className="launch-customer" onClick={() => setPage('My Work')}><span className="launch-icon"><ClipboardList size={18}/></span><span>My work</span><small>Open assigned tasks</small></button>
+                    <button type="button" className="launch-payment" onClick={() => setPage('My Day')}><span className="launch-icon"><CalendarDays size={18}/></span><span>My day</span><small>See today's schedule</small></button>
+                    <button type="button" className="launch-complaint" onClick={() => setShowComplaint(true)}><span className="launch-icon"><MessageSquare size={18}/></span><span>New complaint</span><small>Report a service issue</small></button>
+                    <button type="button" className="launch-team" onClick={() => setPage('Customers')}><span className="launch-icon"><Users size={18}/></span><span>Customers</span><small>Find assigned connections</small></button>
+                  </>}
+                </div>
               </section>
 
               {isAdmin && (
