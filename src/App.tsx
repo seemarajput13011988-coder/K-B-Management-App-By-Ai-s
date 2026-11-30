@@ -250,6 +250,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   const [complaintPreview, setComplaintPreview] = useState<{name:string;mimeType:string;dataUrl:string}|null>(null);
   const [notice, setNotice] = useState('');
   const [mobileNav, setMobileNav] = useState(false);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [retentionItems, setRetentionItems] = useState<RetentionReviewItem[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -851,17 +852,15 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     { label: 'MANAGEMENT', items: nav.filter(item => ['Team Operations', 'GPS Tracking', 'Staff', 'Admin Accounts', 'Invoices', 'Finance & Billing'].includes(item.label)) },
   ].filter(group => group.items.length);
   return (
-    <div className="shell">
-      <aside className={'sidebar ' + (mobileNav ? 'mobile-open' : '')}>
+    <div className="shell nexus-shell-2026">
+      <aside id="nexus-primary-navigation" className={'sidebar nexus-sidebar-2026 ' + (mobileNav ? 'mobile-open' : '')}>
         <div className="brand">
-          <div className="brand-mark">
-            <Signal size={21} />
-          </div>
-          <div>
+          <div className="brand-mark nexus-brand-mark-2026">K&amp;B</div>
+          <div className="nexus-brand-copy-2026">
             <strong>
-              K&B <span>NET SERVICE</span>
+              K&amp;B <span>MANAGEMENT</span>
             </strong>
-            <small>Customer management</small>
+            <small>Operations workspace</small>
           </div>
           <button className="mobile-close" onClick={() => setMobileNav(false)}>
             <X size={18} />
@@ -923,8 +922,8 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       {mobileNav && (
         <div className="scrim" onClick={() => setMobileNav(false)} />
       )}
-      <main className="main">
-        <header className="topbar">
+      <main className="main nexus-main-2026">
+        <header className="topbar nexus-topbar-2026">
           <button className="hamburger" onClick={() => setMobileNav(true)}>
             <Menu />
           </button>
@@ -950,8 +949,8 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
             <button type="button" className="icon-button account-trigger" title="Account settings" aria-label="Account settings" onClick={() => { setNotificationsOpen(false); setShowAccountSettings(true); }}><div className="avatar small-avatar">{session.user.displayName.slice(0, 2).toUpperCase()}</div></button>
           </div>
         </header>
-        <div className="content">
-          <div className="page-heading">
+        <div className="content nexus-content-2026">
+          <div className="page-heading nexus-page-heading-2026">
             <div>
               <div className="eyebrow">
                 K&B NET SERVICE <span>•</span> OPERATIONS
@@ -1487,6 +1486,13 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
           </footer>
         </div>
       </main>
+      <nav className="nexus-mobile-dock" aria-label="Primary mobile navigation">
+        <button type="button" className={page === 'Overview' ? 'is-active' : ''} aria-current={page === 'Overview' ? 'page' : undefined} onClick={() => { setPage('Overview'); setMobileNav(false); }}><LayoutDashboard size={19}/><span>Home</span></button>
+        <button type="button" className={page === 'Customers' ? 'is-active' : ''} aria-current={page === 'Customers' ? 'page' : undefined} onClick={() => { setPage('Customers'); setMobileNav(false); }}><Users size={19}/><span>Customers</span></button>
+        <button type="button" className={page === 'Payments' ? 'is-active' : ''} aria-current={page === 'Payments' ? 'page' : undefined} onClick={() => { setPage('Payments'); setMobileNav(false); }}><CreditCard size={19}/><span>Payments</span></button>
+        <button type="button" className={page === taskPage ? 'is-active' : ''} aria-current={page === taskPage ? 'page' : undefined} onClick={() => { setPage(taskPage); setMobileNav(false); }}><ClipboardList size={19}/><span>Work</span></button>
+        <button type="button" className={mobileNav ? 'is-active' : ''} aria-expanded={mobileNav} aria-controls="nexus-primary-navigation" onClick={() => setMobileNav(open => !open)}><Menu size={19}/><span>More</span></button>
+      </nav>
 
       {showCustomer && (
         <CustomerModal
