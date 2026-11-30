@@ -1,32 +1,41 @@
 import express from 'express';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '32kb' }));
-app.get('/healthz', (_req, res) => res.status(200).json({ status: 'ok', service: 'kb-design-test-ota' }));
-
+const root = path.dirname(fileURLToPath(import.meta.url));
 const APP_ID = 'kandbnet.designlab';
-const RELEASE_API = 'https://api.github.com/repos/seemarajput13011988-coder/K-B-Management-App-By-Ai-s/releases/tags/design-test-ota-latest';
+const BASE_URL = process.env.RENDER_EXTERNAL_URL || 'https://kb-design-test-ota.onrender.com';
 let cache = { until: 0, manifest: null, bundleUrl: null };
+
+app.get('/healthz', async (_req, res) => {
+  let version = null;
+  try {
+    const manifest = JSON.parse(await readFile(path.join(root, 'public', 'ota-manifest.json'), 'utf8'));
+    version = manifest.version || null;
+  } catch { /* A first OTA bundle may not have been published yet. */ }
+  res.status(200).json({ status: 'ok', service: 'kb-design-test-ota', appId: APP_ID, version });
+});
+
+app.get('/bundles/current.zip', async (_req, res) => {
+  res.set('Cache-Control', 'no-store, max-age=0');
+  res.type('application/zip');
+  res.sendFile(path.join(root, 'public', 'nexus-design-test.zip'), error => {
+    if (error && !res.headersSent) res.status(404).json({ message: 'No design-test OTA bundle has been published yet.' });
+  });
+});
 
 async function getRelease() {
   if (cache.until > Date.now() && cache.manifest && cache.bundleUrl) return cache;
-  const response = await fetch(RELEASE_API, {
-    headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
-    signal: AbortSignal.timeout(12000),
-  });
-  if (!response.ok) throw new Error('No design-test OTA release is published yet.');
-  const release = await response.json();
-  const manifestAsset = (release.assets || []).find(asset => asset.name === 'ota-manifest.json' && asset.state === 'uploaded');
-  const bundleAsset = (release.assets || []).find(asset => asset.name === 'nexus-design-test.zip' && asset.state === 'uploaded');
-  if (!manifestAsset || !bundleAsset) throw new Error('The design-test OTA release is incomplete.');
-  const manifestResponse = await fetch(manifestAsset.browser_download_url, { signal: AbortSignal.timeout(12000) });
-  if (!manifestResponse.ok) throw new Error('Could not read the design-test OTA manifest.');
-  const manifest = await manifestResponse.json();
-  if (manifest.appId !== APP_ID || !/^\d+\.\d+\.\d+$/.test(manifest.version || '') || !/^[a-f0-9]{64}$/i.test(manifest.checksum || '')) {
+  const manifest = JSON.parse(await readFile(path.join(root, 'public', 'ota-manifest.json'), 'utf8'));
+  if (manifest.appId !== APP_ID || !/^\\d+\\.\\d+\\.\\d+$/.test(manifest.version || '') || !/^[a-f0-9]{64}$/i.test(manifest.checksum || '')) {
     throw new Error('The design-test OTA manifest failed validation.');
   }
-  cache = { until: Date.now() + 60000, manifest, bundleUrl: bundleAsset.browser_download_url };
+  const bundleUrl = BASE_URL + '/bundles/current.zip';
+  cache = { until: Date.now() + 30000, manifest, bundleUrl };
   return cache;
 }
 
@@ -39,7 +48,7 @@ app.post('/api/app-updates/check', async (req, res) => {
   try {
     const release = await getRelease();
     const current = typeof info.version_name === 'string' ? info.version_name : '';
-    const a = current.match(/^\d+\.\d+\.\d+$/) ? current.split('.').map(Number) : [0, 0, 0];
+    const a = current.match(/^\\d+\\.\\d+\\.\\d+$/) ? current.split('.').map(Number) : [0, 0, 0];
     const b = release.manifest.version.split('.').map(Number);
     const comparison = a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
     if (comparison >= 0) return res.status(200).json({ message: 'No update is available.' });
