@@ -708,3 +708,49 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 [data-theme="dark"] .nexus-boot-screen>strong { color: var(--nx-ink); }
 [data-theme="dark"] .nexus-boot-progress, [data-theme="dark"] .nexus-update-spinner { background: #302d53; }
 @media(max-width:850px) { .auth-side { display: none; } .auth-main { min-height: 100dvh; padding: max(22px,env(safe-area-inset-top)) 16px max(30px,env(safe-area-inset-bottom)); } .auth-card { width: min(460px,100%); padding: 25px 22px; } }
+
+/* Workspace transitions and branded progress indicators — no generic rotating loader. */
+.nexus-shell-2026 .workspace-loading {
+  min-height: 240px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 13px; border: 1px solid var(--nx-line); border-radius: 18px;
+  background: var(--nx-surface); color: var(--nx-muted); font-size: 10px;
+}
+.workspace-loading-mark {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 15px;
+  background: linear-gradient(145deg,#8d83ff,#594be7); color: #fff;
+  font: 800 12px 'Manrope',sans-serif; box-shadow: 0 8px 20px rgba(101,88,245,.2);
+  animation: nx-mark-breathe 1.6s ease-in-out infinite;
+}
+.workspace-loading-track {
+  position: relative; width: 105px; height: 4px; overflow: hidden;
+  border-radius: 20px; background: var(--nx-brand-soft);
+}
+.workspace-loading-track i {
+  position: absolute; inset: 0 auto 0 -38%; width: 38%; border-radius: inherit;
+  background: linear-gradient(90deg,var(--nx-accent),var(--nx-brand));
+  animation: nx-progress-sweep 1.3s ease-in-out infinite;
+}
+@keyframes nx-mark-breathe { 50% { transform: translateY(-2px) scale(1.035); box-shadow: 0 12px 25px rgba(101,88,245,.28); } }
+.nexus-shell-2026 .workspace-loading .loader {
+  width: 105px; height: 4px; border: 0; border-radius: 20px;
+  background: var(--nx-brand-soft); animation: none;
+}
+.nexus-shell-2026 .workspace-loading .loader::after {
+  display: block; width: 38%; height: 100%; border-radius: inherit;
+  background: linear-gradient(90deg,var(--nx-accent),var(--nx-brand));
+  content: ""; animation: nx-progress-sweep 1.3s ease-in-out infinite;
+}
+.nexus-dashboard-2026, .nexus-shell-2026 .calendar-workspace,
+.nexus-shell-2026 .finance-workspace, .nexus-shell-2026 .ops-layout,
+.nexus-shell-2026 .gps-workspace, .nexus-shell-2026 .invoice-workspace {
+  animation: nx-page-enter 300ms var(--nx-ease) both;
+}
+@keyframes nx-page-enter { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+.nexus-shell-2026 .scrim { border: 0; padding: 0; width: 100%; height: 100%; appearance: none; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) {
+  .workspace-loading-mark, .workspace-loading-track i,
+  .nexus-shell-2026 .workspace-loading .loader::after,
+  .nexus-dashboard-2026, .nexus-shell-2026 .calendar-workspace,
+  .nexus-shell-2026 .finance-workspace, .nexus-shell-2026 .ops-layout,
+  .nexus-shell-2026 .gps-workspace, .nexus-shell-2026 .invoice-workspace { animation: none !important; }
+}
