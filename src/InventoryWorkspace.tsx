@@ -83,9 +83,17 @@ export default function InventoryWorkspace({isAdmin,flash}:{isAdmin:boolean;flas
     try { const result=await api.get<{items:Movement[]}>('/api/inventory/'+item.id+'/movements');setHistory(result.data.items||[]); }
     catch(error) { flash(error instanceof Error?error.message:'Could not load stock history.'); }
   }
-  const lowStock=items.filter(item=>item.active&&item.quantity<=item.minimumQuantity).length;
+  const activeInventoryItems=items.filter(item=>item.active);
+  const totalUnits=activeInventoryItems.reduce((sum,item)=>sum+Math.max(0,Number(item.quantity)||0),0);
+  const assignedItems=activeInventoryItems.filter(item=>Boolean(item.assignedTo)).length;
+  const lowStock=activeInventoryItems.filter(item=>item.quantity<=item.minimumQuantity).length;
 
-  return <section className="panel table-panel">
+  return <><div className="nexus-page-metrics nexus-ops-metrics">
+    <article><span>Active stock types</span><strong>{activeInventoryItems.length}</strong><small>Available equipment records</small></article>
+    <article><span>Total units</span><strong>{totalUnits.toLocaleString('en-IN')}</strong><small>Across active stock records</small></article>
+    <article className="metric-warning"><span>Low-stock items</span><strong>{lowStock}</strong><small>At or below minimum level</small></article>
+    <article><span>Assigned items</span><strong>{assignedItems}</strong><small>Issued to team members</small></article>
+  </div><section className="panel table-panel">
     <div className="toolbar">
       <div><h2>Inventory & equipment</h2><p className="subtle">Track routers, cables, ONTs, tools and other business stock.</p></div>
       <div className="inventory-toolbar"><span className="inventory-low-count">{lowStock} low-stock</span><button className="btn secondary" onClick={()=>exportInventory(items,isAdmin)} disabled={!items.length}><Download size={14}/> Export CSV</button><button className="btn secondary" onClick={()=>exportInventoryPdf(items,isAdmin)} disabled={!items.length}><FileText size={14}/> Export PDF</button>{isAdmin&&<button className="btn primary" onClick={openCreate}>+ Add item</button>}</div>
@@ -137,5 +145,5 @@ export default function InventoryWorkspace({isAdmin,flash}:{isAdmin:boolean;flas
       @media(max-width:720px){.inventory-form,.inventory-movement-fields{grid-template-columns:1fr 1fr}}
       @media(max-width:480px){.inventory-form,.inventory-movement-fields{grid-template-columns:1fr}.inventory-form .inventory-notes{grid-column:auto}}
     `}</style>
-  </section>;
+  </section></>;
 }
