@@ -957,7 +957,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
             <button type="button" className="icon-button account-trigger" title="Account settings" aria-label="Account settings" onClick={() => { setNotificationsOpen(false); setShowAccountSettings(true); }}><div className="avatar small-avatar">{session.user.displayName.slice(0, 2).toUpperCase()}</div></button>
           </div>
         </header>
-        <div className="content nexus-content-2026">
+        <div key={page} className="content nexus-content-2026">
           <div className="page-heading nexus-page-heading-2026">
             <div>
               <div className="eyebrow">
@@ -1659,9 +1659,11 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
         </div>
       )}
       {loading && (
-        <div className="loading-cover">
-          <div className="loader" />
-          <span>Loading your workspace…</span>
+        <div className="loading-cover nexus-loading-cover" role="status" aria-live="polite" aria-busy="true">
+          <div className="nexus-loading-orbit" aria-hidden="true"><span>K&amp;B</span><i/><i/><i/></div>
+          <strong>Preparing your workspace</strong>
+          <div className="nexus-loading-progress" aria-hidden="true"><i/></div>
+          <span>Connecting your K&amp;B operations…</span>
         </div>
       )}
     </div>
