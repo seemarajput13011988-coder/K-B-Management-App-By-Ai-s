@@ -593,3 +593,44 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 [data-theme="dark"] .nexus-shell-2026 .subscription-status.expired,
 [data-theme="dark"] .nexus-shell-2026 .gps-status.gps-off,
 [data-theme="dark"] .nexus-shell-2026 .gps-status.unavailable { background: #3b252f !important; border-color: #633644 !important; color: #ffabb4 !important; }
+
+/* Startup and native OTA gate share one branded, accessible loading composition. */
+.nexus-update-screen {
+  position: relative; isolation: isolate; display: flex; min-height: 100dvh;
+  flex-direction: column; align-items: center; justify-content: center; gap: 15px;
+  overflow: hidden; padding: max(28px,env(safe-area-inset-top)) 24px max(28px,env(safe-area-inset-bottom));
+  background: radial-gradient(ellipse at 50% 36%,rgba(101,88,245,.12),transparent 38%), #f4f5f9;
+  color: #171a2b; text-align: center; font-family: 'DM Sans',system-ui,sans-serif;
+}
+.nexus-update-screen::before, .nexus-update-screen::after {
+  position: absolute; z-index: -1; content: ""; width: 360px; height: 360px;
+  border: 1px solid rgba(101,88,245,.08); border-radius: 50%;
+}
+.nexus-update-screen::before { top: -250px; right: -130px; }
+.nexus-update-screen::after { bottom: -275px; left: -155px; }
+.nexus-update-mark {
+  display: grid; place-items: center; width: 70px; height: 70px; margin-bottom: 5px;
+  border: 1px solid rgba(255,255,255,.3); border-radius: 23px;
+  background: linear-gradient(145deg,#8d83ff,#594be7); color: #fff;
+  box-shadow: 0 15px 32px rgba(101,88,245,.28),inset 0 1px rgba(255,255,255,.28);
+  font: 800 18px 'Manrope',sans-serif; letter-spacing: -1px;
+  animation: nx-mark-enter 600ms var(--nx-ease) both;
+}
+.nexus-update-spinner {
+  width: 28px; height: 28px; margin: 3px 0 2px; border: 3px solid #e2e0fb;
+  border-top-color: #6558f5; border-right-color: #22b8a5; border-radius: 50%;
+  animation: nx-loader-spin 850ms linear infinite;
+}
+.nexus-update-title { margin: 0; color: #171a2b; font: 800 23px/1.2 'Manrope',sans-serif; letter-spacing: -.7px; }
+.nexus-update-detail { max-width: 340px; margin: 0; color: #7c8297; font-size: 12px; line-height: 1.7; }
+.nexus-update-button {
+  min-height: 44px; margin-top: 6px; padding: 0 22px; border: 1px solid #594be7;
+  border-radius: 13px; background: linear-gradient(135deg,#766bff,#594be7);
+  color: #fff; font-size: 11px; font-weight: 750; box-shadow: 0 8px 19px rgba(101,88,245,.22);
+}
+.nexus-update-button:disabled { opacity: .72; cursor: wait; }
+@keyframes nx-mark-enter { from { opacity: 0; transform: translateY(12px) scale(.92); } to { opacity: 1; transform: translateY(0) scale(1); } }
+[data-theme="dark"] .nexus-update-screen { background: radial-gradient(ellipse at 50% 36%,rgba(101,88,245,.17),transparent 38%),#101321; color: #f1f2fb; }
+[data-theme="dark"] .nexus-update-title { color: #f1f2fb; }
+[data-theme="dark"] .nexus-update-detail { color: #9da2b8; }
+[data-theme="dark"] .nexus-update-spinner { border-color: #302d53; border-top-color: #948bff; border-right-color: #22b8a5; }
