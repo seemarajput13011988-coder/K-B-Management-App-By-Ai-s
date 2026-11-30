@@ -40,10 +40,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
       - uses: android-actions/setup-android@v4
       - name: Install Android build tools
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
@@ -52,7 +55,7 @@ jobs:
           VITE_DEMO_MODE: "true"
           VITE_API_BASE_URL: "https://design-test-api.invalid"
         run: |
-          npm install
+          npm ci
           npx tsc --noEmit
           npm run build
       - name: Generate separate Android project
@@ -70,7 +73,17 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          for attempt in 1 2 3; do
+            if ./gradlew assembleDebug --no-daemon --max-workers=2; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Gradle build failed after three attempts."
+              exit 1
+            fi
+            echo "Gradle dependency resolution failed; retrying after a short pause (attempt $attempt/3)."
+            sleep $((attempt * 20))
+          done
       - name: Upload design lab APK
         uses: actions/upload-artifact@v4
         with:
