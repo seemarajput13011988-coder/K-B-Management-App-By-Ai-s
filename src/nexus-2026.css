@@ -1046,3 +1046,127 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .nexus-sidebar-2026.mobile-open .brand,.nexus-sidebar-2026.mobile-open .workspace,
   .nexus-sidebar-2026.mobile-open .nav-group,.nexus-sidebar-2026.mobile-open .sidebar-bottom { animation: none !important; }
 }
+
+
+/* Nexus command-desk dashboard: time context, attention queue and one-tap workflows. */
+.nexus-dashboard-greeting {
+  display:flex; align-items:center; justify-content:space-between; gap:18px;
+  padding:2px 2px 1px; animation:nx-page-enter 380ms var(--nx-ease) both;
+}
+.nexus-dashboard-greeting-copy { min-width:0; }
+.nexus-dashboard-eyebrow {
+  display:block; color:var(--nx-brand); font-size:9px; font-weight:850;
+  letter-spacing:1.65px; line-height:1.3;
+}
+.nexus-dashboard-greeting h1 {
+  margin:7px 0 4px; color:var(--nx-ink);
+  font:850 clamp(22px,2.4vw,31px)/1.15 'Manrope',sans-serif; letter-spacing:-1px;
+}
+.nexus-dashboard-greeting p { margin:0; color:var(--nx-muted); font-size:11px; line-height:1.6; }
+.nexus-dashboard-timecard {
+  display:grid; gap:5px; flex:0 0 auto; min-width:185px; padding:12px 15px;
+  border:1px solid var(--nx-line); border-radius:15px;
+  background:linear-gradient(145deg,var(--nx-surface),color-mix(in srgb,var(--nx-brand-soft) 52%,var(--nx-surface)));
+  box-shadow:var(--nx-shadow-sm);
+}
+.nexus-dashboard-timecard span,.nexus-dashboard-timecard strong {
+  display:flex; align-items:center; gap:7px; color:var(--nx-muted-strong);
+}
+.nexus-dashboard-timecard span { font-size:9px; font-weight:650; }
+.nexus-dashboard-timecard strong { color:var(--nx-ink); font:800 18px 'Manrope',sans-serif; letter-spacing:-.4px; }
+.nexus-dashboard-timecard strong svg { color:var(--nx-brand); }
+.nexus-dashboard-timecard small { color:var(--nx-muted); font-size:8px; font-weight:800; letter-spacing:1.2px; }
+.nexus-focus-strip,.nexus-launchpad {
+  display:grid; gap:13px; min-width:0;
+}
+.nexus-focus-heading,.nexus-launchpad-heading {
+  display:flex; align-items:flex-end; justify-content:space-between; gap:12px;
+}
+.nexus-focus-heading h2,.nexus-launchpad-heading h2 {
+  margin:5px 0 0; color:var(--nx-ink); font:800 15px/1.3 'Manrope',sans-serif; letter-spacing:-.25px;
+}
+.nexus-focus-caption,.nexus-launchpad-heading>span { color:var(--nx-muted); font-size:9px; }
+.nexus-focus-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:11px; }
+.nexus-focus-card {
+  display:grid; grid-template-columns:37px minmax(0,1fr) auto; grid-template-rows:auto auto;
+  align-items:center; column-gap:10px; min-width:0; min-height:79px; padding:13px;
+  border:1px solid var(--nx-line); border-radius:15px; background:var(--nx-surface);
+  color:var(--nx-ink); text-align:left; box-shadow:var(--nx-shadow-sm);
+  transition:transform 200ms var(--nx-ease),border-color 200ms ease,box-shadow 200ms ease;
+}
+.nexus-focus-card:hover { transform:translateY(-3px); border-color:color-mix(in srgb,var(--nx-brand) 40%,var(--nx-line)); box-shadow:var(--nx-shadow-md); }
+.nexus-focus-icon {
+  grid-row:1/3; display:grid; place-items:center; width:37px; height:37px;
+  border-radius:12px; background:var(--nx-brand-soft); color:var(--nx-brand);
+}
+.nexus-focus-copy { display:grid; gap:3px; min-width:0; }
+.nexus-focus-copy b { overflow:hidden; color:var(--nx-ink); font-size:10px; font-weight:800; text-overflow:ellipsis; white-space:nowrap; }
+.nexus-focus-copy small { overflow:hidden; color:var(--nx-muted); font-size:8px; text-overflow:ellipsis; white-space:nowrap; }
+.nexus-focus-card>strong { align-self:center; color:var(--nx-ink); font:850 19px 'Manrope',sans-serif; letter-spacing:-.6px; }
+.nexus-focus-arrow { grid-column:3; justify-self:end; color:var(--nx-muted); font-size:11px; }
+.focus-billing .nexus-focus-icon { background:#fff3e4; color:#c77a21; }
+.focus-service .nexus-focus-icon { background:#e9f5ff; color:#397fbd; }
+.focus-team .nexus-focus-icon { background:#e8f7f2; color:#16866b; }
+.focus-work .nexus-focus-icon { background:#f0edff; color:#6d5de8; }
+.nexus-launchpad { padding:17px; border:1px solid var(--nx-line); border-radius:19px; background:linear-gradient(135deg,color-mix(in srgb,var(--nx-brand-soft) 45%,var(--nx-surface)),var(--nx-surface) 58%); }
+.nexus-launchpad .quick-actions { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.nexus-launchpad .quick-actions button {
+  display:grid; grid-template-columns:38px minmax(0,1fr); grid-template-rows:auto auto;
+  align-content:center; align-items:center; column-gap:10px; min-width:0; min-height:82px;
+  padding:12px; border:1px solid var(--nx-line); border-radius:14px;
+  background:var(--nx-surface); box-shadow:none; text-align:left;
+}
+.nexus-launchpad .quick-actions button:hover { transform:translateY(-3px); border-color:color-mix(in srgb,var(--nx-brand) 38%,var(--nx-line)); box-shadow:var(--nx-shadow-md); }
+.nexus-launchpad .quick-actions button .launch-icon {
+  grid-row:1/3; display:grid; place-items:center; width:38px; height:38px; margin:0;
+  border-radius:12px; background:var(--nx-brand-soft); color:var(--nx-brand);
+}
+.nexus-launchpad .quick-actions button>span:not(.launch-icon) {
+  grid-column:2; align-self:end; display:block; margin:0; overflow:hidden;
+  color:var(--nx-ink); font-size:10px; font-weight:800; text-overflow:ellipsis; white-space:nowrap;
+}
+.nexus-launchpad .quick-actions button>small {
+  grid-column:2; align-self:start; margin:3px 0 0; overflow:hidden;
+  color:var(--nx-muted); font-size:8px; text-overflow:ellipsis; white-space:nowrap;
+}
+.nexus-launchpad .launch-customer .launch-icon { background:#eeecff; color:#6959e9; }
+.nexus-launchpad .launch-payment .launch-icon { background:#e4f7f1; color:#16866b; }
+.nexus-launchpad .launch-complaint .launch-icon { background:#fff2e4; color:#c77a21; }
+.nexus-launchpad .launch-team .launch-icon { background:#e8f3ff; color:#3d80bd; }
+[data-theme="dark"] .nexus-dashboard-timecard { background:linear-gradient(145deg,var(--nx-surface),var(--nx-brand-soft)); }
+[data-theme="dark"] .focus-billing .nexus-focus-icon { background:#3b3025; color:#f0bd78; }
+[data-theme="dark"] .focus-service .nexus-focus-icon { background:#203449; color:#91caff; }
+[data-theme="dark"] .focus-team .nexus-focus-icon { background:#1d3934; color:#82dfc5; }
+[data-theme="dark"] .focus-work .nexus-focus-icon { background:#302b4b; color:#b7adff; }
+[data-theme="dark"] .nexus-launchpad .launch-customer .launch-icon { background:#302b4b; color:#b7adff; }
+[data-theme="dark"] .nexus-launchpad .launch-payment .launch-icon { background:#1d3934; color:#82dfc5; }
+[data-theme="dark"] .nexus-launchpad .launch-complaint .launch-icon { background:#3b3025; color:#f0bd78; }
+[data-theme="dark"] .nexus-launchpad .launch-team .launch-icon { background:#203449; color:#91caff; }
+@media (max-width:1100px) {
+  .nexus-launchpad .quick-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:900px) {
+  .nexus-dashboard-greeting { align-items:flex-start; }
+  .nexus-focus-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (max-width:600px) {
+  .nexus-dashboard-greeting { gap:10px; align-items:center; }
+  .nexus-dashboard-greeting h1 { font-size:21px; letter-spacing:-.7px; }
+  .nexus-dashboard-greeting p { max-width:220px; font-size:9px; }
+  .nexus-dashboard-timecard { min-width:0; padding:9px 10px; gap:4px; border-radius:12px; }
+  .nexus-dashboard-timecard span { font-size:8px; max-width:112px; line-height:1.35; }
+  .nexus-dashboard-timecard strong { font-size:15px; }
+  .nexus-dashboard-timecard small { font-size:7px; letter-spacing:.7px; }
+  .nexus-focus-heading,.nexus-launchpad-heading { align-items:flex-start; flex-direction:column; gap:3px; }
+  .nexus-focus-grid { grid-template-columns:1fr; gap:8px; }
+  .nexus-focus-card { min-height:65px; padding:10px 12px; }
+  .nexus-launchpad { padding:13px; border-radius:16px; }
+  .nexus-launchpad .quick-actions { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .nexus-launchpad .quick-actions button { min-height:75px; padding:9px; grid-template-columns:32px minmax(0,1fr); column-gap:8px; }
+  .nexus-launchpad .quick-actions button .launch-icon { width:32px; height:32px; border-radius:10px; }
+  .nexus-launchpad .quick-actions button>span:not(.launch-icon) { font-size:9px; }
+  .nexus-launchpad .quick-actions button>small { font-size:7px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .nexus-dashboard-greeting,.nexus-focus-card,.nexus-launchpad .quick-actions button { animation:none!important; transition:none!important; }
+}
