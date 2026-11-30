@@ -69,7 +69,7 @@ export function demoSignIn(userId: string, password: string, role: DemoRole) {
   if (!expected || password !== 'demo12345' || expected !== role) {
     throw new Error('Demo access only: use demo-admin or demo-staff with password demo12345, and choose the matching sign-in type.');
   }
-  const user: DemoUser = expected === 'admin'
+  try { sessionStorage.setItem('kb-demo-role', expected); } catch { /* Session storage is optional in preview mode. */ }\n  const user: DemoUser = expected === 'admin'
     ? { id: 'admin-demo-1', userId: 'demo-admin', displayName: 'Demo Admin', role: 'admin', active: true, canManageAdmins: true }
     : { id: 'staff-demo-1', userId: 'demo-staff', displayName: 'Demo Staff', role: 'staff', active: true };
   return { token: 'demo-session-' + expected, expiresAt: Date.now() + 86400000, user };
