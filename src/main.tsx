@@ -5,6 +5,7 @@ import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import App from './App';
 import './index.css';
 import './design-lab.css';
+import './nexus-2026.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Nexus root element is missing.');
