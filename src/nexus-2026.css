@@ -452,3 +452,144 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .nexus-dashboard-2026 .chart-panel { padding: 15px; }
   .nexus-dashboard-2026 .status-chart-row { grid-template-columns: 85px minmax(80px,1fr) auto; }
 }
+
+/* Shared workspace vocabulary: component-local style blocks now inherit the same tokens. */
+.nexus-shell-2026 {
+  --border: var(--nx-line);
+  --surface: var(--nx-surface);
+  --surface-soft: color-mix(in srgb,var(--nx-canvas) 76%,var(--nx-surface));
+  --text: var(--nx-ink);
+  --muted: var(--nx-muted);
+  --accent: var(--nx-brand);
+  --shadow: var(--nx-shadow-sm);
+}
+.nexus-shell-2026 .ops-panel, .nexus-shell-2026 .finance-panel, .nexus-shell-2026 .calendar-panel {
+  border: 1px solid var(--nx-line) !important; border-radius: 17px !important;
+  background: var(--nx-surface) !important; color: var(--nx-ink);
+  box-shadow: var(--nx-shadow-sm);
+}
+.nexus-shell-2026 .ops-layout { gap: 16px; }
+.nexus-shell-2026 .ops-summary-grid { gap: 12px; }
+.nexus-shell-2026 .ops-summary { min-width: 0; padding: 17px; }
+.nexus-shell-2026 .ops-summary strong { color: var(--nx-ink) !important; font: 800 22px 'Manrope',sans-serif; }
+.nexus-shell-2026 .ops-summary small, .nexus-shell-2026 .ops-summary span { color: var(--nx-muted) !important; }
+.nexus-shell-2026 .ops-panel-head h2, .nexus-shell-2026 .finance-head h2, .nexus-shell-2026 .calendar-toolbar h2 {
+  color: var(--nx-ink) !important; font: 750 15px 'Manrope',sans-serif;
+}
+.nexus-shell-2026 .ops-panel-head p, .nexus-shell-2026 .finance-head p { color: var(--nx-muted) !important; }
+.nexus-shell-2026 .ops-form, .nexus-shell-2026 .subscription-form, .nexus-shell-2026 .inventory-form,
+.nexus-shell-2026 .inventory-movement-form, .nexus-shell-2026 .installation-form,
+.nexus-shell-2026 .finance-expense-form, .nexus-shell-2026 .group-create-form,
+.nexus-shell-2026 .ops-visit-form {
+  border: 1px solid var(--nx-line) !important; border-radius: 16px !important;
+  background: var(--surface-soft) !important; padding: 17px;
+}
+.nexus-shell-2026 .ops-form label, .nexus-shell-2026 .subscription-form label,
+.nexus-shell-2026 .inventory-form label, .nexus-shell-2026 .installation-form label,
+.nexus-shell-2026 .finance-expense-form label, .nexus-shell-2026 .invoice-grid label {
+  color: var(--nx-muted-strong) !important; font-size: 11px; font-weight: 700;
+}
+.nexus-shell-2026 .ops-form input, .nexus-shell-2026 .ops-form select, .nexus-shell-2026 .ops-form textarea,
+.nexus-shell-2026 .subscription-form input, .nexus-shell-2026 .subscription-form select,
+.nexus-shell-2026 .inventory-form input, .nexus-shell-2026 .inventory-form textarea,
+.nexus-shell-2026 .inventory-movement-form input, .nexus-shell-2026 .inventory-movement-form select,
+.nexus-shell-2026 .installation-form input, .nexus-shell-2026 .installation-form select,
+.nexus-shell-2026 .installation-form textarea, .nexus-shell-2026 .finance-expense-form input,
+.nexus-shell-2026 .finance-expense-form select, .nexus-shell-2026 .invoice-grid input,
+.nexus-shell-2026 .invoice-grid select, .nexus-shell-2026 .invoice-grid textarea {
+  border: 1px solid var(--nx-line-strong) !important; border-radius: 10px !important;
+  background: var(--nx-surface) !important; color: var(--nx-ink) !important;
+}
+.nexus-shell-2026 .ops-form input:focus, .nexus-shell-2026 .ops-form select:focus,
+.nexus-shell-2026 .ops-form textarea:focus, .nexus-shell-2026 .subscription-form input:focus,
+.nexus-shell-2026 .inventory-form input:focus, .nexus-shell-2026 .installation-form input:focus {
+  border-color: var(--nx-brand) !important; box-shadow: 0 0 0 3px color-mix(in srgb,var(--nx-brand) 13%,transparent) !important;
+}
+.nexus-shell-2026 .ops-location-card, .nexus-shell-2026 .ops-feed-item, .nexus-shell-2026 .ops-history-row,
+.nexus-shell-2026 .gps-staff-row, .nexus-shell-2026 .gps-saved-card, .nexus-shell-2026 .installation-card,
+.nexus-shell-2026 .invoice-form-section, .nexus-shell-2026 .invoice-line {
+  border: 1px solid var(--nx-line) !important; border-radius: 14px !important;
+  background: var(--nx-surface) !important; color: var(--nx-ink);
+}
+.nexus-shell-2026 .ops-person b, .nexus-shell-2026 .ops-feed-item>b,
+.nexus-shell-2026 .gps-staff-name strong, .nexus-shell-2026 .installation-main h3 { color: var(--nx-ink) !important; }
+.nexus-shell-2026 .ops-person small, .nexus-shell-2026 .ops-feed-item p,
+.nexus-shell-2026 .ops-feed-item small, .nexus-shell-2026 .gps-staff-name small,
+.nexus-shell-2026 .installation-main p, .nexus-shell-2026 .installation-main small,
+.nexus-shell-2026 .installation-meta { color: var(--nx-muted) !important; }
+.nexus-shell-2026 .ops-pill, .nexus-shell-2026 .gps-status, .nexus-shell-2026 .installation-status,
+.nexus-shell-2026 .subscription-payment, .nexus-shell-2026 .subscription-status {
+  border: 1px solid var(--nx-line) !important; border-radius: 99px;
+  font-size: 10px; font-weight: 750;
+}
+.nexus-shell-2026 .ops-pill.is-live, .nexus-shell-2026 .subscription-status.active,
+.nexus-shell-2026 .subscription-payment.paid, .nexus-shell-2026 .installation-status.completed,
+.nexus-shell-2026 .gps-status.captured { background: #e7f8f3 !important; border-color: #c7eee2 !important; color: #087b60 !important; }
+.nexus-shell-2026 .subscription-payment.unpaid, .nexus-shell-2026 .installation-status.in-progress,
+.nexus-shell-2026 .gps-status.pending { background: #fff5e7 !important; border-color: #f5e2c3 !important; color: #9a6215 !important; }
+.nexus-shell-2026 .subscription-status.cancelled, .nexus-shell-2026 .subscription-status.expired,
+.nexus-shell-2026 .installation-status.cancelled, .nexus-shell-2026 .gps-status.gps-off,
+.nexus-shell-2026 .gps-status.unavailable { background: #fff0f1 !important; border-color: #f4d7da !important; color: #b63d4d !important; }
+.nexus-shell-2026 .calendar-toolbar { gap: 14px; }
+.nexus-shell-2026 .calendar-month-picker, .nexus-shell-2026 .attendance-month-picker { border: 1px solid var(--nx-line) !important; border-radius: 12px !important; background: var(--nx-surface) !important; color: var(--nx-ink) !important; }
+.nexus-shell-2026 .calendar-grid { gap: 6px; }
+.nexus-shell-2026 .calendar-weekday { color: var(--nx-muted); font-size: 9px; font-weight: 800; }
+.nexus-shell-2026 .calendar-grid button { min-height: 72px; border: 1px solid var(--nx-line); border-radius: 12px; background: var(--nx-surface); color: var(--nx-ink); transition: border-color var(--nx-motion-fast), transform var(--nx-motion-fast); }
+.nexus-shell-2026 .calendar-grid button:hover { border-color: var(--nx-brand); transform: translateY(-1px); }
+.nexus-shell-2026 .calendar-agenda { border: 1px solid var(--nx-line); border-radius: 15px; background: var(--nx-surface); padding: 16px; }
+.nexus-shell-2026 .calendar-event { border: 1px solid var(--nx-line); border-radius: 11px; background: var(--surface-soft); }
+.nexus-shell-2026 .calendar-event strong { color: var(--nx-ink); }
+.nexus-shell-2026 .invoice-intro {
+  position: relative; overflow: hidden; border: 1px solid rgba(255,255,255,.12);
+  border-radius: 20px; background: radial-gradient(circle at 90% 0%,rgba(178,170,255,.32),transparent 35%),linear-gradient(115deg,#24213e,#574bc6) !important;
+  box-shadow: 0 14px 32px rgba(81,70,189,.15);
+}
+.nexus-shell-2026 .invoice-brand-chip { border-radius: 14px; background: rgba(255,255,255,.08); }
+.nexus-shell-2026 .invoice-form-section h3 { color: var(--nx-ink) !important; font: 750 13px 'Manrope',sans-serif; }
+.nexus-shell-2026 .invoice-line { background: var(--surface-soft) !important; }
+.nexus-shell-2026 .invoice-tax-preview { border: 1px solid var(--nx-line); border-radius: 14px; background: var(--surface-soft); }
+.nexus-shell-2026 .invoice-tax-preview b, .nexus-shell-2026 .invoice-submit strong { color: var(--nx-ink) !important; }
+.nexus-shell-2026 .invoice-tax-preview .total { color: var(--nx-brand) !important; }
+.nexus-shell-2026 .invoice-submit { border: 1px solid var(--nx-line); border-radius: 15px; background: var(--nx-surface); box-shadow: var(--nx-shadow-md); }
+.nexus-shell-2026 .gps-tabs { border-color: var(--nx-line); }
+.nexus-shell-2026 .gps-tabs button { border-radius: 10px 10px 0 0; color: var(--nx-muted); font-size: 11px; }
+.nexus-shell-2026 .gps-tabs button.active { color: var(--nx-brand) !important; border-bottom-color: var(--nx-brand); }
+.nexus-shell-2026 .gps-notice { border: 1px solid var(--nx-line); border-radius: 13px; background: var(--surface-soft); color: var(--nx-muted-strong); font-size: 11px; }
+.nexus-shell-2026 .gps-result { border: 1px solid var(--nx-line); border-radius: 16px; background: var(--nx-surface); }
+.nexus-shell-2026 .gps-map { border: 1px solid var(--nx-line); border-radius: 14px; }
+.nexus-shell-2026 .gps-coordinates { border: 1px solid var(--nx-line); border-radius: 13px; background: var(--surface-soft); }
+.nexus-shell-2026 .gps-coordinates strong { color: var(--nx-ink); }
+.nexus-shell-2026 .finance-metrics article { border: 1px solid var(--nx-line); border-radius: 15px; background: var(--nx-surface); box-shadow: var(--nx-shadow-sm); }
+.nexus-shell-2026 .finance-metrics article>span, .nexus-shell-2026 .finance-metrics small { color: var(--nx-muted) !important; }
+.nexus-shell-2026 .finance-metrics strong { color: var(--nx-ink) !important; font-family: 'Manrope',sans-serif; }
+.nexus-shell-2026 .finance-table-wrap th { background: var(--surface-soft); color: var(--nx-muted); }
+.nexus-shell-2026 .finance-table-wrap td { color: var(--nx-muted-strong); }
+.nexus-shell-2026 .finance-table-wrap td b, .nexus-shell-2026 .finance-audit-list b { color: var(--nx-ink); }
+.nexus-shell-2026 .finance-expense-form { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.nexus-shell-2026 .inventory-low-count { border: 1px solid #f3dfbf; background: #fff5e7; color: #956018; }
+.nexus-shell-2026 .inventory-history-list>div { border-color: var(--nx-line); }
+.nexus-shell-2026 .inventory-history-list b { color: var(--nx-ink); }
+.nexus-shell-2026 .ops-empty, .nexus-shell-2026 .ops-empty p,
+.nexus-shell-2026 .empty-state, .nexus-shell-2026 .empty-state p { color: var(--nx-muted) !important; }
+.nexus-shell-2026 .ops-empty svg, .nexus-shell-2026 .empty-icon { color: var(--nx-brand) !important; }
+.nexus-shell-2026 .invoice-modal-backdrop { padding: max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom)); background: rgba(13,14,31,.66); backdrop-filter: blur(8px); }
+.nexus-shell-2026 .invoice-modal { border: 1px solid var(--nx-line); border-radius: 22px; background: var(--nx-surface); color: var(--nx-ink); box-shadow: var(--nx-shadow-lg); }
+@media (max-width: 760px) {
+  .nexus-shell-2026 .finance-expense-form { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .nexus-shell-2026 .calendar-grid button { min-height: 56px; }
+}
+@media (max-width: 600px) {
+  .nexus-shell-2026 .ops-summary-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .nexus-shell-2026 .finance-expense-form { grid-template-columns: 1fr; }
+  .nexus-shell-2026 .invoice-modal-backdrop { padding: max(7px,env(safe-area-inset-top)) 6px max(6px,env(safe-area-inset-bottom)); align-items: flex-end; }
+  .nexus-shell-2026 .invoice-modal { max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 10px); border-radius: 19px 19px 0 0; }
+}
+[data-theme="dark"] .nexus-shell-2026 .subscription-payment.paid,
+[data-theme="dark"] .nexus-shell-2026 .installation-status.completed,
+[data-theme="dark"] .nexus-shell-2026 .gps-status.captured { background: #173a34 !important; border-color: #28594d !important; color: #8be4cb !important; }
+[data-theme="dark"] .nexus-shell-2026 .subscription-payment.unpaid,
+[data-theme="dark"] .nexus-shell-2026 .gps-status.pending { background: #3a3023 !important; border-color: #66502f !important; color: #f2c77d !important; }
+[data-theme="dark"] .nexus-shell-2026 .subscription-status.cancelled,
+[data-theme="dark"] .nexus-shell-2026 .subscription-status.expired,
+[data-theme="dark"] .nexus-shell-2026 .gps-status.gps-off,
+[data-theme="dark"] .nexus-shell-2026 .gps-status.unavailable { background: #3b252f !important; border-color: #633644 !important; color: #ffabb4 !important; }
