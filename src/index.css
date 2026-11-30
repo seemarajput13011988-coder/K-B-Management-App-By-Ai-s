@@ -1030,19 +1030,6 @@ td b {
   color: #718096;
   font-size: 11px;
 }
-.loader {
-  width: 28px;
-  height: 28px;
-  border: 3px solid #e5eaf1;
-  border-top-color: #e9872d;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 footer {
   text-align: center;
   color: #a5afbc;
