@@ -4,9 +4,11 @@
   },
   "targets": {
     "kandb-net-sevice": {
-      "hosting": [
-        "kandbnexus"
-      ]
+      "hosting": {
+        "kandbnexus": [
+          "kandb-net-sevice"
+        ]
+      }
     }
   }
 }
