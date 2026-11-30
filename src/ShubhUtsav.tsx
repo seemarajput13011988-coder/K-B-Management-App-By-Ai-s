@@ -3,24 +3,15 @@ import { useEffect } from 'react';
 type Props = { onSkip: () => void };
 
 function GaneshIllustration() {
-  const primaryPhoto = 'https://images.unsplash.com/photo-1631556373338-52e31188effc?auto=format&fit=crop&fm=jpg&q=85&w=1200';
-  const backupPhoto = 'https://images.unsplash.com/photo-1598090216740-eb040d8c3f82?auto=format&fit=crop&fm=jpg&q=85&w=1200';
   return (
     <div className="shubh-ganesh-frame">
       <img
         className="shubh-ganesh-art"
-        src={primaryPhoto}
-        alt="A golden statue of Shree Ganesh adorned with flowers in an ornate temple"
+        src="https://images.unsplash.com/photo-1630567397049-39d9a45d3d4a?auto=format&fit=crop&w=1000&q=90&v=20261130-2"
+        alt="The original Shree Ganesh murti image used in the earlier welcome design"
         loading="eager"
         decoding="async"
         referrerPolicy="no-referrer"
-        onError={(event) => {
-          const image = event.currentTarget;
-          if (image.dataset.backupAttempted === 'true') return;
-          image.dataset.backupAttempted = 'true';
-          image.src = backupPhoto;
-        }}
-        style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 42%' }}
       />
     </div>
   );
