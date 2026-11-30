@@ -51,9 +51,11 @@ function showUpdateRequired(message: string, retry: () => void, retryEnabled = t
   const mark = document.createElement('div');
   mark.className = 'nexus-update-mark';
   mark.textContent = 'K&B';
-  const spinner = document.createElement('div');
-  spinner.className = 'nexus-update-spinner';
-  spinner.setAttribute('aria-hidden', 'true');
+  const progress = document.createElement('div');
+  progress.className = 'nexus-update-progress';
+  progress.setAttribute('role', 'progressbar');
+  progress.setAttribute('aria-label', 'Update progress');
+  progress.setAttribute('aria-valuetext', 'Update in progress');
   const title = document.createElement('h1');
   title.className = 'nexus-update-title';
   title.textContent = 'Updating K&B Nexus';
@@ -71,7 +73,7 @@ function showUpdateRequired(message: string, retry: () => void, retryEnabled = t
     screen.setAttribute('aria-busy', 'true');
     retry();
   });
-  screen.append(mark, title, detail, button);
+  screen.append(mark, progress, title, detail, button);
   appRoot.append(screen);
 }
 
