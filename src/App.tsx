@@ -2428,6 +2428,8 @@ function Field({ label, children, wide }: any) {
 function Modal({ title, subtitle, onClose, children }: any) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
+  const onCloseRef = useRef<() => void>(onClose);
+  onCloseRef.current = onClose;
   useEffect(() => {
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const dialog = dialogRef.current;
@@ -2440,7 +2442,7 @@ function Modal({ title, subtitle, onClose, children }: any) {
     function handleDialogKeydown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== 'Tab' || !dialog) return;
@@ -2465,7 +2467,7 @@ function Modal({ title, subtitle, onClose, children }: any) {
       document.removeEventListener('keydown', handleDialogKeydown);
       previouslyFocused?.focus();
     };
-  }, [onClose]);
+  }, []);
   return (
     <div
       className="modal-backdrop"
