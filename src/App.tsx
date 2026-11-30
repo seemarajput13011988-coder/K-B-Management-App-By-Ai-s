@@ -177,8 +177,13 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   const canManageAdmins = session.user.canManageAdmins === true;
   const { language, setLanguage, theme, toggleTheme } = useAppPreferences();
   const [localHour, setLocalHour] = useState(() => new Date().getHours());
+  const [dashboardNow, setDashboardNow] = useState(() => new Date());
   useEffect(() => {
-    const timer = window.setInterval(() => setLocalHour(new Date().getHours()), 60_000);
+    const timer = window.setInterval(() => {
+      const now = new Date();
+      setLocalHour(now.getHours());
+      setDashboardNow(now);
+    }, 15_000);
     return () => window.clearInterval(timer);
   }, []);
   useEffect(() => {
@@ -849,6 +854,8 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     { label: 'CUSTOMERS & FIELD', items: nav.filter(item => ['Customers', 'Subscriptions', 'Inventory', 'Installations', 'Payments', 'Complaints', 'Plans & Pricing'].includes(item.label)) },
     { label: 'MANAGEMENT', items: nav.filter(item => ['Team Operations', 'GPS Tracking', 'Staff', 'Admin Accounts', 'Invoices', 'Finance & Billing'].includes(item.label)) },
   ].filter(group => group.items.length);
+  // Keep the four most-used destinations reachable while retaining every section in More.
+  const mobileNavItems = nav.filter(item => ['Overview', 'Customers', 'Payments', taskPage].includes(item.label)).slice(0, 4);
   return (
     <div className="shell">
       <aside className={'sidebar ' + (mobileNav ? 'mobile-open' : '')}>
@@ -1026,6 +1033,21 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
               )}
             </div>
           </div>
+
+          {page === 'Overview' && (
+            <section className="dashboard-welcome-card" aria-label="Live date and time">
+              <div className="dashboard-welcome-copy">
+                <span className="dashboard-welcome-kicker">K&amp;B NET SERVICE · MANAGEMENT NEXUS</span>
+                <strong>{greeting}, {session.user.displayName}</strong>
+                <span>Your business overview for today</span>
+              </div>
+              <div className="dashboard-welcome-datetime">
+                <span>{dashboardNow.toLocaleDateString('en-IN', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })}</span>
+                <strong>{dashboardNow.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' })} <small>IST</small></strong>
+                <em><i /> LIVE LOCAL TIME</em>
+              </div>
+            </section>
+          )}
 
           <FestivalCelebration />
           <Suspense fallback={<div className="workspace-loading" role="status"><div className="loader"/><span>Loading workspace…</span></div>}>
@@ -1486,6 +1508,29 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
           </footer>
         </div>
       </main>
+
+      <nav className="mobile-bottom-nav" aria-label="Quick navigation">
+        {mobileNavItems.map(item => (
+          <button
+            type="button"
+            key={item.label}
+            className={'mobile-bottom-nav-item ' + (page === item.label ? 'active' : '')}
+            aria-current={page === item.label ? 'page' : undefined}
+            onClick={() => {
+              setPage(item.label);
+              setNotificationsOpen(false);
+              setMobileNav(false);
+            }}
+          >
+            <item.icon size={19} />
+            <span>{item.label === taskPage ? (isAdmin ? 'Tasks' : 'My Work') : item.label}</span>
+          </button>
+        ))}
+        <button type="button" className="mobile-bottom-nav-item" onClick={() => setMobileNav(true)} aria-label="Open all sections">
+          <Menu size={19} />
+          <span>More</span>
+        </button>
+      </nav>
 
       {showCustomer && (
         <CustomerModal
@@ -2556,10 +2601,10 @@ function FestivalCelebration(){
   const [festival,setFestival]=useState<FestivalInfo|null>(()=>currentFestival());
   useEffect(()=>{const update=()=>setFestival(currentFestival());const timer=window.setInterval(update,60_000);return()=>window.clearInterval(timer);},[]);
   if(!festival)return null;
-  const motifs:Record<string,string[]>={holi:['🎨','🟣','🟡','🩷','🟢'],diwali:['🪔','✨','🌟','🪷','✨'],rakhi:['🎀','🪷','✨','🧵','🌸'],janmashtami:['🦚','🪈','🌼','🪷','✨'],ganesh:['🪷','🐘','🌺','✨','🌼'],navratri:['✨','💃','🥁','🌺','🪔'],dussehra:['🏹','🌼','✨','🚩','🌺'],sankranti:['🪁','🪁','☀️','🎏','✨'],vasant:['🌼','🌸','🦋','🌿','✨'],ramnavami:['🚩','🏹','🌼','🪷','✨'],shivratri:['🔱','🌙','🪷','✨','🌺'],'rath-yatra':['🛕','🌼','🚩','✨','🌺']};
+  const motifs:Record<string,string[]>={holi:['🎨','💦','🌈','🪣','🌸'],diwali:['🪔','🌺','✨','🌟','🪷'],rakhi:['🎀','🪷','🧵','🪔','🌸'],janmashtami:['🦚','🪈','🌼','🪷','✨'],ganesh:['🪷','🐘','🌺','🍬','✨'],navratri:['💃','🥁','🪘','🌺','🪔'],dussehra:['🏹','🌼','✨','🚩','🌺'],sankranti:['🪁','🪁','🧵','☀️','🎏'],vasant:['🌼','🌸','🦋','🌿','✨'],ramnavami:['🚩','🏹','🌼','🪷','✨'],shivratri:['🔱','🌙','🪷','✨','🌺'],'rath-yatra':['🛕','🌼','🚩','✨','🌺']};
   const motifsForDay=motifs[festival.theme]||['✨','🌼','🪷','✨','🌸'];
   return <section className={'kb-festival-hero kb-festival-'+festival.theme} aria-label={festival.name+' celebration'}>
-    <div className="kb-festival-art" aria-hidden="true">{festival.theme==='diwali'?<div className="kb-diya-row">{Array.from({length:5},(_,index)=><span key={index} style={{animationDelay:(index*.18)+'s'}}>🪔</span>)}</div>:motifsForDay.map((motif,index)=><span key={index} className={'kb-festival-float kb-festival-float-'+index}>{motif}</span>)}</div>
+    <div className={'kb-festival-art kb-festival-art-'+festival.theme} aria-hidden="true">{festival.theme==='diwali'?<><div className="kb-festival-rangoli"><span/><span/><span/></div><div className="kb-diya-row">{Array.from({length:5},(_,index)=><span key={index} style={{animationDelay:(index*.18)+'s'}}>🪔</span>)}</div><div className="kb-diwali-sparkles">✦　✧　✦　✧</div></>:<>{motifsForDay.map((motif,index)=><span key={index} className={'kb-festival-float kb-festival-float-'+index}>{motif}</span>)}{festival.theme==='holi'&&<div className="kb-holi-pichkari"><svg viewBox="0 0 120 52"><path d="M12 18h63l13 8-13 8H12z" fill="#ffe7a1" stroke="#fff" strokeWidth="2"/><path d="M28 18V9h22v9M45 34v10h20V34" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round"/><path d="M88 26h22" stroke="#a9e9ff" strokeWidth="4" strokeLinecap="round"/><path d="M101 15l7 11-7 11" fill="none" stroke="#a9e9ff" strokeWidth="3" strokeLinecap="round"/></svg></div>}{festival.theme==='rakhi'&&<div className="kb-rakhi-thali"><span>🪷</span><span>🪔</span><span>🌺</span></div>}{festival.theme==='sankranti'&&<div className="kb-sankranti-spool"><svg viewBox="0 0 70 70"><circle cx="35" cy="35" r="26" fill="none" stroke="#ffe8b3" strokeWidth="5"/><circle cx="35" cy="35" r="13" fill="none" stroke="#ffe8b3" strokeWidth="4"/><path d="M35 9v52M9 35h52M17 17l36 36M53 17L17 53" stroke="#ffe8b3" strokeWidth="2"/><path d="M60 56q-10 10-20 7" fill="none" stroke="#fff" strokeWidth="1.5"/></svg></div>}</>}</div>
     <div className="kb-festival-network" aria-hidden="true"><Wifi size={72}/><span>K&amp;B CONNECTED CELEBRATIONS</span><i/><i/><i/></div>
     <div className="kb-festival-hero-copy"><span className="kb-festival-kicker">K&amp;B FESTIVE CELEBRATION</span><h2>{festival.name}</h2><p>Wishing our K&amp;B family joy, prosperity and a wonderful celebration.</p></div>
     <div className="kb-festival-seal" aria-hidden="true">{motifsForDay[0]}</div>
