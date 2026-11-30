@@ -2067,7 +2067,7 @@ function StaffLocationResponder({ activeShift, userId }: { activeShift: boolean;
     };
 
     if (Capacitor.isNativePlatform()) {
-      void publishNative();
+      if (!demoApiEnabled()) void publishNative();
     } else {
       publishBrowser();
       browserTimer = window.setInterval(publishBrowser, 15000);
