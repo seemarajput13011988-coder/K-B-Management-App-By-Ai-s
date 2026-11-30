@@ -132,3 +132,63 @@ These are source-level findings. Device-specific regressions must still be repro
 | COMP-01 | High | Workspace composition | Separate presentational screen components from data fetching, polling and business actions |
 | OTA-01 | Critical | Test isolation | Keep demo mode, invalid API target, app ID and design-test release separate from production update channels |
 | QA-01 | High | CI evidence | Trigger and inspect the isolated OTA build after actual source changes; docs-only commits are not build verification |
+
+## Implementation log — first redesign increment
+
+The first implementation slice is now committed on `nexus-design-test`. It is an actual source change, not a static concept image.
+
+### Implemented files
+
+- `src/nexus-2026.css` — new design tokens, dark/light surface roles, brand palette, typography, radii, shadows, motion tokens, desktop navigation, mobile drawer, mobile bottom dock, responsive page shell, shared workspace/form/table styles, dashboard composition, login/registration, boot and OTA loading screens.
+- `src/App.tsx` — new application shell hooks/classes; new K&B wordmark; role-aware mobile dock shortcuts (Home, Customers, Payments, Work, More); accessible current-page state on primary nav; dashboard hero and new information hierarchy; modal dialog semantics, Escape close, focus entry/trap/restore; branded secure-session boot screen.
+- `src/main.tsx` — new stylesheet loaded after legacy styles so it owns the final shell presentation; native OTA update/retry screen moved from inline styling to named, accessible design classes.
+- `index.html` — new branded pre-React startup state and viewport-fit theme color.
+
+### New design system direction
+
+- Deep graphite/plum navigation surfaces with a vivid violet brand and restrained teal operational accent.
+- Light neutral canvas and raised white surfaces; dark theme uses ink/navy surfaces with accessible contrast roles.
+- Rounded but controlled component geometry, consistent spacing, subtle elevation, layered backgrounds and high-clarity typography.
+- Desktop: persistent navigation rail, sticky utility header, wider content canvas and structured dashboard grids.
+- Mobile: full-height slide-in More navigation, five-item bottom dock, compact utility header, bottom safe-area spacing and drawer scrim.
+- Motion: tactile button press states, lift/elevation feedback, nav selection transitions, brand-mark entrance, horizontal progress sweep and reduced-motion overrides. The OTA/startup state deliberately uses a branded progress line rather than a generic spinning loader.
+
+### Dashboard composition now implemented
+
+- Dedicated operations-centre hero with contextual admin/staff copy and primary shortcut.
+- Quick-action cards, metric cards, record review panel, recent-customer/service snapshot, chart groups and recent-payment panel have a new shared visual hierarchy.
+- Existing dashboard data sources and click handlers are retained.
+
+### Shared workspace styling now implemented
+
+- Shared token bridge maps legacy workspace-local CSS variables (`--surface`, `--border`, `--text`, `--muted`, `--accent`) to the new design system.
+- Finance/payroll, subscriptions, invoices, inventory, GPS tracking, installations, calendar and staff operations now inherit new surface, form, status, table, panel and control treatments.
+- Existing component-local style blocks are still present; they are not yet fully removed or consolidated. Their visual tokens are unified first to avoid risky functional rewrites.
+
+### Accessibility and interaction work
+
+- Primary navigation exposes `aria-current="page"`.
+- Mobile scrim is now a labelled button rather than a click-only div.
+- Shared modal now exposes `role="dialog"`, `aria-modal`, title/description relationships, close label, Escape close, initial focus, Tab/Shift+Tab containment and focus restoration.
+- Reduced-motion media query suppresses interface transitions and animations.
+- Loading states expose live status/busy semantics.
+
+### Build / deployment status
+
+- An isolated OTA workflow run for an earlier first-slice commit completed successfully: run 46469895289 (commit `3d782e8f`). It is not proof that the newest commits have passed.
+- Earlier workflow attempts exposed one TypeScript failure caused by an unused mobile state variable; that variable was removed. Later build runs were cancelled by subsequent commits while new commits were being pushed.
+- The latest source changes must still pass a fresh TypeScript check, Vite production build, Android APK build, and isolated OTA publish before the current version is called test-ready.
+- No production deployment, production OTA channel, production database or `main` branch was changed.
+
+## Remaining redesign work — not yet complete
+
+1. Rebuild each major page's structure and interaction layout, not only shared styling: Customers, Payments, Complaints, Staff, Admin Accounts, Tasks, Salary, Finance, Plans, Subscriptions, Inventory, Installations, GPS, Invoices, Calendar and My Day.
+2. Replace the large monolithic `Workspace` presentation with smaller page/layout/navigation components while preserving the existing API contracts.
+3. Remove the duplicated/legacy global stylesheet rules only after every workspace has migrated and visual regression evidence exists.
+4. Replace all workspace-local embedded `<style>` blocks with scoped styles or shared components.
+5. Review every form field, filter, dropdown, table row, action button, empty state, error state, toast, popover, confirmation and modal for precise spacing, labels, keyboard behavior, touch targets and mobile scroll.
+6. Audit all fixed/absolute positioning and stacking layers across every modal and floating overlay.
+7. Run real device tests for safe areas, keyboard resize, scroll, drawer, bottom dock, form submission reachability and OTA restart/rollback behavior.
+8. Review the final APK and OTA output on the actual Android device before any release decision.
+
+This first increment establishes the new shell and design language. It is not a claim that every individual page has reached final polish.
