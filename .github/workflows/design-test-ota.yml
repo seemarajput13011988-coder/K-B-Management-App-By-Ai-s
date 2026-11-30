@@ -78,6 +78,7 @@ jobs:
           if ! git diff --cached --quiet; then
             VERSION="$(node -p "require('./ota-manifest.json').version")"
             git commit -m "Publish isolated design-test OTA bundle ${VERSION} [skip ci]"
+            git pull --rebase origin nexus-design-test
             git push origin HEAD:nexus-design-test
           fi
       - name: Publish to the fixed design-test release (never mark production latest)
