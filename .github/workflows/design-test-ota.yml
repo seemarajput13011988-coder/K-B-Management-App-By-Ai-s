@@ -1,0 +1,66 @@
+name: Publish isolated K&B Design Test OTA
+
+on:
+  push:
+    branches: [nexus-design-test]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "vite.config.ts"
+      - "capacitor.config.ts"
+      - "design-test-ota/**"
+      - ".github/workflows/design-test-ota.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kb-design-test-ota
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build isolated design-test bundle
+        run: |
+          npm install
+          npx tsc --noEmit
+          npm run build
+      - name: Package design-test OTA bundle
+        run: |
+          npx --yes @capgo/cli@latest bundle zip kandbnet.designlab --path dist --json > ota-bundle-info.json
+          ZIP_FILE="$(find . -type f -name '*.zip' -not -path './node_modules/*' -not -path './.git/*' -print -quit)"
+          if [ -z "$ZIP_FILE" ]; then
+            echo "::error::Capacitor Updater did not create an OTA archive."
+            cat ota-bundle-info.json
+            exit 1
+          fi
+          cp "$ZIP_FILE" nexus-design-test.zip
+          unzip -Z1 nexus-design-test.zip | grep -Eq '(^|/)index.html$'
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import crypto from 'node:crypto';
+          const version = `1.0.${process.env.GITHUB_RUN_NUMBER}`;
+          const checksum = crypto.createHash('sha256').update(fs.readFileSync('nexus-design-test.zip')).digest('hex');
+          fs.writeFileSync('ota-manifest.json', JSON.stringify({ appId: 'kandbnet.designlab', version, checksum }, null, 2) + '\n');
+          NODE
+      - name: Publish to the fixed design-test release (never mark production latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: design-test-ota-latest
+          name: K&B Design Test OTA
+          body: Isolated design-test web bundle. This release is separate from production OTA.
+          files: |
+            nexus-design-test.zip
+            ota-manifest.json
+          overwrite_files: true
+          make_latest: false
+          fail_on_unmatched_files: true
