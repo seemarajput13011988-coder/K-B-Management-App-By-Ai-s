@@ -7,7 +7,7 @@ function GaneshIllustration() {
     <div className="shubh-ganesh-frame">
       <img
         className="shubh-ganesh-art"
-        src="https://images.unsplash.com/photo-1630567397049-39d9a45d3d4a?auto=format&fit=crop&w=1000&q=85"
+        src="https://images.unsplash.com/photo-1630567397049-39d9a45d3d4a?auto=format&fit=crop&w=1000&q=90&v=20261130-2"
         alt="A real, richly decorated Shree Ganesh murti with a golden crown and flower garlands"
         loading="eager"
         decoding="async"
