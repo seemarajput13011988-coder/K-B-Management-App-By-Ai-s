@@ -6,6 +6,7 @@ concurrency:
 on:
   push:
     branches:
+      - main
       - firebase-migration
       - safe-firebase-migration-copilot-review
       - render-backend-migration
