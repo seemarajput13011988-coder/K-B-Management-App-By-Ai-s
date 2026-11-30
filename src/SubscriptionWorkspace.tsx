@@ -65,6 +65,9 @@ export default function SubscriptionWorkspace({ customers, plans, isAdmin, flash
   },[plan]);
 
   const visible = useMemo(()=>items.filter(item=>filter==='All'||item.status===filter),[items,filter]);
+  const activeRenewals=items.filter(item=>item.status==='Active').length;
+  const paymentDue=items.filter(item=>item.status!=='Cancelled'&&item.paymentStatus==='Pending').length;
+  const expiredRenewals=items.filter(item=>item.status==='Expired').length;
   async function createRenewal(event: FormEvent) {
     event.preventDefault();
     if(!customerId||!plan||!startDate||!endDate||Number(amount)<=0) { flash('Complete all renewal details.'); return; }
@@ -82,7 +85,12 @@ export default function SubscriptionWorkspace({ customers, plans, isAdmin, flash
     catch(error) { flash(error instanceof Error?error.message:'Could not update renewal.'); }
   }
 
-  return <section className="panel table-panel">
+  return <><div className="nexus-page-metrics nexus-ops-metrics">
+    <article><span>Active renewals</span><strong>{activeRenewals}</strong><small>Current customer subscriptions</small></article>
+    <article className="metric-warning"><span>Payment pending</span><strong>{paymentDue}</strong><small>Renewals awaiting payment</small></article>
+    <article><span>Expired</span><strong>{expiredRenewals}</strong><small>Renewals past their end date</small></article>
+    <article><span>Total renewals</span><strong>{items.length}</strong><small>All subscription records</small></article>
+  </div><section className="panel table-panel">
     <div className="toolbar">
       <div><h2>Customer renewals</h2><p className="subtle">Track subscription periods, expiry dates and payment status.</p></div>
       <div className="subscription-toolbar-actions">
@@ -131,5 +139,5 @@ export default function SubscriptionWorkspace({ customers, plans, isAdmin, flash
       @media(max-width:760px){.subscription-form{grid-template-columns:1fr 1fr}}
       @media(max-width:480px){.subscription-form{grid-template-columns:1fr}.subscription-toolbar-actions{width:100%}.subscription-toolbar-actions select,.subscription-toolbar-actions button{flex:1}}
     `}</style>
-  </section>;
+  </section></>;
 }
