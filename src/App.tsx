@@ -877,6 +877,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
               <button
                 key={item.label}
                 className={'nav-item ' + (page === item.label ? 'active' : '')}
+                aria-current={page === item.label ? 'page' : undefined}
                 onClick={() => {
                   setPage(item.label);
                   setNotificationsOpen(false);
@@ -919,7 +920,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
         </div>
       </aside>
       {mobileNav && (
-        <div className="scrim" onClick={() => setMobileNav(false)} />
+        <button type="button" className="scrim" aria-label="Close navigation menu" onClick={() => setMobileNav(false)} />
       )}
       <main className="main nexus-main-2026">
         <header className="topbar nexus-topbar-2026">
@@ -1042,7 +1043,17 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
           </Suspense>
 
           {page === 'Overview' && (
-            <>
+            <div className="nexus-dashboard-2026">
+              <section className="nexus-dashboard-hero" aria-label="Operations centre">
+                <div className="nexus-dashboard-hero-copy">
+                  <span className="nexus-dashboard-kicker"><span className="nexus-live-pulse"/> K&amp;B OPERATIONS CENTRE</span>
+                  <h2>{isAdmin ? 'Your business, clearly connected.' : 'Your workday, organised.'}</h2>
+                  <p>{isAdmin ? 'A live view of customers, collections and service activity, all in one workspace.' : 'Your assigned work, customer connections and daily activity in one place.'}</p>
+                  <button type="button" onClick={() => setPage(isAdmin ? 'Customers' : taskPage)}>{isAdmin ? 'Explore customers' : 'Open my work'} <span aria-hidden="true">→</span></button>
+                </div>
+                <div className="nexus-dashboard-orbit" aria-hidden="true"><span className="orbit-ring orbit-ring-one"/><span className="orbit-ring orbit-ring-two"/><span className="orbit-core"><Wifi size={29}/></span><i className="orbit-node orbit-node-one"/><i className="orbit-node orbit-node-two"/><i className="orbit-node orbit-node-three"/></div>
+                <div className="nexus-dashboard-hero-foot"><span><CheckCircle2 size={14}/> Workspace ready</span><span>{isAdmin ? 'Administrator overview' : 'Staff overview'}</span></div>
+              </section>
               <section className="quick-actions" aria-label="Quick actions">
                 <button type="button" onClick={() => setPage('Customers')}><Users size={18}/><span>Customers</span><small>Find and manage</small></button>
                 <button type="button" onClick={() => setPage('Complaints')}><MessageSquare size={18}/><span>Complaints</span><small>Track issues</small></button>
@@ -1202,7 +1213,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                 </div>
                 <PaymentTable rows={payments.slice(0, 4)} />
               </section>
-            </>
+            </div>
           )}
 
           {page === 'Admin Accounts' && canManageAdmins && (
