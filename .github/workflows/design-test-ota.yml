@@ -69,17 +69,35 @@ jobs:
       - name: Deploy the bundle to the isolated Render OTA service
         if: github.event_name == 'push'
         run: |
-          mkdir -p design-test-ota/public
-          cp nexus-design-test.zip design-test-ota/public/nexus-design-test.zip
-          cp ota-manifest.json design-test-ota/public/ota-manifest.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add design-test-ota/public/nexus-design-test.zip design-test-ota/public/ota-manifest.json
-          if ! git diff --cached --quiet; then
-            VERSION="$(node -p "require('./ota-manifest.json').version")"
+          VERSION="$(node -p "require('./ota-manifest.json').version")"
+          PUBLISHED=0
+          # OTA bundles are binary files. Always reset to the newest branch tip
+          # before staging them; rebasing a previously staged ZIP causes conflicts
+          # whenever a frontend commit or another serialized publish lands meanwhile.
+          for ATTEMPT in 1 2 3 4 5; do
+            git fetch origin nexus-design-test
+            git reset --hard origin/nexus-design-test
+            mkdir -p design-test-ota/public
+            cp nexus-design-test.zip design-test-ota/public/nexus-design-test.zip
+            cp ota-manifest.json design-test-ota/public/ota-manifest.json
+            git add design-test-ota/public/nexus-design-test.zip design-test-ota/public/ota-manifest.json
+            if git diff --cached --quiet; then
+              echo "Design-test OTA artifacts already match the branch."
+              PUBLISHED=1
+              break
+            fi
             git commit -m "Publish isolated design-test OTA bundle ${VERSION} [skip ci]"
-            git pull --rebase origin nexus-design-test
-            git push origin HEAD:nexus-design-test
+            if git push origin HEAD:nexus-design-test; then
+              PUBLISHED=1
+              break
+            fi
+            echo "Branch advanced during OTA publish; retrying from the latest branch tip (attempt ${ATTEMPT}/5)."
+          done
+          if [ "$PUBLISHED" -ne 1 ]; then
+            echo "::error::Could not publish design-test OTA artifacts after five branch-sync attempts."
+            exit 1
           fi
       - name: Publish to the fixed design-test release (never mark production latest)
         if: github.event_name == 'push'
