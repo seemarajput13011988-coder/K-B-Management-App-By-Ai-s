@@ -44,25 +44,31 @@ function mountApp(native = false) {
 function showUpdateRequired(message: string, retry: () => void, retryEnabled = true) {
   appRoot.innerHTML = '';
   const screen = document.createElement('main');
+  screen.className = 'nexus-update-screen';
   screen.setAttribute('role', 'status');
-  screen.style.cssText = 'min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:14px;padding:28px;background:#f4f7fb;color:#17243a;font-family:system-ui,sans-serif;text-align:center';
+  screen.setAttribute('aria-live', 'polite');
+  screen.setAttribute('aria-busy', String(!retryEnabled));
   const mark = document.createElement('div');
+  mark.className = 'nexus-update-mark';
   mark.textContent = 'K&B';
-  mark.style.cssText = 'font-size:24px;font-weight:800;letter-spacing:.04em;color:#2563eb';
+  const spinner = document.createElement('div');
+  spinner.className = 'nexus-update-spinner';
+  spinner.setAttribute('aria-hidden', 'true');
   const title = document.createElement('h1');
+  title.className = 'nexus-update-title';
   title.textContent = 'Updating K&B Nexus';
-  title.style.cssText = 'font-size:21px;margin:0';
   const detail = document.createElement('p');
+  detail.className = 'nexus-update-detail';
   detail.textContent = message;
-  detail.style.cssText = 'max-width:320px;margin:0;color:#64748b;line-height:1.55;font-size:14px';
   const button = document.createElement('button');
   button.type = 'button';
+  button.className = 'nexus-update-button';
   button.textContent = retryEnabled ? 'Retry update' : 'Downloading update…';
   button.disabled = !retryEnabled;
-  button.style.cssText = 'border:0;border-radius:10px;background:#1d4ed8;color:white;padding:12px 22px;font-weight:700;font-size:14px';
   button.addEventListener('click', () => {
     button.disabled = true;
     button.textContent = 'Checking…';
+    screen.setAttribute('aria-busy', 'true');
     retry();
   });
   screen.append(mark, title, detail, button);
