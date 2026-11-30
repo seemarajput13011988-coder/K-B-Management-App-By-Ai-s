@@ -209,3 +209,16 @@ A real CI run confirmed that TypeScript and Vite compilation succeeded, but the 
 - Commit `38715fc1` passed the isolated OTA build/package step; the run published the artifact successfully before the later CSS commit.
 - Commit `2a50a5fb` is undergoing a fresh isolated OTA build and Android debug APK build. Its source build/package step must complete, and the latest retry-safe OTA workflow must also complete, before the latest bundle is considered verified.
 - No test URL is being declared ready until the latest OTA manifest/health endpoint confirms the expected version.
+
+### Third implementation increment — staff and task screens
+
+- Staff registration and holiday request cards now have a structured approval layout with responsive password/action controls.
+- Staff insight cards and personal staff records now use dedicated profile, metric, attendance-breakdown, customer-history and salary-history layouts.
+- The task board now uses responsive two-column desktop cards and single-column mobile cards, with clearer priority/status pills, metadata, evidence actions and progress controls.
+- Existing staff permissions, approval handlers, customer assignments, payroll data and task update handlers remain connected to the original business logic.
+
+### Latest CI state at this checkpoint
+
+- The retry-safe isolated OTA workflow completed successfully on commit `3957edc9`.
+- The newer complete UI increment at `4b8c9d6b` has its OTA workflow run in progress and Android APK workflow queued/in progress. Do not treat the newer APK as available until the APK workflow uploads its artifact.
+- The OTA run for `2a50a5fb` failed due to the old binary rebase race; the workflow was corrected afterward. The newer retry-safe workflow is the verification gate.
