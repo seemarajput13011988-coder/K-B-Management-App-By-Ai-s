@@ -12,6 +12,17 @@ on:
       - "capacitor.config.ts"
       - "vite.config.ts"
       - ".github/workflows/design-test-apk.yml"
+  pull_request:
+    branches: [nexus-design-test]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "capacitor.config.ts"
+      - "vite.config.ts"
+      - ".github/workflows/design-test-ota.yml"
+      - ".github/workflows/design-test-apk.yml"
   workflow_dispatch:
 
 permissions:
