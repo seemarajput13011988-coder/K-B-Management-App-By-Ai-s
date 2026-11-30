@@ -2550,84 +2550,27 @@ th, td, .finance-table-wrap th, .finance-table-wrap td,
 }
 
 
-/* K&B approved green dashboard theme and responsive quick-navigation dock. */
-:root {
-  --kb-primary: #168354;
-  --kb-primary-deep: #105f3e;
-  --kb-accent: #36a875;
-  --kb-success: #168354;
-  --nexus-primary: #168354;
-  --nexus-primary-soft: #e9f7ef;
-}
-.welcome-strip {
-  background: linear-gradient(112deg, #105f3e 0%, #168354 58%, #28a36d 100%) !important;
-  border-color: #168354 !important;
-}
-.welcome-strip .welcome-icon,
-.welcome-strip .welcome-mark,
-.welcome-symbol {
-  color: #c5f3d8 !important;
-}
-.stat-card {
+
+/* K&B dashboard cards and mobile dock: scoped accents only. Keep shared
+   buttons, sidebar navigation, status semantics and workspace colours intact. */
+.stats-grid .stat-card {
   border-color: #dcefe4;
   border-top: 3px solid #2a9b68;
   background: linear-gradient(145deg, #ffffff 0%, #f5fbf7 100%);
   box-shadow: 0 7px 20px rgba(22, 131, 84, .055);
 }
-.stat-icon.green,
-.stat-icon.blue {
-  background: #e4f5eb !important;
-  color: #168354 !important;
+.stats-grid .stat-icon.green {
+  background: #e4f5eb;
+  color: #168354;
 }
-.btn.primary {
-  background: linear-gradient(135deg, #1b9862, #116b45) !important;
-  border-color: #116b45 !important;
-  box-shadow: 0 4px 12px rgba(22, 131, 84, .18);
-}
-.nav-item.active {
-  background: linear-gradient(100deg, #e4f5eb, #d8f0e2) !important;
-  color: #116b45 !important;
-  box-shadow: inset 3px 0 #269b68 !important;
-}
-.nav-item.active svg { color: #168354 !important; }
-.workspace-dot,
-.system-status i,
-.live-tag i,
-.strip-right i {
-  background: #35a875 !important;
-  box-shadow: 0 0 0 3px rgba(53, 168, 117, .16) !important;
-}
-.status.active,
-.plan-state.is-active,
-.ops-pill.is-live,
-.registration-status-steps .done,
-.task-state.completed,
-.attendance-calendar-day.full {
-  color: #116b45 !important;
-  background: #e4f5eb !important;
-  border-color: #c9ead6 !important;
-}
-.ops-complete,
-.ops-history-row strong { color: #168354 !important; }
-.attendance-dot { background: #35a875 !important; }
-[data-theme="dark"] .stat-card {
+[data-theme="dark"] .stats-grid .stat-card {
   background: linear-gradient(145deg, #172a23, #15251f);
   border-color: #294b3a;
   border-top-color: #35a875;
 }
-[data-theme="dark"] .stat-icon.green,
-[data-theme="dark"] .stat-icon.blue {
-  color: #9ce0b9 !important;
-  background: #1c3d2d !important;
-}
-[data-theme="dark"] .status.active,
-[data-theme="dark"] .plan-state.is-active,
-[data-theme="dark"] .ops-pill.is-live,
-[data-theme="dark"] .task-state.completed,
-[data-theme="dark"] .attendance-calendar-day.full {
-  color: #a9e7c1 !important;
-  background: #1c3d2d !important;
-  border-color: #315b43 !important;
+[data-theme="dark"] .stats-grid .stat-icon.green {
+  color: #9ce0b9;
+  background: #1c3d2d;
 }
 .mobile-bottom-nav { display: none; }
 @media (max-width: 700px) {
