@@ -115,3 +115,20 @@ Additional source inspection confirmed:
 | MOTION-01 | Medium | Motion | Add a coherent motion token set and reduced-motion behavior for all transitions, not just selected CSS selectors |
 
 These are source-level findings. Device-specific regressions must still be reproduced and verified on actual Android hardware.
+
+## Third inspection pass — workspace-specific styling and OTA isolation
+
+- Workspace components also contain embedded `<style>` blocks (confirmed in the invoice and GPS workspaces). These create a second styling source outside the global stylesheet and design-lab layer. All workspace-local CSS must be inventoried before consolidating tokens and components.
+- The GPS workspace combines data-loading state, polling, live/stale location status, map embedding, actions and a large inline style block in one component. Its functionality must remain intact while the visual structure is rebuilt.
+- The calendar workspace uses its own screen structure and dedicated class namespace; it should be migrated into the shared layout system rather than flattened into generic cards.
+- The OTA workflow is isolated to `nexus-design-test` and builds with `VITE_DEMO_MODE=true` plus a deliberately invalid production API URL. It packages app ID `kandbnet.designlab` and publishes to the separate design-test OTA service/release. Preserve this separation; do not use production OTA tags or production data.
+- The OTA workflow is path-filtered and triggers for frontend/source changes, not documentation-only changes. The audit-document commits therefore do not constitute a UI build or test run.
+
+### Additional issues logged
+
+| ID | Severity | Area | Required work |
+|---|---|---|---|
+| CSS-02 | High | Component styling | Inventory and consolidate embedded workspace `<style>` blocks; avoid local CSS fighting global tokens |
+| COMP-01 | High | Workspace composition | Separate presentational screen components from data fetching, polling and business actions |
+| OTA-01 | Critical | Test isolation | Keep demo mode, invalid API target, app ID and design-test release separate from production update channels |
+| QA-01 | High | CI evidence | Trigger and inspect the isolated OTA build after actual source changes; docs-only commits are not build verification |
