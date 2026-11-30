@@ -89,3 +89,29 @@ For each screen: inspect hierarchy, density, alignment, responsive breakpoints, 
 - Do not claim a bug is fixed without a reproducible check.
 - Record each issue with file/line, severity, reproduction or reasoning, fix, and verification result.
 - Deploy only to the isolated test target after the build and regression checks pass.
+
+## Second inspection pass — navigation, overlays and CSS cascade
+
+Additional source inspection confirmed:
+
+- The current navigation is a fixed left sidebar with grouped text links; on mobile it becomes a slide-in drawer with a scrim. There is no dedicated bottom-navigation component in the inspected workspace markup.
+- The sidebar, scrim, notification popover, welcome intro, modal backdrop, toast and loading cover use overlapping fixed layers. The stylesheet has multiple later overrides for the same sidebar positioning, stacking and safe-area behavior.
+- The stylesheet contains a later mobile override that forces the sidebar to the viewport top/bottom with `!important`, while earlier rules use safe-area-aware offsets. This needs a single canonical layout rule rather than competing overrides.
+- `Workspace` locks both `body` and `documentElement` scrolling while the mobile drawer is open and restores prior inline overflow on close. This behavior needs device testing and a centralized overlay/scroll-lock mechanism.
+- The reusable `Modal` currently renders a backdrop and a plain `div.modal`; it does not declare `role="dialog"`, `aria-modal`, or an accessible title relationship, and the inspected reusable modal has no Escape-key handling or focus trap/restore logic. Other hand-written modal instances also need inspection.
+- The notification popover does have outside-pointer and Escape close handling, but that logic is implemented separately from modal/drawer behavior.
+- Several action buttons and controls are missing explicit accessible names or consistent shared button variants; audit all icon-only and visually styled controls during component extraction.
+- The app's page selection is string-based state in the large `Workspace` component. Navigation, role-specific menus, page heading copy and screen rendering are coupled in one large component; split the presentation and navigation model from existing business actions without changing API contracts.
+
+### Newly logged high-priority work
+
+| ID | Severity | Area | Required work |
+|---|---|---|---|
+| NAV-01 | High | Mobile navigation | Design a new navigation model for mobile and desktop; test reachability of every role-authorized screen |
+| CSS-01 | High | CSS cascade | Consolidate repeated structural selectors and remove contradictory overrides after visual regression checks |
+| LAY-01 | High | Safe areas / stacking | Define one stacking scale and one canonical safe-area strategy for drawer, popovers, modals, toasts and loading states |
+| A11Y-01 | High | Dialog behavior | Add dialog semantics, focus entry/trap/restore, Escape behavior and accessible title/description relationships |
+| A11Y-02 | Medium | Controls | Normalize accessible labels, focus-visible states, disabled states and minimum touch targets |
+| MOTION-01 | Medium | Motion | Add a coherent motion token set and reduced-motion behavior for all transitions, not just selected CSS selectors |
+
+These are source-level findings. Device-specific regressions must still be reproduced and verified on actual Android hardware.
