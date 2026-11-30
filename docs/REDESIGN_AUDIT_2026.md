@@ -271,3 +271,17 @@ A real CI run confirmed that TypeScript and Vite compilation succeeded, but the 
 - Latest UI work includes the command-desk dashboard, time/date greeting, priority desk, role-aware one-tap launchpad, page transitions, animated menu, branded loading and Ganesh image frame containment.
 - The isolated OTA build and service validation are green, but the Render service's public health endpoint has not been independently confirmed from this session and no physical Android device test has occurred.
 - Production app, production OTA channel, production data and main branch remain untouched.
+
+
+### Loading and navigation cleanup
+
+- Removed the unused legacy circular loader animation from the global stylesheet and removed obsolete spinner/loader selectors from the 2026 theme.
+- Verified that the main workspace and OTA startup markup now use the K&B mark plus an indeterminate horizontal progress line; lazy workspace loading uses the branded mark and progress track.
+- Checked the dashboard's new one-tap routes against the actual navigation labels: Customers, Payments, Complaints, Staff, Team Operations, My Day and My Work are valid for their intended roles.
+- Page transitions and menu-item motion use short transform/opacity animations; reduced-motion preferences disable those effects.
+
+### Latest build checkpoint
+
+- Source branch head for the latest visual pass is c48ca8d3ad255fbf41d59ca01b72c0c550b2c92f.
+- OTA validation and Vite build gates are passing for the latest workflow; final packaging/deployment is still running at this checkpoint.
+- Android web build and project generation have passed for the latest APK workflow; Gradle assembly is still running. Do not call the APK ready until the artifact upload step completes.
