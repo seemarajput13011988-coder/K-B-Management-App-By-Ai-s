@@ -4,24 +4,16 @@ type Props = { onSkip: () => void };
 
 function GaneshIllustration() {
   return (
-    <img
-      className="shubh-ganesh-art"
-      src="https://images.unsplash.com/photo-1630567397049-39d9a45d3d4a?auto=format&fit=crop&w=1000&q=85"
-      alt="A real, richly decorated Shree Ganesh murti with a golden crown and flower garlands"
-      loading="eager"
-      decoding="async"
-      referrerPolicy="no-referrer"
-      style={{
-        display: 'block',
-        width: '100%',
-        height: '100%',
-        objectFit: 'cover',
-        objectPosition: 'center',
-        borderRadius: '50%',
-        border: '4px solid rgba(255, 225, 157, 0.9)',
-        boxShadow: '0 8px 28px rgba(95, 48, 20, 0.24)',
-      }}
-    />
+    <div className="shubh-ganesh-frame">
+      <img
+        className="shubh-ganesh-art"
+        src="https://images.unsplash.com/photo-1630567397049-39d9a45d3d4a?auto=format&fit=crop&w=1000&q=85"
+        alt="A real, richly decorated Shree Ganesh murti with a golden crown and flower garlands"
+        loading="eager"
+        decoding="async"
+        referrerPolicy="no-referrer"
+      />
+    </div>
   );
 }
 
