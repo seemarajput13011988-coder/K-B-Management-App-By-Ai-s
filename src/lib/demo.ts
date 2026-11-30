@@ -1,3 +1,4 @@
+// Isolated design-lab demo backend; this file must never call production services.
 type DemoRole = 'admin' | 'staff';
 type DemoUser = { id: string; userId: string; displayName: string; role: DemoRole; active: boolean; canManageAdmins?: boolean };
 type DemoDb = Record<string, any[]>;
