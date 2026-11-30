@@ -15,6 +15,7 @@ const GpsTrackingWorkspace = lazy(() => import('./GpsTrackingWorkspace'));
 const InstallationsWorkspace = lazy(() => import('./InstallationsWorkspace'));
 const CalendarWorkspace = lazy(() => import('./CalendarWorkspace'));
 import { useAppPreferences } from './appPreferences';
+import WelcomeIntro from './ShubhUtsav';
 import { api as client, changeAppPassword, changeAppUserId, signInAppUser, signOutAppUser, submitStaffRegistrationRequest, getStaffRegistrationStatus, nativeApiPost } from './lib/api';
 import {
   Activity,
@@ -2565,7 +2566,7 @@ function FestivalCelebration(){
     <span className="kb-festival-spark kb-festival-spark-one" aria-hidden="true">✦</span><span className="kb-festival-spark kb-festival-spark-two" aria-hidden="true">✧</span>
   </section>;
 }
-function WelcomeIntro(){return <div className="kb-welcome-intro" role="status" aria-label="Welcome to K&B Management Nexus"><div className="kb-welcome-orbit"><span/><span/><span/><div className="kb-welcome-mark"><Signal size={34}/></div></div><div className="kb-welcome-brand">K&amp;B <b>NET SERVICE</b></div><div className="kb-welcome-caption">MANAGEMENT NEXUS</div><div className="kb-welcome-loading"><i/></div></div>;}
+
 type WorkspaceErrorBoundaryProps={children:ReactNode;onReset:()=>void};
 type WorkspaceErrorBoundaryState={hasError:boolean};
 class WorkspaceErrorBoundary extends Component<WorkspaceErrorBoundaryProps,WorkspaceErrorBoundaryState>{
@@ -2579,11 +2580,11 @@ class WorkspaceErrorBoundary extends Component<WorkspaceErrorBoundaryProps,Works
 }
 function App(){
  const [session,setSession]=useState<Session|null>(null);const [checking,setChecking]=useState(true);const [showWelcome,setShowWelcome]=useState(true);
- useEffect(()=>{const timer=window.setTimeout(()=>setShowWelcome(false),1500);return()=>window.clearTimeout(timer);},[]);
+ useEffect(()=>{const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;const timer=window.setTimeout(()=>setShowWelcome(false),reduced?1300:2800);return()=>window.clearTimeout(timer);},[]);
  useEffect(()=>{void client.get('/api/_healthcheck').catch(()=>undefined);},[]);
  useEffect(()=>{let live=true;async function restore(){localStorage.removeItem('kb-customer-session');const raw=sessionStorage.getItem('kb-customer-session');if(!raw){setChecking(false);return;}try{const old=JSON.parse(raw) as Session;const r=await client.get('/api/auth/me?sessionToken='+encodeURIComponent(old.token));if(live)setSession({...old,user:r.data.user});}catch{sessionStorage.removeItem('kb-customer-session');}finally{if(live)setChecking(false);}}restore();return()=>{live=false;};},[]);
  async function login(userId:string,password:string,expectedRole:'admin'|'staff'){const next=await signInAppUser(userId,password,expectedRole) as Session;if(next.user.role!==expectedRole){await signOutAppUser();throw new Error(expectedRole==='admin'?'This account is not an admin account. Choose Staff Sign In instead.':'This account is not a staff account. Choose Admin Sign In instead.');}sessionStorage.setItem('kb-customer-session',JSON.stringify(next));setSession(next);}
- if(showWelcome)return <><FestivalTheme/><WelcomeIntro/></>;
+ if(showWelcome)return <><FestivalTheme/><WelcomeIntro onSkip={()=>setShowWelcome(false)}/></>;
  if(checking)return <><FestivalTheme/><div className="loading-cover"><div className="loader"/><span>Preparing secure sign-in…</span></div></>;
  return <><FestivalTheme/>{session?<WorkspaceErrorBoundary key={session.user.id} onReset={()=>{void (async()=>{let preserveServerSession=false;if(session.user.role==='staff'){try{const attendance=await client.get('/api/attendance?sessionToken='+encodeURIComponent(session.token));preserveServerSession=(attendance.data.items||[]).some((item:AttendanceRecord)=>item.userId===session.user.id&&isAttendanceShiftActive(item));}catch{preserveServerSession=true;}}if(!preserveServerSession)await signOutAppUser();sessionStorage.removeItem('kb-customer-session');localStorage.removeItem('kb-customer-session');setSession(null);})();}}><Workspace session={session} onLogout={()=>{void signOutAppUser().then(()=>{sessionStorage.removeItem('kb-customer-session');localStorage.removeItem('kb-customer-session');setSession(null);}).catch(error=>window.alert(error instanceof Error?error.message:'Sign out was blocked.'));}}/></WorkspaceErrorBoundary>:<LoginScreen onLogin={login}/>}</>;
 }
