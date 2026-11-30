@@ -265,8 +265,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .nexus-shell-2026 .quick-actions button span { display: block; margin-top: 9px; font-size: 12px; font-weight: 750; }
 .nexus-shell-2026 .quick-actions button small { display: block; margin-top: 4px; color: var(--nx-muted); font-size: 10px; }
 .nexus-shell-2026 .workspace-loading { min-height: 220px; display: grid; place-content: center; justify-items: center; gap: 12px; color: var(--nx-muted); font-size: 11px; }
-.nexus-shell-2026 .loader { width: 34px; height: 34px; border: 3px solid var(--nx-line); border-top-color: var(--nx-brand); border-radius: 50%; animation: nx-loader-spin .8s linear infinite; }
-@keyframes nx-loader-spin { to { transform: rotate(360deg); } }
 .nexus-mobile-dock { display: none; }
 [data-theme="dark"] .nexus-shell-2026 .btn.danger { background: #33232e !important; border-color: #593340 !important; color: #ff9eaa !important; }
 [data-theme="dark"] .nexus-shell-2026 .status.active { background: #173b38 !important; color: #7fe0c9 !important; }
@@ -615,11 +613,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   box-shadow: 0 15px 32px rgba(101,88,245,.28),inset 0 1px rgba(255,255,255,.28);
   font: 800 18px 'Manrope',sans-serif; letter-spacing: -1px;
   animation: nx-mark-enter 600ms var(--nx-ease) both;
-}
-.nexus-update-spinner {
-  width: 28px; height: 28px; margin: 3px 0 2px; border: 3px solid #e2e0fb;
-  border-top-color: #6558f5; border-right-color: #22b8a5; border-radius: 50%;
-  animation: nx-loader-spin 850ms linear infinite;
 }
 .nexus-update-title { margin: 0; color: #171a2b; font: 800 23px/1.2 'Manrope',sans-serif; letter-spacing: -.7px; }
 .nexus-update-detail { max-width: 340px; margin: 0; color: #7c8297; font-size: 12px; line-height: 1.7; }
@@ -1017,7 +1010,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .nexus-update-progress { width: 132px; }
 .nexus-update-screen { gap: 17px; }
 .nexus-update-mark { margin-bottom: 1px; }
-.nexus-update-spinner { display: none !important; }
 
 /* Keep the Ganesh artwork inside its circular stage at every viewport size. */
 .shubh-ganesh-stage {
