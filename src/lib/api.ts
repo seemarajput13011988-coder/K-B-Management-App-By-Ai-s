@@ -1,4 +1,5 @@
 import { CapacitorHttp } from '@capacitor/core';
+import { demoApiEnabled, demoRequest, demoSignIn } from './demo';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://kandb-management-nexus-api-zv7f.onrender.com';
 type ApiResult<T = any> = { data: T };
@@ -8,6 +9,11 @@ function storedToken(): string {
   catch { return ''; }
 }
 async function request<T = any>(path: string, method: string, payload?: Record<string, unknown>): Promise<ApiResult<T>> {
+  if (demoApiEnabled()) {
+    const result = demoRequest<T>(path, method, payload || {});
+    if (method !== 'GET' && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('kb:data-changed', { detail: { method, path } }));
+    return result;
+  }
   const url = new URL(path, API_BASE);
   url.searchParams.delete('sessionToken');
   const token = storedToken();
@@ -35,6 +41,7 @@ async function request<T = any>(path: string, method: string, payload?: Record<s
   return { data };
 }
 export async function nativeApiPost<T = any>(path: string, payload: Record<string, unknown>): Promise<ApiResult<T>> {
+  if (demoApiEnabled()) return demoRequest<T>(path, 'POST', payload);
   const token = storedToken();
   if (!token) throw new Error('Please sign in again to continue location sharing.');
   const url = new URL(path, API_BASE);
@@ -55,6 +62,7 @@ export async function nativeApiPost<T = any>(path: string, payload: Record<strin
   return { data: data as T };
 }
 export async function submitStaffRegistrationRequest(input: { userId: string; displayName: string; phone?: string; reason?: string }) {
+  if (demoApiEnabled()) return demoRequest('/api/staff-registration-requests', 'POST', input).data as { id: string; trackingCode: string; status: 'pending'; message: string };
   const url = new URL('/api/staff-registration-requests', API_BASE);
   const response = await fetch(url.toString(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input), cache: 'no-store' });
   let data: any = {};
@@ -64,6 +72,7 @@ export async function submitStaffRegistrationRequest(input: { userId: string; di
 }
 
 export async function getStaffRegistrationStatus(requestId: string, trackingCode: string) {
+  if (demoApiEnabled()) return { status: 'pending', createdAt: new Date().toISOString(), reviewedAt: null, reviewedByName: null } as { status: 'pending'|'approved'|'rejected'; createdAt: string; reviewedAt?: string | null; reviewedByName?: string | null };
   const url = new URL('/api/staff-registration-requests/status', API_BASE);
   url.searchParams.set('requestId', requestId);
   url.searchParams.set('trackingCode', trackingCode);
@@ -97,6 +106,7 @@ export const api = {
   delete: <T = any>(path: string) => request<T>(path, 'DELETE'),
 };
 export async function signInAppUser(userId: string, password: string, role: 'admin'|'staff') {
+  if (demoApiEnabled()) return demoSignIn(userId, password, role) as LocalSession;
   const url = new URL('/api/auth/login', API_BASE);
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 45000);
@@ -141,6 +151,7 @@ export async function changeAppPassword(currentPassword: string, newPassword: st
   sessionStorage.removeItem('kb-customer-session');
 }
 export async function signOutAppUser() {
+  if (demoApiEnabled()) return;
   const token = storedToken();
   if (!token) return;
   const url = new URL('/api/auth/logout', API_BASE);
