@@ -40,6 +40,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Validate isolated OTA service and version checks
+        run: |
+          node --check design-test-ota/server.js
+          npm --prefix design-test-ota test
       - name: Build isolated design-test bundle
         env:
           VITE_DEMO_MODE: "true"
