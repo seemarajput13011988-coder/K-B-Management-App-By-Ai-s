@@ -177,8 +177,13 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   const canManageAdmins = session.user.canManageAdmins === true;
   const { language, setLanguage, theme, toggleTheme } = useAppPreferences();
   const [localHour, setLocalHour] = useState(() => new Date().getHours());
+  const [dashboardNow, setDashboardNow] = useState(() => new Date());
   useEffect(() => {
-    const timer = window.setInterval(() => setLocalHour(new Date().getHours()), 60_000);
+    const timer = window.setInterval(() => {
+      const now = new Date();
+      setLocalHour(now.getHours());
+      setDashboardNow(now);
+    }, 15_000);
     return () => window.clearInterval(timer);
   }, []);
   useEffect(() => {
@@ -849,6 +854,8 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     { label: 'CUSTOMERS & FIELD', items: nav.filter(item => ['Customers', 'Subscriptions', 'Inventory', 'Installations', 'Payments', 'Complaints', 'Plans & Pricing'].includes(item.label)) },
     { label: 'MANAGEMENT', items: nav.filter(item => ['Team Operations', 'GPS Tracking', 'Staff', 'Admin Accounts', 'Invoices', 'Finance & Billing'].includes(item.label)) },
   ].filter(group => group.items.length);
+  // Keep the four most-used destinations reachable while retaining every section in More.
+  const mobileNavItems = nav.filter(item => ['Overview', 'Customers', 'Payments', taskPage].includes(item.label)).slice(0, 4);
   return (
     <div className="shell">
       <aside className={'sidebar ' + (mobileNav ? 'mobile-open' : '')}>
@@ -1026,6 +1033,21 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
               )}
             </div>
           </div>
+
+          {page === 'Overview' && (
+            <section className="dashboard-welcome-card" aria-label="Live date and time">
+              <div className="dashboard-welcome-copy">
+                <span className="dashboard-welcome-kicker">K&amp;B NET SERVICE · MANAGEMENT NEXUS</span>
+                <strong>{greeting}, {session.user.displayName}</strong>
+                <span>Your business overview for today</span>
+              </div>
+              <div className="dashboard-welcome-datetime">
+                <span>{dashboardNow.toLocaleDateString('en-IN', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })}</span>
+                <strong>{dashboardNow.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' })} <small>IST</small></strong>
+                <em><i /> LIVE LOCAL TIME</em>
+              </div>
+            </section>
+          )}
 
           <FestivalCelebration />
           <Suspense fallback={<div className="workspace-loading" role="status"><div className="loader"/><span>Loading workspace…</span></div>}>
@@ -1486,6 +1508,29 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
           </footer>
         </div>
       </main>
+
+      <nav className="mobile-bottom-nav" aria-label="Quick navigation">
+        {mobileNavItems.map(item => (
+          <button
+            type="button"
+            key={item.label}
+            className={'mobile-bottom-nav-item ' + (page === item.label ? 'active' : '')}
+            aria-current={page === item.label ? 'page' : undefined}
+            onClick={() => {
+              setPage(item.label);
+              setNotificationsOpen(false);
+              setMobileNav(false);
+            }}
+          >
+            <item.icon size={19} />
+            <span>{item.label === taskPage ? (isAdmin ? 'Tasks' : 'My Work') : item.label}</span>
+          </button>
+        ))}
+        <button type="button" className="mobile-bottom-nav-item" onClick={() => setMobileNav(true)} aria-label="Open all sections">
+          <Menu size={19} />
+          <span>More</span>
+        </button>
+      </nav>
 
       {showCustomer && (
         <CustomerModal
