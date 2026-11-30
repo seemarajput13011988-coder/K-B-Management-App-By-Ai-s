@@ -1,6 +1,19 @@
 name: Deploy K&B Management Nexus to Firebase Hosting
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.ts"
+      - "firebase.json"
+      - ".firebaserc"
+      - ".github/workflows/firebase-hosting-deploy.yml"
   workflow_dispatch:
 
 permissions:
