@@ -2405,6 +2405,7 @@ td,th{padding:12px 13px}
   border-color:#315a82 !important;
 }
 
+
 /* K&B Shubh Utsav — respectful Ganesh welcome and richer festival artwork */
 .shubh-utsav-intro{z-index:9999;gap:8px;background:radial-gradient(ellipse at 50% 38%,#fff6dc 0%,#f8e5bb 35%,#f1d19a 68%,#e8c184 100%);color:#6d371f;overflow:hidden}
 .shubh-utsav-mandala{position:absolute;width:min(92vw,660px);aspect-ratio:1;border:1px solid rgba(173,108,42,.25);border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(190,125,48,.1) 0deg 2deg,transparent 2deg 15deg);mask-image:radial-gradient(circle,transparent 0 34%,#000 35% 62%,transparent 63%);animation:shubhMandala 36s linear infinite}
@@ -2420,6 +2421,100 @@ td,th{padding:12px 13px}
 .shubh-petal{position:absolute;color:#bd6b39;font-size:22px;opacity:0;animation:shubhPetalFloat 3.2s ease-in-out infinite}
 .shubh-petal-one{left:5%;top:20%;animation-delay:.2s}.shubh-petal-two{right:7%;top:35%;animation-delay:1.1s}.shubh-petal-three{right:15%;bottom:12%;animation-delay:1.8s}
 @keyframes shubhMandala{to{transform:rotate(360deg)}}@keyframes shubhHalo{to{transform:rotate(360deg)}}@keyframes shubhGaneshArrive{0%{opacity:0;transform:translateY(20px) scale(.82)}70%{opacity:1;transform:translateY(-3px) scale(1.025)}100%{opacity:1;transform:translateY(0) scale(1)}}@keyframes shubhFadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@keyframes shubhPetalFloat{0%,100%{opacity:0;transform:translateY(8px) rotate(-12deg)}35%,65%{opacity:.8;transform:translateY(-12px) rotate(15deg)}}
+.kb-festival-rangoli{position:absolute;right:7%;top:6%;width:150px;height:150px;border-radius:50%;opacity:.8;background:repeating-conic-gradient(from 0deg,rgba(255,236,174,.9) 0deg 7deg,transparent 7deg 15deg);mask-image:radial-gradient(circle,transparent 0 17%,#000 18% 24%,transparent 25% 31%,#000 32% 40%,transparent 41% 47%,#000 48% 55%,transparent 56%);filter:drop-shadow(0 0 12px rgba(255,226,153,.35));animation:shubhHalo 42s linear infinite}
+.kb-festival-rangoli span{position:absolute;inset:26%;border:1px solid rgba(255,238,186,.8);border-radius:50%;transform:rotate(45deg)}
+.kb-festival-rangoli span:nth-child(2){transform:rotate(0deg) scaleX(.55)}.kb-festival-rangoli span:nth-child(3){transform:rotate(90deg) scaleX(.55)}
+.kb-diwali-sparkles{position:absolute;right:7%;bottom:13%;color:#ffe7a2;font-size:19px;letter-spacing:8px;text-shadow:0 0 12px #ffdf91;animation:shubhFadeUp 1.2s ease both}
+.kb-festival-art-holi:before,.kb-festival-art-holi:after{content:"";position:absolute;width:105px;height:105px;border-radius:50%;filter:blur(1px);opacity:.25;background:radial-gradient(circle,#ffe96d 0 8%,transparent 9% 20%,#fff 21% 23%,transparent 24%),radial-gradient(circle at 70% 30%,#8ee5ff 0 14%,transparent 15%),radial-gradient(circle at 25% 75%,#ffb5db 0 17%,transparent 18%);animation:shubhFadeUp 1s both}
+.kb-festival-art-holi:before{left:9%;top:15%}.kb-festival-art-holi:after{right:34%;bottom:8%;transform:scale(.8)}
+.kb-festival-art-rakhi:before{content:"";position:absolute;right:9%;top:16%;width:86px;height:86px;border-radius:50%;border:7px double rgba(255,225,164,.62);box-shadow:0 0 0 9px rgba(255,255,255,.08),inset 0 0 0 10px rgba(255,225,164,.2)}
+.kb-festival-art-sankranti:before,.kb-festival-art-sankranti:after{content:"🪁";position:absolute;color:#fff4ce;font-size:36px;opacity:.48;animation:kbFestivalDrift 6s ease-in-out infinite}
+.kb-festival-art-sankranti:before{left:16%;top:15%;transform:rotate(-12deg)}.kb-festival-art-sankranti:after{right:28%;bottom:8%;font-size:25px;animation-delay:-2s}
+@media(max-width:600px){.shubh-ganesh-stage{width:min(62vw,210px)}.shubh-utsav-tagline{font-size:9px}.kb-festival-rangoli{width:105px;height:105px;right:3%;top:4%}.kb-diwali-sparkles{font-size:13px;letter-spacing:3px}}
+@media(prefers-reduced-motion:reduce){.shubh-utsav-mandala,.shubh-ganesh-halo,.shubh-ganesh-stage,.shubh-utsav-blessing,.shubh-utsav-intro .kb-welcome-brand,.shubh-utsav-intro .kb-welcome-caption,.shubh-utsav-tagline,.shubh-petal,.kb-festival-rangoli,.kb-diwali-sparkles,.kb-festival-art-holi:before,.kb-festival-art-holi:after,.kb-festival-art-sankranti:before,.kb-festival-art-sankranti:after{animation:none!important;opacity:1!important;transform:none!important}}
+
+/* Festival-specific illustrated props */
+.kb-holi-pichkari{position:absolute;right:7%;bottom:12%;width:118px;filter:drop-shadow(0 4px 8px rgba(25,30,50,.18));transform:rotate(-13deg);animation:kbFestivalDrift 4.8s ease-in-out infinite}
+.kb-holi-pichkari svg{display:block;width:100%;height:auto}
+.kb-rakhi-thali{position:absolute;right:7%;bottom:5%;display:flex;align-items:center;justify-content:center;gap:3px;width:90px;height:48px;border:2px solid rgba(255,230,180,.75);border-radius:50%;background:rgba(255,245,222,.16);box-shadow:0 0 0 5px rgba(255,255,255,.06)}
+.kb-rakhi-thali span{font-size:17px}
+.kb-sankranti-spool{position:absolute;right:7%;bottom:8%;width:64px;height:64px;opacity:.78;filter:drop-shadow(0 4px 8px rgba(20,30,50,.18));animation:kbFestivalDrift 5.8s ease-in-out infinite}
+.kb-sankranti-spool svg{width:100%;height:100%}
+@media(max-width:600px){.kb-holi-pichkari{width:76px;right:5%;bottom:8%}.kb-rakhi-thali{width:68px;height:38px;right:5%;bottom:4%}.kb-rakhi-thali span{font-size:13px}.kb-sankranti-spool{width:46px;height:46px;right:5%}}
+@media(prefers-reduced-motion:reduce){.kb-holi-pichkari,.kb-sankranti-spool{animation:none!important}}
+
+
+/* Responsive fit: prevent page-level horizontal swiping and keep tables within the viewport. */
+html, body, #root, .shell, .main, .content {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+.main, .content, .panel, .ops-panel, .workspace-content,
+.finance-workspace, .finance-panel, .table-panel {
+  min-width: 0;
+  max-width: 100%;
+}
+img, video, iframe, canvas, svg {
+  max-width: 100%;
+}
+.table-wrap, .finance-table-wrap, .inventory-table-wrap,
+.subscription-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip !important;
+}
+table, .finance-table-wrap table, .inventory-table, .subscription-table {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100%;
+  table-layout: fixed;
+  white-space: normal;
+}
+th, td, .finance-table-wrap th, .finance-table-wrap td,
+.inventory-table th, .inventory-table td,
+.subscription-table th, .subscription-table td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+@media (max-width: 760px) {
+  .main, .content { width: 100%; }
+  .content { padding-left: 12px; padding-right: 12px; }
+  .panel, .finance-panel { padding: 12px; }
+  .table-wrap, .finance-table-wrap, .inventory-table-wrap,
+  .subscription-table-wrap { overflow-x: clip !important; }
+  table, .finance-table-wrap table, .inventory-table, .subscription-table {
+    font-size: 10px;
+    table-layout: fixed;
+  }
+  th, td, .finance-table-wrap th, .finance-table-wrap td,
+  .inventory-table th, .inventory-table td,
+  .subscription-table th, .subscription-table td {
+    padding: 6px 4px;
+    font-size: 9px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .toolbar, .finance-head, .page-heading {
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .heading-actions, .finance-actions, .finance-report-actions {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  .heading-actions > *, .finance-actions > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .stats-grid, .finance-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 
 /* Shubh Utsav: clip the Ganesh photo inside a true circular viewport on web and native. */
 .shubh-ganesh-stage {
@@ -2452,4 +2547,183 @@ td,th{padding:12px 13px}
 .shubh-ganesh-stage > .shubh-petal {
   z-index: 2;
   pointer-events: none;
+}
+
+
+/* K&B approved green dashboard theme and responsive quick-navigation dock. */
+:root {
+  --kb-primary: #168354;
+  --kb-primary-deep: #105f3e;
+  --kb-accent: #36a875;
+  --kb-success: #168354;
+  --nexus-primary: #168354;
+  --nexus-primary-soft: #e9f7ef;
+}
+.welcome-strip {
+  background: linear-gradient(112deg, #105f3e 0%, #168354 58%, #28a36d 100%) !important;
+  border-color: #168354 !important;
+}
+.welcome-strip .welcome-icon,
+.welcome-strip .welcome-mark,
+.welcome-symbol {
+  color: #c5f3d8 !important;
+}
+.stat-card {
+  border-color: #dcefe4;
+  border-top: 3px solid #2a9b68;
+  background: linear-gradient(145deg, #ffffff 0%, #f5fbf7 100%);
+  box-shadow: 0 7px 20px rgba(22, 131, 84, .055);
+}
+.stat-icon.green,
+.stat-icon.blue {
+  background: #e4f5eb !important;
+  color: #168354 !important;
+}
+.btn.primary {
+  background: linear-gradient(135deg, #1b9862, #116b45) !important;
+  border-color: #116b45 !important;
+  box-shadow: 0 4px 12px rgba(22, 131, 84, .18);
+}
+.nav-item.active {
+  background: linear-gradient(100deg, #e4f5eb, #d8f0e2) !important;
+  color: #116b45 !important;
+  box-shadow: inset 3px 0 #269b68 !important;
+}
+.nav-item.active svg { color: #168354 !important; }
+.workspace-dot,
+.system-status i,
+.live-tag i,
+.strip-right i {
+  background: #35a875 !important;
+  box-shadow: 0 0 0 3px rgba(53, 168, 117, .16) !important;
+}
+.status.active,
+.plan-state.is-active,
+.ops-pill.is-live,
+.registration-status-steps .done,
+.task-state.completed,
+.attendance-calendar-day.full {
+  color: #116b45 !important;
+  background: #e4f5eb !important;
+  border-color: #c9ead6 !important;
+}
+.ops-complete,
+.ops-history-row strong { color: #168354 !important; }
+.attendance-dot { background: #35a875 !important; }
+[data-theme="dark"] .stat-card {
+  background: linear-gradient(145deg, #172a23, #15251f);
+  border-color: #294b3a;
+  border-top-color: #35a875;
+}
+[data-theme="dark"] .stat-icon.green,
+[data-theme="dark"] .stat-icon.blue {
+  color: #9ce0b9 !important;
+  background: #1c3d2d !important;
+}
+[data-theme="dark"] .status.active,
+[data-theme="dark"] .plan-state.is-active,
+[data-theme="dark"] .ops-pill.is-live,
+[data-theme="dark"] .task-state.completed,
+[data-theme="dark"] .attendance-calendar-day.full {
+  color: #a9e7c1 !important;
+  background: #1c3d2d !important;
+  border-color: #315b43 !important;
+}
+.mobile-bottom-nav { display: none; }
+@media (max-width: 700px) {
+  .mobile-bottom-nav {
+    position: fixed;
+    z-index: 900;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    min-height: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid #d9ebdf;
+    background: rgba(255, 255, 255, .97);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 -6px 22px rgba(18, 58, 39, .09);
+  }
+  .mobile-bottom-nav-item {
+    min-width: 0;
+    min-height: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    color: #71877a;
+    font: 650 9px/1.2 'DM Sans', sans-serif;
+    padding: 4px 2px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .mobile-bottom-nav-item span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mobile-bottom-nav-item.active {
+    color: #116b45;
+    background: #e6f5ec;
+  }
+  .mobile-bottom-nav-item.active svg { color: #168354; }
+  .content {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  [data-theme="dark"] .mobile-bottom-nav {
+    background: rgba(18, 35, 27, .97);
+    border-top-color: #294b3a;
+    box-shadow: 0 -6px 22px rgba(0, 0, 0, .26);
+  }
+  [data-theme="dark"] .mobile-bottom-nav-item { color: #a9c0b2; }
+  [data-theme="dark"] .mobile-bottom-nav-item.active {
+    color: #b6ebca;
+    background: #1c3d2d;
+  }
+}
+
+/* Dashboard live date/time welcome card */
+.dashboard-welcome-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 112px;
+  margin: 0 0 19px;
+  padding: 20px 23px;
+  border: 1px solid #d9ebdf;
+  border-radius: 15px;
+  background: linear-gradient(112deg, #123b2b 0%, #1d6042 58%, #287b53 100%);
+  color: #fff;
+  box-shadow: 0 8px 22px rgba(18, 58, 39, .12);
+}
+.dashboard-welcome-copy { display: grid; gap: 5px; min-width: 0; }
+.dashboard-welcome-kicker { color: #b7e5c8; font-size: 9px; font-weight: 800; letter-spacing: 1.1px; }
+.dashboard-welcome-copy strong { color: #fff; font: 800 20px/1.2 Manrope, sans-serif; }
+.dashboard-welcome-copy>span:last-child { color: #d2eadb; font-size: 11px; }
+.dashboard-welcome-datetime { display: grid; justify-items: end; gap: 3px; text-align: right; flex: none; }
+.dashboard-welcome-datetime>span { color: #d2eadb; font-size: 11px; }
+.dashboard-welcome-datetime>strong { color: #fff; font: 800 25px/1.15 Manrope, sans-serif; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+.dashboard-welcome-datetime>strong small { color: #b7e5c8; font: 700 10px 'DM Sans', sans-serif; letter-spacing: .5px; }
+.dashboard-welcome-datetime>em { display: flex; align-items: center; gap: 6px; color: #b7e5c8; font-size: 8px; font-style: normal; font-weight: 800; letter-spacing: 1px; }
+.dashboard-welcome-datetime>em i { width: 6px; height: 6px; border-radius: 50%; background: #76e3a5; box-shadow: 0 0 0 3px rgba(118,227,165,.16); }
+@media (max-width: 600px) {
+  .dashboard-welcome-card { align-items: flex-start; gap: 10px; padding: 16px 14px; min-height: 104px; }
+  .dashboard-welcome-copy strong { font-size: 16px; }
+  .dashboard-welcome-kicker { font-size: 8px; letter-spacing: .65px; }
+  .dashboard-welcome-copy>span:last-child { font-size: 10px; }
+  .dashboard-welcome-datetime>span { font-size: 9px; }
+  .dashboard-welcome-datetime>strong { font-size: 19px; }
+}
+@media (max-width: 380px) {
+  .dashboard-welcome-card { flex-direction: column; }
+  .dashboard-welcome-datetime { justify-items: start; text-align: left; }
 }
