@@ -192,3 +192,20 @@ The first implementation slice is now committed on `nexus-design-test`. It is an
 8. Review the final APK and OTA output on the actual Android device before any release decision.
 
 This first increment establishes the new shell and design language. It is not a claim that every individual page has reached final polish.
+
+### Second implementation increment — detailed business screens
+
+- Customer page now opens with a four-part account summary: total records, active connections, inactive/suspended accounts and active monthly plan value. The existing searchable customer table and record actions remain.
+- Payments page now has all-time collection and payment-method summary metrics plus explicit month and payment-method filters alongside text search. Filter state is controlled and a single Clear filters action resets all three. The payment records remain payment-only records; unpaid billing belongs to the customer/account-due workflow, not a fabricated payment row.
+- Plans & Pricing, complaint cards, customer tables, payment tables, status chips, row actions, filter controls and empty states now have dedicated design treatments and responsive breakpoints.
+- Shared page-metric cards, table overflow containers and mobile filter stacking have been added.
+
+### OTA publishing reliability correction
+
+A real CI run confirmed that TypeScript and Vite compilation succeeded, but the publish step could fail when it attempted to rebase already-staged binary ZIP/manifest files over a newer frontend commit. The isolated OTA workflow has now been changed to fetch/reset to the newest branch tip before staging, then retry the publish from the latest branch if a push races with another commit. This fix avoids rebasing staged binary artifacts. Its own CI run is still pending verification.
+
+### Current verification note
+
+- Commit `38715fc1` passed the isolated OTA build/package step; the run published the artifact successfully before the later CSS commit.
+- Commit `2a50a5fb` is undergoing a fresh isolated OTA build and Android debug APK build. Its source build/package step must complete, and the latest retry-safe OTA workflow must also complete, before the latest bundle is considered verified.
+- No test URL is being declared ready until the latest OTA manifest/health endpoint confirms the expected version.
