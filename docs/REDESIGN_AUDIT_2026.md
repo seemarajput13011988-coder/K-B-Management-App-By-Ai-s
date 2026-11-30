@@ -249,3 +249,25 @@ A real CI run confirmed that TypeScript and Vite compilation succeeded, but the 
 5. Complete a static search for remaining spinner elements and test the branded loading fallback on slow native chunk loads.
 6. Re-run TypeScript/Vite/Android builds against the final latest branch tip; inspect OTA manifest version/checksum and isolated service response.
 7. Validate the Ganesh welcome frame on a real mobile screen and verify that the exact existing image remains unchanged.
+
+
+### OTA reliability audit — additional issue found and fixed
+
+- Static review found that the isolated OTA service used an over-escaped semantic-version regular expression. A valid manifest such as 1.0.46 could therefore be rejected by the update-check endpoint even though the bundle had built and published.
+- Extracted semantic-version and SHA-256 validation into a small testable module and corrected the service to use it.
+- Added Node's built-in test suite covering valid/invalid versions, checksum validation and older/equal/newer version comparisons.
+- Added an OTA workflow gate that runs the service syntax check and the validation tests before packaging or publishing.
+- The validation gate passed in OTA workflow run 46478157544. The isolated OTA workflow then completed build, packaging, deployment and release publication successfully.
+- Latest published design-test manifest at this checkpoint: app ID kandbnet.designlab, version 1.0.52. This remains a separate test channel, not production.
+
+### Android build pipeline reliability
+
+- One APK build reached Gradle assembly but failed because Maven Central returned HTTP 429 rate limits for dependency downloads. A later attempt exposed that the workflow's npm cache path referenced a lockfile not present in this repository.
+- Removed the invalid cache path and restored the repository's existing npm install flow. Added Gradle dependency caching, limited Gradle workers and bounded retries for transient dependency-resolution failures.
+- The refreshed Android workflow is running; an APK is not yet available at this checkpoint.
+
+### Current scope and verification
+
+- Latest UI work includes the command-desk dashboard, time/date greeting, priority desk, role-aware one-tap launchpad, page transitions, animated menu, branded loading and Ganesh image frame containment.
+- The isolated OTA build and service validation are green, but the Render service's public health endpoint has not been independently confirmed from this session and no physical Android device test has occurred.
+- Production app, production OTA channel, production data and main branch remain untouched.
