@@ -1028,7 +1028,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
           </div>
 
           <FestivalCelebration />
-          <Suspense fallback={<div className="workspace-loading" role="status"><div className="loader"/><span>Loading workspace…</span></div>}>
+          <Suspense fallback={<div className="workspace-loading" role="status" aria-live="polite"><div className="workspace-loading-mark">K&amp;B</div><div className="workspace-loading-track" aria-hidden="true"><i/></div><span>Preparing {page}…</span></div>}>
           {page === 'Calendar' && <CalendarWorkspace tasks={tasks} attendance={attendanceRecords} isAdmin={isAdmin} festivals={Object.entries(FESTIVAL_DATES).map(([date, festival]) => ({ date, ...festival }))} />}
           {page === 'Salary' && isAdmin && <FinanceWorkspace salaryOnly session={session} customers={customers} payments={payments} flash={flash} />}
           {page === 'My Day' && !isAdmin && <StaffOperations session={session} customers={customers} flash={flash} onDataChanged={() => { void load(true); }} />}
