@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, useId } from 'react';
 import type { ErrorInfo, FormEvent, ReactNode } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
@@ -2426,6 +2426,46 @@ function Field({ label, children, wide }: any) {
   );
 }
 function Modal({ title, subtitle, onClose, children }: any) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const titleId = useId();
+  useEffect(() => {
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = dialogRef.current;
+    const focusableSelector = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+    const focusFirst = () => {
+      const first = dialog?.querySelector<HTMLElement>(focusableSelector);
+      (first || dialog)?.focus();
+    };
+    focusFirst();
+    function handleDialogKeydown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== 'Tab' || !dialog) return;
+      const items = Array.from(dialog.querySelectorAll<HTMLElement>(focusableSelector)).filter(item => item.offsetParent !== null);
+      if (!items.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+    document.addEventListener('keydown', handleDialogKeydown);
+    return () => {
+      document.removeEventListener('keydown', handleDialogKeydown);
+      previouslyFocused?.focus();
+    };
+  }, [onClose]);
   return (
     <div
       className="modal-backdrop"
@@ -2433,13 +2473,13 @@ function Modal({ title, subtitle, onClose, children }: any) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="modal">
+      <div ref={dialogRef} className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={subtitle ? titleId + '-description' : undefined} tabIndex={-1}>
         <div className="modal-head">
           <div>
-            <h2>{title}</h2>
-            <p>{subtitle}</p>
+            <h2 id={titleId}>{title}</h2>
+            {subtitle && <p id={titleId + '-description'}>{subtitle}</p>}
           </div>
-          <button type="button" className="icon-button" onClick={onClose}>
+          <button type="button" className="icon-button" aria-label="Close dialog" onClick={onClose}>
             <X />
           </button>
         </div>
