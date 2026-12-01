@@ -124,7 +124,7 @@ type Plan = {
 const money = (n: number) => '₹' + Number(n || 0).toLocaleString('en-IN');
 const isPendingStatus = (value: unknown) => String(value ?? '').trim().toLowerCase() === 'pending';
 const isCompletedStatus = (value: unknown) => String(value ?? '').trim().toLowerCase() === 'completed';
-const customerStatusLabel = (value: unknown): Customer['status'] => { const status = String(value || 'Active').trim().toLowerCase(); return status === 'suspended' ? 'Suspended' : status === 'inactive' ? 'Inactive' : 'Active'; };
+const customerStatusLabel = (value: unknown, activeFlag?: unknown): Customer['status'] => { const status = String(value ?? '').trim().toLowerCase(); if (status === 'suspended') return 'Suspended'; if (['inactive', 'disabled', 'deactivated', 'false', '0'].includes(status) || value === false || value === 0 || activeFlag === false) return 'Inactive'; return 'Active'; };
 const attendanceDeadlineAt = (item: AttendanceRecord): number => {
   const savedDeadline = Date.parse(item.autoCheckoutAt || item.scheduledEndAt || '');
   if (Number.isFinite(savedDeadline)) return savedDeadline;
@@ -270,6 +270,8 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [personalNoteTitle, setPersonalNoteTitle] = useState('');
   const [personalNote, setPersonalNote] = useState('');
+  const [personalNoteCharacterCount, setPersonalNoteCharacterCount] = useState(0);
+  const personalNoteEditorRef = useRef<HTMLTextAreaElement | null>(null);
   const [personalNoteLoading, setPersonalNoteLoading] = useState(false);
   const [pullDistance, setPullDistance] = useState(0);
   const [pullRefreshing, setPullRefreshing] = useState(false);
@@ -292,11 +294,26 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       const loadedNote = typeof result.data.note === 'string' ? result.data.note : '';
       setPersonalNoteTitle(typeof result.data.title === 'string' ? result.data.title : '');
       setPersonalNote(loadedNote);
+      setPersonalNoteCharacterCount(loadedNote.length);
       setPersonalNoteUpdatedAt(typeof result.data.updatedAt === 'string' ? result.data.updatedAt : '');
     }).catch(error => { if (active) flash(error instanceof Error ? error.message : 'Could not load your private note.'); })
       .finally(() => { if (active) setPersonalNoteLoading(false); });
     return () => { active = false; };
   }, [page, session.user.id]);
+
+  // Listen to the textarea's native input event as well as React state. This keeps
+  // the live counter in sync in both browser and Android WebView runtimes.
+  useEffect(() => {
+    const editor = personalNoteEditorRef.current;
+    if (!editor || page !== 'Personal Notes' || personalNoteLoading) return;
+    const updateFromNativeInput = () => {
+      const value = editor.value;
+      setPersonalNote(value);
+      setPersonalNoteCharacterCount(value.length);
+    };
+    editor.addEventListener('input', updateFromNativeInput);
+    return () => editor.removeEventListener('input', updateFromNativeInput);
+  }, [page, personalNoteLoading]);
 
   useEffect(() => {
     const root = document.querySelector('.content');
@@ -347,7 +364,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
         api.get('/api/plans'),
       ]);
       if (requestId !== loadRequestId.current) return;
-      setCustomers((c.data.items || []).map((item: Customer) => ({ ...item, status: customerStatusLabel(item.status) })));
+      setCustomers((c.data.items || []).map((item: Customer & { active?: boolean }) => ({ ...item, status: customerStatusLabel(item.status, item.active) })));
       setPlans(planResult.data.items || []);
       setPayments(p.data.items || []);
       setAttendanceRecords(a.data.items || []);
@@ -623,6 +640,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       const result = await api.put('/api/personal-notes', { title: personalNoteTitle, note: '' });
       if (result.data?.saved !== true) throw new Error('The server did not confirm that your note was cleared.');
       setPersonalNote('');
+      setPersonalNoteCharacterCount(0);
       setPersonalNoteUpdatedAt(typeof result.data.updatedAt === 'string' ? result.data.updatedAt : new Date().toISOString());
       flash('Your private note has been cleared.');
     } catch (error) { flash(error instanceof Error ? error.message : 'Could not clear your private note.'); }
@@ -1199,11 +1217,11 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
               {personalNoteLoading ? <div className="personal-notes-loading" role="status">Loading your private note…</div> : (
                 <>
                   <input className="personal-notes-title" type="text" value={personalNoteTitle} onInput={event => setPersonalNoteTitle(event.currentTarget.value)} onChange={event => setPersonalNoteTitle(event.currentTarget.value)} placeholder="Note title" aria-label="Note title" maxLength={120} disabled={personalNoteSaving}/>
-                  <textarea className="personal-notes-editor" value={personalNote} onInput={event => setPersonalNote(event.currentTarget.value)} onChange={event => setPersonalNote(event.currentTarget.value)} placeholder="Write a reminder, idea, or anything you want to keep private…" maxLength={20000} rows={16} aria-label="Your private note" aria-describedby="personal-note-character-count" disabled={personalNoteSaving}/>
+                  <textarea ref={personalNoteEditorRef} className="personal-notes-editor" value={personalNote} onInput={event => { const value = event.currentTarget.value; setPersonalNote(value); setPersonalNoteCharacterCount(value.length); }} onChange={event => { const value = event.currentTarget.value; setPersonalNote(value); setPersonalNoteCharacterCount(value.length); }} placeholder="Write a reminder, idea, or anything you want to keep private…" maxLength={20000} rows={16} aria-label="Your private note" aria-describedby="personal-note-character-count" disabled={personalNoteSaving}/>
                 </>
               )}
               <div className="personal-notes-footer">
-                <span id="personal-note-character-count" aria-live="polite" aria-atomic="true">{personalNote.length.toLocaleString('en-IN')} / 20,000 characters{personalNoteUpdatedAt ? ' · Last saved ' + new Date(personalNoteUpdatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : ''}</span>
+                <span id="personal-note-character-count" aria-live="polite" aria-atomic="true">{personalNoteCharacterCount.toLocaleString('en-IN')} / 20,000 characters{personalNoteUpdatedAt ? ' · Last saved ' + new Date(personalNoteUpdatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : ''}</span>
                 <div>
                   <button type="button" className="btn secondary" onClick={clearPersonalNote} disabled={personalNoteLoading || personalNoteSaving || !personalNote}>Clear note</button>
                   <button type="button" className="btn primary" onClick={savePersonalNote} disabled={personalNoteLoading || personalNoteSaving}>{personalNoteSaving ? 'Saving…' : 'Save note'}</button>
