@@ -1734,3 +1734,9 @@ body {
   .nexus-dashboard-ganesh { flex-basis:60px; width:60px; height:60px; min-width:60px; min-height:60px; }
   .nexus-dashboard-ganesh-image { object-position:50% 42%; }
 }
+
+/* Native Android pull-to-refresh indicator. The website never renders this control. */
+.nexus-pull-refresh { display:flex; align-items:center; justify-content:center; gap:9px; overflow:hidden; color:var(--nx-brand); font-size:12px; font-weight:750; transition:height 120ms ease-out; }
+.nexus-pull-refresh-icon { display:inline-grid; place-items:center; width:22px; height:22px; border:2px solid currentColor; border-radius:50%; font-size:18px; line-height:1; }
+.nexus-pull-refresh.is-refreshing .nexus-pull-refresh-icon { animation:nexus-pull-spin .8s linear infinite; }
+@keyframes nexus-pull-spin { to { transform:rotate(360deg); } }
