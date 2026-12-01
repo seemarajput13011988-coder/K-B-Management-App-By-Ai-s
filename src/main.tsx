@@ -181,7 +181,7 @@ async function runRequiredUpdate(updateWasPreviouslyRequired = false): Promise<v
     } catch (listenerError) {
       console.warn('Nexus OTA progress listener could not be attached:', listenerError);
     }
-    let bundle;
+    let bundle: Awaited<ReturnType<typeof CapacitorUpdater.download>>;
     try {
       bundle = await CapacitorUpdater.download({
         url: latest.url,
