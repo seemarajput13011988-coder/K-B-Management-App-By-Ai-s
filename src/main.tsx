@@ -10,8 +10,6 @@ import './nexus-2026.css';
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Nexus root element is missing.');
 const appRoot: HTMLElement = rootElement;
-const OTA_CHECK_URL = 'https://kandb-management-nexus-api-zv7f.onrender.com/api/app-updates/check';
-
 function loadBrandFonts() {
   if (document.querySelector('link[data-nexus-brand-fonts]')) return;
   const link = document.createElement('link');
@@ -110,40 +108,10 @@ function showUpdateRequired(message: string, retry: () => void, retryEnabled = t
   appRoot.append(screen);
 }
 
-type OtaCheckResult = {
-  version?: string;
-  url?: string;
-  checksum?: string;
-  message?: string;
-};
-
-async function requestLatestOta(): Promise<OtaCheckResult> {
-  let currentVersion = 'builtin';
-  try {
-    const current = await CapacitorUpdater.current();
-    currentVersion = current.bundle?.version || current.native || 'builtin';
-  } catch (error) {
-    console.warn('Could not read the active Nexus bundle version; checking from builtin version.', error);
-  }
-
-  const response = await fetch(OTA_CHECK_URL, {
-    method: 'POST',
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      app_id: 'kandbnet.service2010',
-      platform: 'android',
-      version_name: currentVersion,
-    }),
-    signal: AbortSignal.timeout(20000),
-    cache: 'no-store',
-  });
-  if (!response.ok) {
-    throw new Error('Nexus update server returned HTTP ' + response.status + '.');
-  }
-  return await response.json() as OtaCheckResult;
+async function requestLatestOta() {
+  // Use the native updater's own request path so it sends the complete device,
+  // plugin, platform and active-bundle metadata expected by the self-hosted API.
+  return await CapacitorUpdater.getLatest();
 }
 
 async function runRequiredUpdate(updateWasPreviouslyRequired = false): Promise<void> {
@@ -193,7 +161,7 @@ async function runRequiredUpdate(updateWasPreviouslyRequired = false): Promise<v
         console.warn('Nexus OTA progress listener cleanup failed:', error);
       });
     }
-    await CapacitorUpdater.set(bundle);
+    await CapacitorUpdater.set({ id: bundle.id });
   } catch (error) {
     console.error('Nexus OTA update check/install failed:', error);
     if (updateWasAdvertised) {
