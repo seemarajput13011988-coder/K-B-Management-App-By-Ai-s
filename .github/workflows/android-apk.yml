@@ -5,6 +5,9 @@ concurrency:
   cancel-in-progress: true
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 jobs:
   build-apk:
     runs-on: ubuntu-latest
