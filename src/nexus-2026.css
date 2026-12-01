@@ -1341,3 +1341,79 @@ body {
     max-width: 100%;
   }
 }
+
+
+/* Navigation is an on-demand drawer on desktop, tablet and mobile.
+   Keep the workspace full-width while the drawer is closed. */
+.nexus-sidebar-2026 {
+  position: fixed !important;
+  inset: 0 auto 0 0 !important;
+  width: min(86vw, 330px) !important;
+  max-width: 330px !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  transform: translateX(-110%) !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  box-shadow: none !important;
+  transition: transform 280ms var(--nx-ease), visibility 280ms var(--nx-ease), box-shadow 280ms var(--nx-ease) !important;
+}
+.nexus-sidebar-2026.mobile-open {
+  transform: translateX(0) !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  box-shadow: 22px 0 60px rgba(0,0,0,.28) !important;
+}
+.nexus-sidebar-2026 .mobile-close {
+  display: grid !important;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  flex: 0 0 36px;
+  border: 1px solid #3a3d58;
+  border-radius: 11px;
+  background: #252741;
+  color: #e7e8f4;
+}
+.nexus-main-2026 {
+  width: 100% !important;
+  margin-left: 0 !important;
+}
+.nexus-topbar-2026 .hamburger {
+  display: grid !important;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  margin-right: 12px;
+  border: 1px solid var(--nx-line);
+  border-radius: 12px;
+  background: var(--nx-surface);
+  color: var(--nx-ink);
+}
+.nexus-shell-2026 .scrim {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 75 !important;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: rgba(13,14,31,.55) !important;
+  backdrop-filter: blur(3px);
+  cursor: pointer;
+}
+@media (max-width: 600px) {
+  .nexus-topbar-2026 .hamburger {
+    width: 37px;
+    height: 37px;
+    flex-basis: 37px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nexus-sidebar-2026 { transition: none !important; }
+}
