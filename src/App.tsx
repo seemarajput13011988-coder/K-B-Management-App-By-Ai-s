@@ -264,11 +264,28 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   const [retentionItems, setRetentionItems] = useState<RetentionReviewItem[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [personalNote, setPersonalNote] = useState('');
+  const [personalNoteLoading, setPersonalNoteLoading] = useState(false);
+  const [personalNoteSaving, setPersonalNoteSaving] = useState(false);
+  const [personalNoteUpdatedAt, setPersonalNoteUpdatedAt] = useState('');
   const notificationAnchorRef = useRef<HTMLDivElement | null>(null);
   const pushToken = useRef<string | null>(null);
   const seenNotifications = useRef<Set<string> | null>(null);
   // Ignore stale overlapping refreshes so older responses cannot overwrite newer records.
   const loadRequestId = useRef(0);
+
+  useEffect(() => {
+    if (page !== 'Personal Notes') return;
+    let active = true;
+    setPersonalNoteLoading(true);
+    api.get('/api/personal-notes').then(result => {
+      if (!active) return;
+      setPersonalNote(typeof result.data.note === 'string' ? result.data.note : '');
+      setPersonalNoteUpdatedAt(typeof result.data.updatedAt === 'string' ? result.data.updatedAt : '');
+    }).catch(error => { if (active) flash(error instanceof Error ? error.message : 'Could not load your private note.'); })
+      .finally(() => { if (active) setPersonalNoteLoading(false); });
+    return () => { active = false; };
+  }, [page, session.user.id]);
 
   useEffect(() => {
     const root = document.querySelector('.content');
@@ -527,6 +544,28 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   function flash(message: string) {
     setNotice(message);
     window.setTimeout(() => setNotice(''), 3200);
+  }
+
+  async function savePersonalNote() {
+    setPersonalNoteSaving(true);
+    try {
+      const result = await api.put('/api/personal-notes', { note: personalNote });
+      setPersonalNoteUpdatedAt(typeof result.data.updatedAt === 'string' ? result.data.updatedAt : new Date().toISOString());
+      flash('Your private note has been saved.');
+    } catch (error) { flash(error instanceof Error ? error.message : 'Could not save your private note.'); }
+    finally { setPersonalNoteSaving(false); }
+  }
+
+  async function clearPersonalNote() {
+    if (!personalNote.trim() || !window.confirm('Clear your private note?')) return;
+    setPersonalNoteSaving(true);
+    try {
+      const result = await api.put('/api/personal-notes', { note: '' });
+      setPersonalNote('');
+      setPersonalNoteUpdatedAt(typeof result.data.updatedAt === 'string' ? result.data.updatedAt : new Date().toISOString());
+      flash('Your private note has been cleared.');
+    } catch (error) { flash(error instanceof Error ? error.message : 'Could not clear your private note.'); }
+    finally { setPersonalNoteSaving(false); }
   }
 
 
@@ -882,6 +921,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
 
   const nav = [
     { label: 'Overview', icon: LayoutDashboard },
+    { label: 'Personal Notes', icon: Pencil },
     { label: 'Calendar', icon: CalendarDays },
     { label: taskPage, icon: ClipboardList, count: pendingTasks || undefined },
     ...(isAdmin ? [{ label: 'Salary', icon: IndianRupee }] : [{ label: 'My Day', icon: CalendarDays }]),
@@ -905,7 +945,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   ];
 
   const navGroups = [
-    { label: 'HOME', items: nav.filter(item => ['Overview', 'Calendar', taskPage, 'My Day', 'Salary'].includes(item.label)) },
+    { label: 'HOME', items: nav.filter(item => ['Overview', 'Personal Notes', 'Calendar', taskPage, 'My Day', 'Salary'].includes(item.label)) },
     { label: 'CUSTOMERS & FIELD', items: nav.filter(item => ['Customers', 'Subscriptions', 'Inventory', 'Installations', 'Payments', 'Complaints', 'Plans & Pricing'].includes(item.label)) },
     { label: 'MANAGEMENT', items: nav.filter(item => ['Team Operations', 'GPS Tracking', 'Staff', 'Admin Accounts', 'Invoices', 'Finance & Billing'].includes(item.label)) },
   ].filter(group => group.items.length);
@@ -1000,7 +1040,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
               <div className="eyebrow">
                 K&B NET SERVICE <span>•</span> OPERATIONS
               </div>
-              <h1>{page === 'Overview' ? (isAdmin ? greeting + ', ' + session.user.displayName : 'Your work at a glance') : page}</h1>
+              <h1>{page === 'Overview' ? (isAdmin ? 'Dashboard' : 'Your work at a glance') : page}</h1>
               <p>
                 {page === 'Overview'
                   ? 'Here’s what is happening with your connections today.'
@@ -1023,6 +1063,8 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                           ? 'Manage staff accounts, assignments and collection performance.'
                           : page === 'Admin Accounts'
                             ? 'Create and view administrator sign-in accounts.'
+                          : page === 'Personal Notes'
+                            ? 'Write down reminders and thoughts in a private space only you can access.'
                           : page === 'Calendar'
                             ? 'View task deadlines and team attendance by date.'
                           : page === taskPage
@@ -1082,13 +1124,39 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
           {page === 'Overview' && !isAdmin && <StaffOperations session={session} customers={customers} flash={flash} compact onDataChanged={() => { void load(true); }} />}
           </Suspense>
 
+          {page === 'Personal Notes' && (
+            <section className="personal-notes-workspace" aria-label="Private personal notes">
+              <div className="personal-notes-heading">
+                <div>
+                  <span className="personal-notes-kicker"><LockKeyhole size={13}/> PRIVATE SPACE</span>
+                  <h2>My personal notepad</h2>
+                  <p>Your notes are saved to your account and are not shared with other staff or admins.</p>
+                </div>
+                <span className="personal-notes-private-mark"><LockKeyhole size={16}/> Only you</span>
+              </div>
+              {personalNoteLoading ? <div className="personal-notes-loading" role="status">Loading your private note…</div> : (
+                <textarea className="personal-notes-editor" value={personalNote} onChange={event => setPersonalNote(event.target.value)} placeholder="Write a reminder, idea, or anything you want to keep private…" maxLength={20000} rows={16} aria-label="Your private note" disabled={personalNoteSaving}/>
+              )}
+              <div className="personal-notes-footer">
+                <span>{personalNote.length.toLocaleString('en-IN')} / 20,000 characters{personalNoteUpdatedAt ? ' · Last saved ' + new Date(personalNoteUpdatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : ''}</span>
+                <div>
+                  <button type="button" className="btn secondary" onClick={clearPersonalNote} disabled={personalNoteLoading || personalNoteSaving || !personalNote.trim()}>Clear note</button>
+                  <button type="button" className="btn primary" onClick={savePersonalNote} disabled={personalNoteLoading || personalNoteSaving}>{personalNoteSaving ? 'Saving…' : 'Save note'}</button>
+                </div>
+              </div>
+            </section>
+          )}
+
           {page === 'Overview' && (
             <div className="nexus-dashboard-2026">
               <header className="nexus-dashboard-greeting">
                 <div className="nexus-dashboard-greeting-copy">
                   <span className="nexus-dashboard-eyebrow">YOUR K&amp;B WORKSPACE</span>
-                  <h1>{greeting}, {session.user.displayName.trim().split(/\s+/)[0] || 'there'}.</h1>
+                  <h1>{greeting}, {session.user.displayName.trim().split(/\s+/)[0] || 'there'} 🙏</h1>
                   <p>Your operations, people and customer connections at a glance.</p>
+                </div>
+                <div className="nexus-dashboard-ganesh" aria-label="Shree Ganesh">
+                  <img className="shubh-ganesh-art" src={`${import.meta.env.BASE_URL}ganesh-welcome-original.jpg`} alt="Shree Ganesh" loading="eager" decoding="async" />
                 </div>
                 <div className="nexus-dashboard-timecard" aria-label={'Current date and time: ' + dashboardDate + ', ' + dashboardTime}>
                   <span><CalendarDays size={15}/>{dashboardDate}</span>

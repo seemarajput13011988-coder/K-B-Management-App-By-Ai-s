@@ -1055,6 +1055,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .nexus-dashboard-timecard strong { color:var(--nx-ink); font:800 18px 'Manrope',sans-serif; letter-spacing:-.4px; }
 .nexus-dashboard-timecard strong svg { color:var(--nx-brand); }
 .nexus-dashboard-timecard small { color:var(--nx-muted); font-size:8px; font-weight:800; letter-spacing:1.2px; }
+.nexus-dashboard-ganesh { display:grid; place-items:center; flex:0 0 68px; width:68px; height:68px; overflow:hidden; padding:4px; border:1px solid rgba(210,157,79,.48); border-radius:21px; background:linear-gradient(145deg,#fff3d6,#e9bd78); box-shadow:0 8px 22px rgba(123,77,31,.15); }
+.nexus-dashboard-ganesh .shubh-ganesh-art { display:block; width:100%; height:100%; border-radius:16px; object-fit:cover; object-position:center 38%; }
 .nexus-focus-strip,.nexus-launchpad {
   display:grid; gap:13px; min-width:0;
 }
@@ -1679,4 +1681,33 @@ body {
     max-height: 100dvh !important;
     pointer-events: auto !important;
   }
+}
+
+
+/* Personal notepad: private, readable and responsive on web and Android. */
+.personal-notes-workspace { display:grid; gap:16px; padding:22px; border:1px solid var(--nx-line); border-radius:20px; background:var(--nx-surface); box-shadow:var(--nx-shadow-sm); }
+.personal-notes-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.personal-notes-kicker { display:inline-flex; align-items:center; gap:6px; color:var(--nx-brand); font-size:9px; font-weight:850; letter-spacing:1.2px; }
+.personal-notes-heading h2 { margin:8px 0 5px; color:var(--nx-ink); font:800 19px/1.3 'Manrope',sans-serif; }
+.personal-notes-heading p { margin:0; color:var(--nx-muted); font-size:11px; line-height:1.6; }
+.personal-notes-private-mark { display:inline-flex; align-items:center; gap:6px; flex:0 0 auto; padding:8px 11px; border:1px solid var(--nx-line); border-radius:999px; color:var(--nx-muted-strong); background:var(--nx-canvas); font-size:10px; font-weight:750; }
+.personal-notes-editor { display:block; width:100%; min-height:340px; resize:vertical; padding:18px; border:1px solid var(--nx-line-strong); border-radius:15px; outline:none; background:var(--nx-canvas); color:var(--nx-ink); font:500 13px/1.8 'DM Sans',sans-serif; box-shadow:none; white-space:pre-wrap; }
+.personal-notes-editor:focus { border-color:var(--nx-brand); box-shadow:0 0 0 3px color-mix(in srgb,var(--nx-brand) 12%,transparent); }
+.personal-notes-editor::placeholder { color:var(--nx-muted); }
+.personal-notes-loading { min-height:260px; display:grid; place-items:center; color:var(--nx-muted); font-size:12px; }
+.personal-notes-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--nx-muted); font-size:10px; }
+.personal-notes-footer>div { display:flex; align-items:center; gap:8px; }
+@media (max-width:760px) {
+  .nexus-dashboard-greeting { flex-wrap:wrap; align-items:center; gap:12px; }
+  .nexus-dashboard-greeting-copy { flex:1 1 calc(100% - 82px); }
+  .nexus-dashboard-ganesh { flex-basis:58px; width:58px; height:58px; border-radius:18px; }
+  .nexus-dashboard-timecard { flex:1 1 100%; min-width:0; }
+  .personal-notes-workspace { padding:16px; }
+  .personal-notes-editor { min-height:280px; padding:14px; }
+}
+@media (max-width:520px) {
+  .personal-notes-heading { flex-direction:column; }
+  .personal-notes-footer { align-items:stretch; flex-direction:column; }
+  .personal-notes-footer>div { display:grid; grid-template-columns:1fr 1fr; }
+  .personal-notes-footer .btn { width:100%; }
 }
