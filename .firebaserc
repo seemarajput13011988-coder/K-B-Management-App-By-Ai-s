@@ -6,7 +6,7 @@
     "kandb-net-sevice": {
       "hosting": {
         "kandbnexus": [
-          "kandb-net-sevice"
+          "kandbnexus"
         ]
       }
     }
