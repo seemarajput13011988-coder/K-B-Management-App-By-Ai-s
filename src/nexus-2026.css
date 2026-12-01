@@ -1239,3 +1239,56 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .nexus-payment-filters select { flex:1 1 130px; min-width:0; }
   .nexus-data-toolbar select { flex:1 1 100%; min-height:40px; }
 }
+
+
+/* K&B UI regression guard — one outline per control, no decorative blue focus boxes. */
+.nexus-shell-2026 .searchbox,
+.nexus-shell-2026 .plan-search,
+.nexus-shell-2026 .language-control {
+  border: 1px solid var(--nx-line-strong) !important;
+  box-shadow: none !important;
+}
+.nexus-shell-2026 .searchbox > input,
+.nexus-shell-2026 .plan-search > input,
+.nexus-shell-2026 .language-control > select {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.nexus-shell-2026 input:focus,
+.nexus-shell-2026 select:focus,
+.nexus-shell-2026 textarea:focus {
+  outline: none !important;
+  border-color: var(--nx-line-strong) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--nx-muted) 12%, transparent) !important;
+}
+.nexus-shell-2026 input:focus-visible,
+.nexus-shell-2026 select:focus-visible,
+.nexus-shell-2026 textarea:focus-visible,
+.nexus-shell-2026 button:focus-visible,
+.nexus-shell-2026 a:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--nx-muted) 42%, transparent) !important;
+  outline-offset: 2px !important;
+  box-shadow: none !important;
+}
+.nexus-sidebar-2026 .help-card { display: none !important; }
+@media (max-width: 900px) {
+  .nexus-sidebar-2026.mobile-open .mobile-close {
+    display: grid !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    flex: 0 0 36px;
+    position: relative;
+    z-index: 3;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    margin-left: auto;
+    border: 1px solid #3a3d58 !important;
+    border-radius: 11px !important;
+    background: #252741 !important;
+    color: #f1f2fb !important;
+    cursor: pointer;
+  }
+}
