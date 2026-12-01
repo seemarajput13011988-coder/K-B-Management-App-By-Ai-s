@@ -1740,3 +1740,17 @@ body {
 .nexus-pull-refresh-icon { display:inline-grid; place-items:center; width:22px; height:22px; border:2px solid currentColor; border-radius:50%; font-size:18px; line-height:1; }
 .nexus-pull-refresh.is-refreshing .nexus-pull-refresh-icon { animation:nexus-pull-spin .8s linear infinite; }
 @keyframes nexus-pull-spin { to { transform:rotate(360deg); } }
+
+
+/* Native OTA download progress: show the real Capacitor Updater percentage. */
+.nexus-update-progress { height: 8px; width: min(240px,68vw); background: #e7e4ff; }
+.nexus-update-progress::after { display: none; }
+.nexus-update-progress-fill {
+  display: block; width: 0%; height: 100%; border-radius: inherit;
+  background: linear-gradient(90deg,#22b8a5,#6558f5);
+  transition: width 180ms ease-out;
+}
+.nexus-update-percent {
+  min-height: 18px; color: var(--nx-brand); font: 800 13px 'Manrope',sans-serif;
+  font-variant-numeric: tabular-nums;
+}
