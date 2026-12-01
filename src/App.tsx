@@ -421,7 +421,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       inFlight = true;
       void load(true).finally(() => { inFlight = false; });
     };
-    const timer = window.setInterval(refreshSharedRecords, 30000);
+    const timer = window.setInterval(refreshSharedRecords, 60000);
     window.addEventListener('focus', refreshSharedRecords);
     document.addEventListener('visibilitychange', refreshSharedRecords);
     return () => {
@@ -465,7 +465,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       } catch { /* Notification polling must not interrupt normal app use. */ }
     };
     void pollNotifications();
-    const timer = window.setInterval(pollNotifications, 12000);
+    const timer = window.setInterval(pollNotifications, 30000);
     return () => { stopped = true; window.clearInterval(timer); };
   }, [session.user.id, isAdmin]);
 
