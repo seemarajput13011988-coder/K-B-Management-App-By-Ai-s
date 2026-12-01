@@ -25,6 +25,12 @@ async function request<T = any>(path: string, method: string, payload?: Record<s
   let data: any = {};
   try { data = responseText ? JSON.parse(responseText) : {}; } catch { data = {}; }
   if (!response.ok) {
+    if (data.code === 'API_ROUTE_NOT_FOUND') {
+      const route = typeof data.method === 'string' && typeof data.path === 'string'
+        ? data.method + ' ' + data.path
+        : method + ' ' + url.pathname;
+      throw new Error('K&B API route is missing: ' + route + '. The backend release may be out of date; ask an administrator to publish the matching Nexus API update.');
+    }
     if (typeof data.error === 'string' && data.error.trim()) throw new Error(data.error);
     throw new Error(`K&B server returned HTTP ${response.status}. Check that the K&B API service is available.`);
   }
