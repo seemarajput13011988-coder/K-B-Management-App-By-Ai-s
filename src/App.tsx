@@ -1,5 +1,6 @@
 import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, useId } from 'react';
 import type { ErrorInfo, FormEvent, ReactNode, TouchEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 import { Filesystem } from '@capacitor/filesystem';
@@ -121,6 +122,8 @@ type Plan = {
 };
 
 const money = (n: number) => '₹' + Number(n || 0).toLocaleString('en-IN');
+const isPendingStatus = (value: unknown) => String(value ?? '').trim().toLowerCase() === 'pending';
+const isCompletedStatus = (value: unknown) => String(value ?? '').trim().toLowerCase() === 'completed';
 const customerStatusLabel = (value: unknown): Customer['status'] => { const status = String(value || 'Active').trim().toLowerCase(); return status === 'suspended' ? 'Suspended' : status === 'inactive' ? 'Inactive' : 'Active'; };
 const attendanceDeadlineAt = (item: AttendanceRecord): number => {
   const savedDeadline = Date.parse(item.autoCheckoutAt || item.scheduledEndAt || '');
@@ -221,6 +224,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   const [staff, setStaff] = useState<Staff[]>([]);
   const [staffRegistrationRequests,setStaffRegistrationRequests]=useState<StaffRegistrationRequest[]>([]);
   const [staffHolidayRequests,setStaffHolidayRequests]=useState<StaffHolidayRequest[]>([]);
+  const [staffRequestsLoadError,setStaffRequestsLoadError]=useState(false);
   const [staffInventory,setStaffInventory]=useState<any[]>([]);
   const [staffInstallations,setStaffInstallations]=useState<any[]>([]);
   const [staffPayroll,setStaffPayroll]=useState<any[]>([]);
@@ -352,14 +356,20 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       setComplaints((t.data.items || []).map((item: Complaint) => ({ ...item, status: item.status === 'Open' ? 'Pending' : item.status === 'In progress' ? 'In Progress' : item.status === 'Resolved' ? 'Solved' : item.status })));
       setTasks(w.data.items || []);
       if (isAdmin) {
-        const [s, requests, inventoryResult, installationResult, payrollResult, holidayResult] = await Promise.all([api.get('/api/staff'),api.get('/api/staff-registration-requests'),api.get('/api/inventory'),api.get('/api/installations'),api.get('/api/payroll'),api.get('/api/holidays')]);
+        const adminResults = await Promise.allSettled([api.get('/api/staff'),api.get('/api/staff-registration-requests'),api.get('/api/inventory'),api.get('/api/installations'),api.get('/api/payroll'),api.get('/api/holidays')]);
         if (requestId !== loadRequestId.current) return;
-        setStaff(s.data.items || []);
-        setStaffRegistrationRequests(requests.data.items || []);
-        setStaffHolidayRequests(holidayResult.data.items || []);
-        setStaffInventory(inventoryResult.data.items || []);
-        setStaffInstallations(installationResult.data.items || []);
-        setStaffPayroll(payrollResult.data.items || []);
+        const [staffResult, requestsResult, inventoryResult, installationResult, payrollResult, holidayResult] = adminResults;
+        if (staffResult.status === 'fulfilled') setStaff(staffResult.value.data.items || []);
+        if (requestsResult.status === 'fulfilled') {
+          setStaffRegistrationRequests(requestsResult.value.data.items || []);
+          setStaffRequestsLoadError(false);
+        } else {
+          setStaffRequestsLoadError(true);
+        }
+        if (holidayResult.status === 'fulfilled') setStaffHolidayRequests(holidayResult.value.data.items || []);
+        if (inventoryResult.status === 'fulfilled') setStaffInventory(inventoryResult.value.data.items || []);
+        if (installationResult.status === 'fulfilled') setStaffInstallations(installationResult.value.data.items || []);
+        if (payrollResult.status === 'fulfilled') setStaffPayroll(payrollResult.value.data.items || []);
         try {
           const review = await api.get('/api/retention/review');
           if (requestId !== loadRequestId.current) return;
@@ -485,7 +495,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     .filter(c => c.status === 'Active')
     .reduce((sum, c) => sum + Number(c.monthlyFee || 0), 0);
   const openComplaints = complaints.filter(c => !['Solved', 'Resolved'].includes(c.status)).length;
-  const pendingTasks = tasks.filter(task => task.status !== 'Completed').length;
+  const pendingTasks = tasks.filter(task => !isCompletedStatus(task.status)).length;
   const currentBillingMonth = new Date().toLocaleString('en-IN', { month: 'long', year: 'numeric' });
   const paidByCustomer = new Map<string, number>();
   payments.filter(p => p.month === currentBillingMonth).forEach(p => paidByCustomer.set(p.customerId, (paidByCustomer.get(p.customerId) || 0) + Number(p.amount || 0)));
@@ -498,8 +508,8 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   const overdueValue = overdueCustomers.reduce((sum, c) =>
     sum + Math.max(0, Number(c.monthlyFee || 0) - (paidByCustomer.get(c.id) || 0)), 0
   );
-  const pendingStaffApprovals = staffRegistrationRequests.filter(item => item.status === 'pending').length;
-  const pendingHolidayApprovals = staffHolidayRequests.filter(item => item.status === 'pending').length;
+  const pendingStaffApprovals = staffRequestsLoadError ? null : staffRegistrationRequests.filter(item => isPendingStatus(item.status)).length;
+  const pendingHolidayApprovals = staffRequestsLoadError ? null : staffHolidayRequests.filter(item => isPendingStatus(item.status)).length;
   const filtered = useMemo(() => {
     const rows = customers.filter(c => [c.name, c.phone, c.address, c.plan].join(' ').toLowerCase().includes(search.toLowerCase()));
     return [...rows].sort((a, b) => {
@@ -1248,8 +1258,8 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                     </button>
                     <button type="button" className="nexus-focus-card focus-team" onClick={() => setPage('Staff')}>
                       <span className="nexus-focus-icon"><Users size={17}/></span>
-                      <span className="nexus-focus-copy"><b>Team approvals</b><small>Staff access: {pendingStaffApprovals} · Holidays: {pendingHolidayApprovals}</small></span>
-                      <strong>{pendingStaffApprovals}</strong><span className="nexus-focus-arrow">↗</span>
+                      <span className="nexus-focus-copy"><b>Team approvals</b><small>Staff access: {pendingStaffApprovals ?? '—'} · Holidays: {pendingHolidayApprovals ?? '—'}</small></span>
+                      <strong>{pendingStaffApprovals ?? '—'}</strong><span className="nexus-focus-arrow">↗</span>
                     </button>
                   </> : <>
                     <button type="button" className="nexus-focus-card focus-work" onClick={() => setPage(taskPage)}>
@@ -1454,19 +1464,19 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
           {page === 'Staff' && isAdmin && (
             <>
             <section className="panel table-panel staff-registration-requests">
-              <div className="toolbar"><div><h2>Staff access requests</h2><p className="subtle">Review new staff sign-up requests here or from notifications.</p></div><span className="result-count">{staffRegistrationRequests.filter(item=>item.status==='pending').length} pending</span></div>
-              {staffRegistrationRequests.filter(item=>item.status==='pending').map(item=><article className="staff-request-card" key={item.id}>
+              <div className="toolbar"><div><h2>Staff access requests</h2><p className="subtle">Review new staff sign-up requests here or from notifications.</p></div><div className="staff-request-toolbar-actions"><span className="result-count">{staffRequestsLoadError ? 'Count unavailable' : staffRegistrationRequests.filter(item=>isPendingStatus(item.status)).length + ' pending'}</span><button type="button" className="btn secondary compact" onClick={() => void load(true)}>Refresh requests</button></div></div>
+              {staffRequestsLoadError ? <p className="staff-record-empty" role="status">Could not refresh staff requests. The previous count is hidden to avoid showing stale information. Select Refresh requests to try again.</p> : staffRegistrationRequests.filter(item=>isPendingStatus(item.status)).map(item=><article className="staff-request-card" key={item.id}>
                 <div><b>{item.displayName} · {item.userId}</b><p>{item.reason||'No additional note provided.'}</p><small>{item.phone?'Phone: '+item.phone+' · ':''}Submitted {new Date(item.createdAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}</small></div>
                 <div className="staff-request-actions"><input type="password" minLength={10} autoComplete="new-password" placeholder="Temporary password (10+ chars)" value={staffRequestPasswords[item.id]||''} onChange={e=>setStaffRequestPasswords(current=>({...current,[item.id]:e.target.value}))}/><button className="btn primary compact" disabled={(staffRequestPasswords[item.id]||'').length<10} onClick={()=>void reviewStaffRequest(item,'approved')}>Accept</button><button className="btn danger compact" onClick={()=>void reviewStaffRequest(item,'rejected')}>Decline</button></div>
               </article>)}
-              {!staffRegistrationRequests.some(item=>item.status==='pending')&&<p className="staff-record-empty">No pending staff access requests.</p>}
+              {!staffRequestsLoadError&&!staffRegistrationRequests.some(item=>isPendingStatus(item.status))&&<p className="staff-record-empty">No pending staff access requests.</p>}
             </section>
             <section className="panel table-panel staff-holiday-requests">
-              <div className="toolbar"><div><h2>Staff holiday requests</h2><p className="subtle">Approve or decline leave requests submitted by staff members.</p></div><span className="result-count">{staffHolidayRequests.filter(item=>item.status==='pending').length} pending</span></div>
+              <div className="toolbar"><div><h2>Staff holiday requests</h2><p className="subtle">Approve or decline leave requests submitted by staff members.</p></div><span className="result-count">{staffRequestsLoadError ? 'Count unavailable' : staffHolidayRequests.filter(item=>isPendingStatus(item.status)).length + ' pending'}</span></div>
               <div className="staff-holiday-list">
                 {staffHolidayRequests.map(item=><article className="staff-request-card" key={item.id}>
                   <div><b>{item.displayName} · {item.startDate}{item.endDate!==item.startDate?' to '+item.endDate:''}</b><p>{item.reason}</p><small>Requested {new Date(item.createdAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}{item.reviewedAt?' · Reviewed '+new Date(item.reviewedAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):''}</small></div>
-                  <div className="staff-request-actions"><span className={'status '+(item.status==='approved'?'active':item.status==='rejected'?'inactive':'')}>{item.status.toUpperCase()}</span>{item.status==='pending'&&<><button className="btn primary compact" onClick={()=>void reviewHolidayRequest(item,'approved')}>Approve</button><button className="btn danger compact" onClick={()=>void reviewHolidayRequest(item,'rejected')}>Decline</button></>}</div>
+                  <div className="staff-request-actions"><span className={'status '+(item.status==='approved'?'active':item.status==='rejected'?'inactive':'')}>{item.status.toUpperCase()}</span>{isPendingStatus(item.status)&&<><button className="btn primary compact" onClick={()=>void reviewHolidayRequest(item,'approved')}>Approve</button><button className="btn danger compact" onClick={()=>void reviewHolidayRequest(item,'rejected')}>Decline</button></>}</div>
                 </article>)}
                 {!staffHolidayRequests.length&&<p className="staff-record-empty">No holiday requests have been submitted yet.</p>}
               </div>
@@ -1798,7 +1808,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       {showTask && <TaskModal staff={staff.filter(member => member.active)} onClose={() => setShowTask(false)} onSave={saveTask} />}
       {editStaffUserId && <StaffUsernameModal staff={editStaffUserId} onClose={() => setEditStaffUserId(null)} onSave={(userId: string) => saveStaffUserId(editStaffUserId, userId)} />}
       {resetStaff && <StaffPasswordModal staff={resetStaff} onClose={() => setResetStaff(null)} onSave={(password: string) => saveStaffPassword(resetStaff, password)} />}
-      {selected && (
+      {selected && createPortal(
         <div
           className="modal-backdrop"
           onMouseDown={e => {
@@ -1868,7 +1878,8 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
               <button className="btn danger" hidden={!isAdmin} onClick={() => removeCustomer(selected)}><Trash2 size={16} /> Delete</button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
       {notice && (
         <div className="toast">
@@ -2720,7 +2731,7 @@ function Modal({ title, subtitle, onClose, children }: any) {
       previouslyFocused?.focus();
     };
   }, []);
-  return (
+  return createPortal(
     <div
       className="modal-backdrop"
       onMouseDown={e => {
@@ -2739,7 +2750,8 @@ function Modal({ title, subtitle, onClose, children }: any) {
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
