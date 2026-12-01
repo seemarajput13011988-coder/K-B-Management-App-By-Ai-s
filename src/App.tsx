@@ -2749,7 +2749,21 @@ function App(){
  const [session,setSession]=useState<Session|null>(null);const [checking,setChecking]=useState(true);const [showWelcome,setShowWelcome]=useState(true);
  useEffect(()=>{const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;const timer=window.setTimeout(()=>setShowWelcome(false),reduced?1300:2800);return()=>window.clearTimeout(timer);},[]);
  useEffect(()=>{void client.get('/api/_healthcheck').catch(()=>undefined);},[]);
- useEffect(()=>{let live=true;async function restore(){localStorage.removeItem('kb-customer-session');const raw=sessionStorage.getItem('kb-customer-session');if(!raw){setChecking(false);return;}try{const old=JSON.parse(raw) as Session;const r=await client.get('/api/auth/me?sessionToken='+encodeURIComponent(old.token));if(live)setSession({...old,user:r.data.user});}catch{sessionStorage.removeItem('kb-customer-session');}finally{if(live)setChecking(false);}}restore();return()=>{live=false;};},[]);
+ useEffect(()=>{let live=true;async function restore(){
+  // The management website must require fresh credentials after every full page reload.
+  // Keep native Android session restoration unchanged so an OTA/WebView restart does not interrupt staff workflows.
+  if(!Capacitor.isNativePlatform()){
+    sessionStorage.removeItem('kb-customer-session');
+    localStorage.removeItem('kb-customer-session');
+    if(live)setChecking(false);
+    return;
+  }
+  const raw=sessionStorage.getItem('kb-customer-session');
+  if(!raw){if(live)setChecking(false);return;}
+  try{const old=JSON.parse(raw) as Session;const r=await client.get('/api/auth/me?sessionToken='+encodeURIComponent(old.token));if(live)setSession({...old,user:r.data.user});}
+  catch{sessionStorage.removeItem('kb-customer-session');}
+  finally{if(live)setChecking(false);}
+ }restore();return()=>{live=false;};},[]);
  async function login(userId:string,password:string,expectedRole:'admin'|'staff'){const next=await signInAppUser(userId,password,expectedRole) as Session;if(next.user.role!==expectedRole){await signOutAppUser();throw new Error(expectedRole==='admin'?'This account is not an admin account. Choose Staff Sign In instead.':'This account is not a staff account. Choose Admin Sign In instead.');}sessionStorage.setItem('kb-customer-session',JSON.stringify(next));setSession(next);}
  if(showWelcome)return <><FestivalTheme/><WelcomeIntro onSkip={()=>setShowWelcome(false)}/></>;
  if(checking)return <><FestivalTheme/><main className="nexus-boot-screen" role="status" aria-live="polite"><div className="nexus-update-mark">K&amp;B</div><div className="nexus-boot-progress" aria-hidden="true"><i/></div><strong>Preparing your workspace</strong><span>Securing your K&amp;B Nexus session…</span></main></>;
