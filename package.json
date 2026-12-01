@@ -4,8 +4,11 @@
   "version": "0.0.1",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/prepare-ganesh-asset.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/prepare-ganesh-asset.mjs",
     "build": "vite build",
+    "postbuild": "node scripts/verify-ganesh-build.mjs",
     "preview": "vite preview",
     "android:sync": "cap sync android",
     "deploy:hosting": "npm run build && npx firebase-tools deploy --only hosting"
