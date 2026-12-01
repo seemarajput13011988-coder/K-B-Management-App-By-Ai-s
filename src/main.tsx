@@ -112,15 +112,9 @@ async function requestLatestOta(): Promise<OtaCheckResult> {
   let currentVersion = 'builtin';
   try {
     const current = await CapacitorUpdater.current();
-    if (current?.version) currentVersion = current.version;
-    else currentVersion = await CapacitorUpdater.getBuiltinVersion();
+    currentVersion = current.bundle?.version || current.native || 'builtin';
   } catch (error) {
     console.warn('Could not read the active Nexus bundle version; checking from builtin version.', error);
-    try {
-      currentVersion = await CapacitorUpdater.getBuiltinVersion();
-    } catch {
-      currentVersion = 'builtin';
-    }
   }
 
   const response = await fetch(OTA_CHECK_URL, {
