@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, useId } from 'react';
-import type { ErrorInfo, FormEvent, ReactNode } from 'react';
+import type { ErrorInfo, FormEvent, ReactNode, TouchEvent } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 import { Filesystem } from '@capacitor/filesystem';
@@ -265,7 +265,11 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [personalNote, setPersonalNote] = useState('');
+  const [personalNoteCharacterCount, setPersonalNoteCharacterCount] = useState(0);
   const [personalNoteLoading, setPersonalNoteLoading] = useState(false);
+  const [pullDistance, setPullDistance] = useState(0);
+  const [pullRefreshing, setPullRefreshing] = useState(false);
+  const pullStartY = useRef<number | null>(null);
   const [personalNoteSaving, setPersonalNoteSaving] = useState(false);
   const [personalNoteUpdatedAt, setPersonalNoteUpdatedAt] = useState('');
   const notificationAnchorRef = useRef<HTMLDivElement | null>(null);
@@ -280,7 +284,9 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     setPersonalNoteLoading(true);
     api.get('/api/personal-notes').then(result => {
       if (!active) return;
-      setPersonalNote(typeof result.data.note === 'string' ? result.data.note : '');
+      const loadedNote = typeof result.data.note === 'string' ? result.data.note : '';
+      setPersonalNote(loadedNote);
+      setPersonalNoteCharacterCount(loadedNote.length);
       setPersonalNoteUpdatedAt(typeof result.data.updatedAt === 'string' ? result.data.updatedAt : '');
     }).catch(error => { if (active) flash(error instanceof Error ? error.message : 'Could not load your private note.'); })
       .finally(() => { if (active) setPersonalNoteLoading(false); });
@@ -546,6 +552,31 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     window.setTimeout(() => setNotice(''), 3200);
   }
 
+  function handlePullStart(event: TouchEvent<HTMLElement>) {
+    if (!Capacitor.isNativePlatform() || window.scrollY > 0 || pullRefreshing) return;
+    const target = event.target as HTMLElement;
+    if (target.closest('input, textarea, select, button, [contenteditable="true"], .nexus-sidebar-2026')) return;
+    pullStartY.current = event.touches[0]?.clientY ?? null;
+  }
+
+  function handlePullMove(event: TouchEvent<HTMLElement>) {
+    if (!Capacitor.isNativePlatform() || pullStartY.current === null || pullRefreshing || window.scrollY > 0) return;
+    const delta = event.touches[0].clientY - pullStartY.current;
+    if (delta > 0) setPullDistance(Math.min(104, delta * 0.55));
+    else { pullStartY.current = null; setPullDistance(0); }
+  }
+
+  async function handlePullEnd() {
+    if (!Capacitor.isNativePlatform()) return;
+    const shouldRefresh = pullDistance >= 72 && !pullRefreshing;
+    pullStartY.current = null;
+    setPullDistance(0);
+    if (!shouldRefresh) return;
+    setPullRefreshing(true);
+    try { await load(true); }
+    finally { setPullRefreshing(false); }
+  }
+
   async function savePersonalNote() {
     setPersonalNoteSaving(true);
     try {
@@ -562,6 +593,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     try {
       const result = await api.put('/api/personal-notes', { note: '' });
       setPersonalNote('');
+      setPersonalNoteCharacterCount(0);
       setPersonalNoteUpdatedAt(typeof result.data.updatedAt === 'string' ? result.data.updatedAt : new Date().toISOString());
       flash('Your private note has been cleared.');
     } catch (error) { flash(error instanceof Error ? error.message : 'Could not clear your private note.'); }
@@ -1007,7 +1039,8 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       {mobileNav && (
         <button type="button" className="scrim" aria-label="Close navigation menu" onClick={() => setMobileNav(false)} />
       )}
-      <main className="main nexus-main-2026">
+      <main className="main nexus-main-2026" onTouchStart={handlePullStart} onTouchMove={handlePullMove} onTouchEnd={() => void handlePullEnd()} onTouchCancel={() => { pullStartY.current = null; setPullDistance(0); }}>
+        {Capacitor.isNativePlatform() && (pullDistance > 0 || pullRefreshing) && <div className={'nexus-pull-refresh' + (pullRefreshing ? ' is-refreshing' : '')} style={{ height: pullRefreshing ? 48 : Math.max(0, pullDistance) }} role="status" aria-live="polite"><span className="nexus-pull-refresh-icon">↻</span><span>{pullRefreshing ? 'Refreshing…' : pullDistance >= 72 ? 'Release to refresh' : 'Pull to refresh'}</span></div>}
         <header className="topbar nexus-topbar-2026">
           <button type="button" className="hamburger" aria-label="Open navigation menu" title="Open menu" onClick={() => { if (window.matchMedia('(min-width: 901px)').matches) setDesktopNavHidden(false); else setMobileNav(true); }}>
             <Menu />
@@ -1135,10 +1168,10 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                 <span className="personal-notes-private-mark"><LockKeyhole size={16}/> Only you</span>
               </div>
               {personalNoteLoading ? <div className="personal-notes-loading" role="status">Loading your private note…</div> : (
-                <textarea className="personal-notes-editor" value={personalNote} onChange={event => setPersonalNote(event.target.value)} placeholder="Write a reminder, idea, or anything you want to keep private…" maxLength={20000} rows={16} aria-label="Your private note" disabled={personalNoteSaving}/>
+                <textarea className="personal-notes-editor" value={personalNote} onChange={event => { const nextNote = event.currentTarget.value; setPersonalNote(nextNote); setPersonalNoteCharacterCount(nextNote.length); }} placeholder="Write a reminder, idea, or anything you want to keep private…" maxLength={20000} rows={16} aria-label="Your private note" disabled={personalNoteSaving}/>
               )}
               <div className="personal-notes-footer">
-                <span>{personalNote.length.toLocaleString('en-IN')} / 20,000 characters{personalNoteUpdatedAt ? ' · Last saved ' + new Date(personalNoteUpdatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : ''}</span>
+                <span>{personalNoteCharacterCount.toLocaleString('en-IN')} / 20,000 characters{personalNoteUpdatedAt ? ' · Last saved ' + new Date(personalNoteUpdatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : ''}</span>
                 <div>
                   <button type="button" className="btn secondary" onClick={clearPersonalNote} disabled={personalNoteLoading || personalNoteSaving || !personalNote.trim()}>Clear note</button>
                   <button type="button" className="btn primary" onClick={savePersonalNote} disabled={personalNoteLoading || personalNoteSaving}>{personalNoteSaving ? 'Saving…' : 'Save note'}</button>
@@ -1154,9 +1187,6 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                   <span className="nexus-dashboard-eyebrow">YOUR K&amp;B WORKSPACE</span>
                   <h1>{greeting}, {session.user.displayName.trim().split(/\s+/)[0] || 'there'} 🙏</h1>
                   <p>Your operations, people and customer connections at a glance.</p>
-                </div>
-                <div className="nexus-dashboard-ganesh" aria-label="Shree Ganesh">
-                  <img className="nexus-dashboard-ganesh-image" src={`${import.meta.env.BASE_URL}ganesh-welcome-original.jpg`} alt="Shree Ganesh" loading="eager" decoding="async" draggable={false} />
                 </div>
                 <div className="nexus-dashboard-timecard" aria-label={'Current date and time: ' + dashboardDate + ', ' + dashboardTime}>
                   <span><CalendarDays size={15}/>{dashboardDate}</span>
