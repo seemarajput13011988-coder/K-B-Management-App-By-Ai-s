@@ -2,16 +2,25 @@ import { useEffect } from 'react';
 
 type Props = { onSkip: () => void };
 
+// This image is downloaded into /public before every web, OTA and Android build.
+// Keeping it local prevents Android WebView/network/referrer failures at first launch.
+const GANESH_IMAGE_SRC = `${import.meta.env.BASE_URL}ganesh-welcome-original.jpg`;
+
 function GaneshIllustration() {
   return (
     <div className="shubh-ganesh-frame">
       <img
         className="shubh-ganesh-art"
-        src="https://images.unsplash.com/photo-1630567397049-39d9a45d3d4a?auto=format&fit=crop&w=1000&q=90&v=20261130-2"
+        src={GANESH_IMAGE_SRC}
         alt="The original Shree Ganesh murti image used in the earlier welcome design"
         loading="eager"
         decoding="async"
-        referrerPolicy="no-referrer"
+        fetchPriority="high"
+        onLoad={(event) => { event.currentTarget.dataset.imageLoaded = 'true'; }}
+        onError={(event) => {
+          event.currentTarget.dataset.imageLoaded = 'false';
+          console.error('K&B Shree Ganesh welcome artwork failed to load from the bundled app asset.');
+        }}
       />
     </div>
   );
