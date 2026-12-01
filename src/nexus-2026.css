@@ -1533,3 +1533,55 @@ body {
     touch-action: manipulation !important;
   }
 }
+
+
+/* Navigation hardening across desktop and mobile: no horizontal menu scrolling,
+   no animated menu-item translations, and a real desktop hide/reopen control. */
+.nexus-sidebar-2026 {
+  width: 274px !important;
+  max-width: 274px !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-x: none !important;
+  scrollbar-width: none;
+  touch-action: pan-y !important;
+  transition: transform 160ms ease-out !important;
+}
+.nexus-sidebar-2026::-webkit-scrollbar { display: none !important; }
+.nexus-sidebar-2026 .nexus-navigation,
+.nexus-sidebar-2026 .nav-group,
+.nexus-sidebar-2026 .nav-item {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+.nexus-sidebar-2026 .nav-item,
+.nexus-sidebar-2026 .nav-item:hover,
+.nexus-sidebar-2026 .nav-item:active {
+  transform: none !important;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease !important;
+}
+@media (min-width: 901px) {
+  .nexus-sidebar-2026 .mobile-close {
+    display: grid !important;
+    flex: 0 0 36px !important;
+    width: 36px !important;
+    height: 36px !important;
+    margin-left: auto !important;
+    place-items: center !important;
+    border: 1px solid #555875 !important;
+    border-radius: 10px !important;
+    background: #292b47 !important;
+    color: #fff !important;
+    cursor: pointer !important;
+  }
+  .nexus-sidebar-2026 .brand { position: relative !important; }
+  .nexus-sidebar-2026.desktop-hidden { transform: translateX(-100%) !important; pointer-events: none !important; }
+  .nexus-shell-2026:has(.nexus-sidebar-2026.desktop-hidden) .nexus-main-2026 { margin-left: 0 !important; }
+  .nexus-shell-2026:has(.nexus-sidebar-2026.desktop-hidden) .nexus-topbar-2026 .hamburger {
+    display: grid !important; place-items: center !important; width: 40px; height: 40px;
+    margin-right: 12px; border: 1px solid var(--nx-line); border-radius: 12px;
+    background: var(--nx-surface); color: var(--nx-ink);
+  }
+}
