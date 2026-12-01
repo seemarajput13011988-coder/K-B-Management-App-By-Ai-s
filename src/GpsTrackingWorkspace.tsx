@@ -54,8 +54,10 @@ export default function GpsTrackingWorkspace({flash}:{flash:(message:string)=>vo
   }
   useEffect(()=>{void load();},[]);
   useEffect(()=>{
-    let stopped=false;
+    let stopped=false, inFlight=false;
     const refreshShiftStatus=async()=>{
+      if(stopped||inFlight||document.visibilityState==='hidden')return;
+      inFlight=true;
       try{
         const result=await api.get<{items:Array<{userId:string;checkOutAt?:string;autoCheckoutAt?:string;scheduledEndAt?:string;gpsRestartRequired?:boolean;gpsCancelled?:boolean;status?:string}>}>('/api/attendance');
         if(stopped)return;
@@ -66,10 +68,13 @@ export default function GpsTrackingWorkspace({flash}:{flash:(message:string)=>vo
         }).map(item=>item.userId);
         setOnShiftIds(Array.from(new Set(activeIds)));
       }catch{/* Keep the last server-confirmed active-shift list while offline. */}
+      finally{inFlight=false;}
     };
     void refreshShiftStatus();
     const timer=window.setInterval(()=>void refreshShiftStatus(),15000);
-    return()=>{stopped=true;window.clearInterval(timer);};
+    window.addEventListener('focus',refreshShiftStatus);
+    document.addEventListener('visibilitychange',refreshShiftStatus);
+    return()=>{stopped=true;window.clearInterval(timer);window.removeEventListener('focus',refreshShiftStatus);document.removeEventListener('visibilitychange',refreshShiftStatus);};
   },[]);
   useEffect(()=>subscribeToApiChanges(()=>{void load();}),[]);
 
@@ -113,8 +118,10 @@ export default function GpsTrackingWorkspace({flash}:{flash:(message:string)=>vo
   // pick up new points uploaded by the staff phone's Android foreground service.
   useEffect(()=>{
     if(!selectedStaff || section!=='live') return;
-    let active=true;
+    let active=true, inFlight=false;
     const refresh=async()=>{
+      if(!active||inFlight||document.visibilityState==='hidden')return;
+      inFlight=true;
       try{
         const result=await api.get<{item?:LiveLocation|null;isFresh?:boolean;ageSeconds?:number|null;status?:string;deadlineAt?:string;cancelled?:boolean}>('/api/staff/'+encodeURIComponent(selectedStaff.id)+'/live-location');
         if(!active)return;
@@ -128,11 +135,13 @@ export default function GpsTrackingWorkspace({flash}:{flash:(message:string)=>vo
       }catch{
         // Keep the last successful point visible and let its age/status communicate staleness.
         if(active)setLocationFresh(false);
-      }
+      }finally{inFlight=false;}
     };
     void refresh();
     const timer=window.setInterval(()=>void refresh(),10000);
-    return()=>{active=false;window.clearInterval(timer);};
+    window.addEventListener('focus',refresh);
+    document.addEventListener('visibilitychange',refresh);
+    return()=>{active=false;window.clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};
   },[selectedStaff?.id,section]);
 
   async function saveLocation() {

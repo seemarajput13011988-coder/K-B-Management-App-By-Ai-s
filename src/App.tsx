@@ -421,7 +421,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       inFlight = true;
       void load(true).finally(() => { inFlight = false; });
     };
-    const timer = window.setInterval(refreshSharedRecords, 30000);
+    const timer = window.setInterval(refreshSharedRecords, 60000);
     window.addEventListener('focus', refreshSharedRecords);
     document.addEventListener('visibilitychange', refreshSharedRecords);
     return () => {
@@ -433,8 +433,10 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   }, []);
 
   useEffect(() => {
-    let stopped = false;
+    let stopped = false, inFlight = false;
     const pollNotifications = async () => {
+      if (stopped || inFlight || document.visibilityState === 'hidden') return;
+      inFlight = true;
       try {
         const result = await api.get('/api/notifications');
         if (stopped) return;
@@ -463,10 +465,17 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
           }
         }
       } catch { /* Notification polling must not interrupt normal app use. */ }
+      finally { inFlight = false; }
     };
     void pollNotifications();
-    const timer = window.setInterval(pollNotifications, 12000);
-    return () => { stopped = true; window.clearInterval(timer); };
+    const timer = window.setInterval(pollNotifications, 30000);
+    window.addEventListener('focus', pollNotifications);
+    document.addEventListener('visibilitychange', pollNotifications);
+    return () => {
+      stopped = true; window.clearInterval(timer);
+      window.removeEventListener('focus', pollNotifications);
+      document.removeEventListener('visibilitychange', pollNotifications);
+    };
   }, [session.user.id, isAdmin]);
 
   useEffect(() => {

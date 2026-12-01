@@ -241,18 +241,26 @@ export default function StaffOperations({ session, customers, flash, compact = f
   useEffect(() => subscribeToApiChanges(() => { void refresh(); }), [refresh]);
   useEffect(() => {
     if (admin) { setLocationRequests([]); return; }
-    let stopped = false;
+    let stopped = false, inFlight = false;
     const loadPending = async () => {
+      if (stopped || inFlight || document.visibilityState === 'hidden') return;
+      inFlight = true;
       try {
         const result = await request('get', '/api/location-requests/pending');
         if (!stopped) setLocationRequests(result.data.items || []);
       } catch {
-        if (!stopped) setLocationRequests([]);
-      }
+        // Keep the last confirmed request list during a temporary network failure.
+      } finally { inFlight = false; }
     };
     void loadPending();
-    const timer = window.setInterval(() => { void loadPending(); }, 10000);
-    return () => { stopped = true; window.clearInterval(timer); };
+    const timer = window.setInterval(() => { void loadPending(); }, 30000);
+    window.addEventListener('focus', loadPending);
+    document.addEventListener('visibilitychange', loadPending);
+    return () => {
+      stopped = true; window.clearInterval(timer);
+      window.removeEventListener('focus', loadPending);
+      document.removeEventListener('visibilitychange', loadPending);
+    };
   }, [admin, request]);
   useEffect(() => {
     let stopped = false, inFlight = false;
@@ -297,16 +305,26 @@ export default function StaffOperations({ session, customers, flash, compact = f
   useEffect(() => {
     if (!admin) return;
     let stopped = false;
+    let inFlight = false;
     const pollRegistrationRequests = async () => {
+      if (stopped || inFlight || document.visibilityState === 'hidden') return;
+      inFlight = true;
       try {
         const result = await request('get', '/api/staff-registration-requests');
         if (!stopped) setRegistrationRequests(result.data.items || []);
       } catch {
         // Keep the last known request list if a poll briefly fails.
-      }
+      } finally { inFlight = false; }
     };
-    const timer = window.setInterval(pollRegistrationRequests, 15000);
-    return () => { stopped = true; window.clearInterval(timer); };
+    void pollRegistrationRequests();
+    const timer = window.setInterval(() => { void pollRegistrationRequests(); }, 30000);
+    window.addEventListener('focus', pollRegistrationRequests);
+    document.addEventListener('visibilitychange', pollRegistrationRequests);
+    return () => {
+      stopped = true; window.clearInterval(timer);
+      window.removeEventListener('focus', pollRegistrationRequests);
+      document.removeEventListener('visibilitychange', pollRegistrationRequests);
+    };
   }, [admin, request]);
 
 
@@ -315,12 +333,24 @@ export default function StaffOperations({ session, customers, flash, compact = f
   }, [selectedGroupId]);
 
   useEffect(() => {
-    let cancelled = false;
-    const refreshDirectMessages = () => request('get', '/api/messages')
-      .then(result => { if (!cancelled) setMessages(result.data.items || []); })
-      .catch(() => undefined);
-    const timer = window.setInterval(refreshDirectMessages, 12000);
-    return () => { cancelled = true; window.clearInterval(timer); };
+    let cancelled = false, inFlight = false;
+    const refreshDirectMessages = () => {
+      if (cancelled || inFlight || document.visibilityState === 'hidden') return;
+      inFlight = true;
+      void request('get', '/api/messages')
+        .then(result => { if (!cancelled) setMessages(result.data.items || []); })
+        .catch(() => undefined)
+        .finally(() => { inFlight = false; });
+    };
+    void refreshDirectMessages();
+    const timer = window.setInterval(refreshDirectMessages, 30000);
+    window.addEventListener('focus', refreshDirectMessages);
+    document.addEventListener('visibilitychange', refreshDirectMessages);
+    return () => {
+      cancelled = true; window.clearInterval(timer);
+      window.removeEventListener('focus', refreshDirectMessages);
+      document.removeEventListener('visibilitychange', refreshDirectMessages);
+    };
   }, [request]);
 
   useEffect(() => {
@@ -328,15 +358,24 @@ export default function StaffOperations({ session, customers, flash, compact = f
       setGroupMessages([]);
       return;
     }
-    let cancelled = false;
-    const refreshGroupMessages = () => request('get', '/api/groups/' + selectedGroupId + '/messages')
-      .then(result => { if (!cancelled) setGroupMessages(result.data.items || []); })
-      .catch(() => undefined);
+    let cancelled = false, inFlight = false;
+    const refreshGroupMessages = () => {
+      if (cancelled || inFlight || document.visibilityState === 'hidden') return;
+      inFlight = true;
+      void request('get', '/api/groups/' + selectedGroupId + '/messages')
+        .then(result => { if (!cancelled) setGroupMessages(result.data.items || []); })
+        .catch(() => undefined)
+        .finally(() => { inFlight = false; });
+    };
     void refreshGroupMessages();
-    const refreshTimer = window.setInterval(refreshGroupMessages, 8000);
+    const refreshTimer = window.setInterval(refreshGroupMessages, 12000);
+    window.addEventListener('focus', refreshGroupMessages);
+    document.addEventListener('visibilitychange', refreshGroupMessages);
     return () => {
       cancelled = true;
       window.clearInterval(refreshTimer);
+      window.removeEventListener('focus', refreshGroupMessages);
+      document.removeEventListener('visibilitychange', refreshGroupMessages);
     };
   }, [selectedGroupId, request]);
 

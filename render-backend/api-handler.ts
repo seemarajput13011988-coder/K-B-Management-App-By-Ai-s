@@ -1122,7 +1122,8 @@ export async function apiHandler(req: any, res: any) {
         await audit(user,'DELETE','installation',id,'Deleted installation job for '+String(existing.customerName||'customer'));
         send(res,200,{deleted:true}); return;
       }
-      send(res,404,{error:'This API route was not found.'});
+      console.error('[K&B_API_ROUTE_NOT_FOUND]', JSON.stringify({ method, path }));
+      send(res,404,{code:'API_ROUTE_NOT_FOUND',error:'This API route was not found.',method,path});
     } catch (error: any) {
       console.error('API request failed', { message: error?.message || String(error) });
       if (error?.code === 'inventory/insufficient') { send(res, 409, { error: error.message }); return; }
