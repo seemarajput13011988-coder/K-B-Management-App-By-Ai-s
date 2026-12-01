@@ -24,7 +24,7 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const result = JSON.parse(fs.readFileSync('/tmp/ota.json', 'utf8'));
-          if (!/^1\\.0\\.\\d+$/.test(result.version || '')) throw new Error('OTA response did not advertise a newer semantic version.');
+          if (!/^1\.0\.\d+$/.test(result.version || '')) throw new Error('OTA response did not advertise a newer semantic version.');
           if (typeof result.url !== 'string' || !result.url.includes('/releases/download/nexus-ota-' + result.version + '/nexus-update.zip')) throw new Error('OTA ZIP URL does not match the advertised immutable release tag.');
           if (!/^[a-f0-9]{64}$/i.test(result.checksum || '')) throw new Error('OTA checksum is missing or invalid.');
           console.log('Verified live OTA response:', JSON.stringify({version: result.version, url: result.url, checksum: result.checksum}));
