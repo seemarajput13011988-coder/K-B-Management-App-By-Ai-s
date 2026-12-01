@@ -1,5 +1,6 @@
 import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, useId } from 'react';
 import type { ErrorInfo, FormEvent, ReactNode, TouchEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 import { Filesystem } from '@capacitor/filesystem';
@@ -1807,7 +1808,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       {showTask && <TaskModal staff={staff.filter(member => member.active)} onClose={() => setShowTask(false)} onSave={saveTask} />}
       {editStaffUserId && <StaffUsernameModal staff={editStaffUserId} onClose={() => setEditStaffUserId(null)} onSave={(userId: string) => saveStaffUserId(editStaffUserId, userId)} />}
       {resetStaff && <StaffPasswordModal staff={resetStaff} onClose={() => setResetStaff(null)} onSave={(password: string) => saveStaffPassword(resetStaff, password)} />}
-      {selected && (
+      {selected && createPortal(
         <div
           className="modal-backdrop"
           onMouseDown={e => {
@@ -1877,7 +1878,8 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
               <button className="btn danger" hidden={!isAdmin} onClick={() => removeCustomer(selected)}><Trash2 size={16} /> Delete</button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
       {notice && (
         <div className="toast">
@@ -2729,7 +2731,7 @@ function Modal({ title, subtitle, onClose, children }: any) {
       previouslyFocused?.focus();
     };
   }, []);
-  return (
+  return createPortal(
     <div
       className="modal-backdrop"
       onMouseDown={e => {
@@ -2748,7 +2750,8 @@ function Modal({ title, subtitle, onClose, children }: any) {
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
