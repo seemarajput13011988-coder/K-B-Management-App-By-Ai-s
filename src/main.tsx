@@ -10,6 +10,7 @@ import './nexus-2026.css';
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Nexus root element is missing.');
 const appRoot: HTMLElement = rootElement;
+const OTA_CHECK_URL = 'https://kandb-management-nexus-api-zv7f.onrender.com/api/app-updates/check';
 
 function loadBrandFonts() {
   if (document.querySelector('link[data-nexus-brand-fonts]')) return;
@@ -30,8 +31,6 @@ function NativeReadinessSignal() {
 }
 
 function mountApp(native = false) {
-  // Load optional brand fonts only after the native OTA gate has allowed the app to mount.
-  // A slow third-party font request must never delay or interfere with update startup.
   loadBrandFonts();
   createRoot(appRoot).render(
     <StrictMode>
@@ -39,6 +38,31 @@ function mountApp(native = false) {
       {native ? <NativeReadinessSignal /> : null}
     </StrictMode>,
   );
+}
+
+function showUpdateChecking() {
+  appRoot.innerHTML = '';
+  const screen = document.createElement('main');
+  screen.className = 'nexus-update-screen';
+  screen.setAttribute('role', 'status');
+  screen.setAttribute('aria-live', 'polite');
+  screen.setAttribute('aria-busy', 'true');
+  const mark = document.createElement('div');
+  mark.className = 'nexus-update-mark';
+  mark.textContent = 'K&B';
+  const progress = document.createElement('div');
+  progress.className = 'nexus-update-progress';
+  progress.setAttribute('role', 'progressbar');
+  progress.setAttribute('aria-label', 'Update check');
+  progress.setAttribute('aria-valuetext', 'Checking for updates');
+  const title = document.createElement('h1');
+  title.className = 'nexus-update-title';
+  title.textContent = 'Checking for updates';
+  const detail = document.createElement('p');
+  detail.className = 'nexus-update-detail';
+  detail.textContent = 'Please wait while K&B Nexus checks for the latest version.';
+  screen.append(mark, progress, title, detail);
+  appRoot.append(screen);
 }
 
 function showUpdateRequired(message: string, retry: () => void, retryEnabled = true) {
@@ -77,10 +101,47 @@ function showUpdateRequired(message: string, retry: () => void, retryEnabled = t
   appRoot.append(screen);
 }
 
+type OtaCheckResult = {
+  version?: string;
+  url?: string;
+  checksum?: string;
+  message?: string;
+};
+
+async function requestLatestOta(): Promise<OtaCheckResult> {
+  let currentVersion = 'builtin';
+  try {
+    const current = await CapacitorUpdater.current();
+    currentVersion = current.bundle?.version || current.native || 'builtin';
+  } catch (error) {
+    console.warn('Could not read the active Nexus bundle version; checking from builtin version.', error);
+  }
+
+  const response = await fetch(OTA_CHECK_URL, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      app_id: 'kandbnet.service2010',
+      platform: 'android',
+      version_name: currentVersion,
+    }),
+    signal: AbortSignal.timeout(20000),
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    throw new Error('Nexus update server returned HTTP ' + response.status + '.');
+  }
+  return await response.json() as OtaCheckResult;
+}
+
 async function runRequiredUpdate(updateWasPreviouslyRequired = false): Promise<void> {
   let updateWasAdvertised = updateWasPreviouslyRequired;
   try {
-    const latest = await CapacitorUpdater.getLatest();
+    showUpdateChecking();
+    const latest = await requestLatestOta();
     if (!latest?.url || !latest.version) {
       mountApp(true);
       return;
@@ -89,8 +150,6 @@ async function runRequiredUpdate(updateWasPreviouslyRequired = false): Promise<v
     showUpdateRequired('A required update is available. Please keep the app open while it downloads and installs.', () => {
       void runRequiredUpdate(true);
     }, false);
-    // Mark the currently running bundle healthy before switching to the new one.
-    // The newly installed bundle is acknowledged only after the actual App mounts.
     await CapacitorUpdater.notifyAppReady();
     const bundle = await CapacitorUpdater.download({
       url: latest.url,
@@ -98,7 +157,6 @@ async function runRequiredUpdate(updateWasPreviouslyRequired = false): Promise<v
       ...(latest.checksum ? { checksum: latest.checksum } : {}),
     });
     await CapacitorUpdater.set(bundle);
-    // set() reloads the WebView. Do not mount the old app after this point.
   } catch (error) {
     console.error('Nexus OTA update check/install failed:', error);
     if (updateWasAdvertised) {
@@ -107,8 +165,6 @@ async function runRequiredUpdate(updateWasPreviouslyRequired = false): Promise<v
       });
       return;
     }
-    // If the update server itself is temporarily unreachable, preserve access to
-    // the last known-good app rather than locking staff out without evidence of an update.
     mountApp(true);
   }
 }
