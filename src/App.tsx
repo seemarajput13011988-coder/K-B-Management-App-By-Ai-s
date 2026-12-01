@@ -21,7 +21,6 @@ import {
   Activity,
   Bell,
   ChevronDown,
-  CircleHelp,
   CreditCard,
   IndianRupee,
   LayoutDashboard,
@@ -290,6 +289,15 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     observer.observe(root, { childList: true, subtree: true, characterData: true });
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (!mobileNav) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileNav(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileNav]);
 
   useEffect(() => {
     if (!mobileNav) return;
@@ -900,7 +908,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
             </strong>
             <small>Operations workspace</small>
           </div>
-          <button className="mobile-close" onClick={() => setMobileNav(false)}>
+          <button type="button" className="mobile-close" aria-label="Close navigation menu" title="Close menu" onClick={() => setMobileNav(false)}>
             <X size={18} />
           </button>
         </div>
@@ -934,20 +942,6 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
           <button className="btn secondary compact" style={{width:'100%',marginBottom:12}} onClick={async()=>{if(Capacitor.isNativePlatform()){const permission=await LocalNotifications.requestPermissions();flash(permission.display==='granted'?'Notifications enabled. You will receive new messages, assigned work and reminders while the app is running.':'Notifications are blocked. Enable them in Android settings.');return;}if(typeof Notification==='undefined'){flash('This browser does not support desktop notifications.');return;}const permission=await Notification.requestPermission();flash(permission==='granted'?'Notifications enabled. You will receive new messages, assigned work and reminders while the app is open.': 'Notifications are blocked. Enable them in your browser settings.');}}>
             <Bell size={15}/> Enable notifications
           </button>
-          <div className="help-card">
-            <div className="help-icon">
-              <CircleHelp size={18} />
-            </div>
-            <strong>Need help?</strong>
-            <p>Keep your customer records up to date.</p>
-            <button
-              onClick={() =>
-                flash('Contact your K&B administrator for assistance.')
-              }
-            >
-              Help centre <span>↗</span>
-            </button>
-          </div>
           <div className="user-row">
             <div className="avatar">{session.user.displayName.slice(0, 2).toUpperCase()}</div>
             <div>
@@ -963,7 +957,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       )}
       <main className="main nexus-main-2026">
         <header className="topbar nexus-topbar-2026">
-          <button className="hamburger" onClick={() => setMobileNav(true)}>
+          <button type="button" className="hamburger" aria-label="Open navigation menu" aria-controls="nexus-primary-navigation" aria-expanded={mobileNav} title="Open menu" onClick={() => setMobileNav(open => !open)}>
             <Menu />
           </button>
           <div className="crumb">
