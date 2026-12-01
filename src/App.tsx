@@ -254,6 +254,8 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   const [paymentSearch, setPaymentSearch] = useState('');
   const [paymentMonthFilter, setPaymentMonthFilter] = useState('');
   const [paymentMethodFilter, setPaymentMethodFilter] = useState('');
+  const [paymentSort, setPaymentSort] = useState<'newest' | 'oldest' | 'amount-high' | 'amount-low' | 'customer-az'>('newest');
+  const [customerSort, setCustomerSort] = useState<'newest' | 'oldest' | 'name-az' | 'name-za' | 'fee-high'>('newest');
   const [staffSearch, setStaffSearch] = useState('');
   const [showComplaint, setShowComplaint] = useState(false);
   const [complaintPreview, setComplaintPreview] = useState<{name:string;mimeType:string;dataUrl:string}|null>(null);
@@ -469,16 +471,16 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   );
   const pendingStaffApprovals = staffRegistrationRequests.filter(item => item.status === 'pending').length;
   const pendingHolidayApprovals = staffHolidayRequests.filter(item => item.status === 'pending').length;
-  const filtered = useMemo(
-    () =>
-      customers.filter(c =>
-        [c.name, c.phone, c.address, c.plan]
-          .join(' ')
-          .toLowerCase()
-          .includes(search.toLowerCase())
-      ),
-    [customers, search]
-  );
+  const filtered = useMemo(() => {
+    const rows = customers.filter(c => [c.name, c.phone, c.address, c.plan].join(' ').toLowerCase().includes(search.toLowerCase()));
+    return [...rows].sort((a, b) => {
+      if (customerSort === 'name-az') return a.name.localeCompare(b.name);
+      if (customerSort === 'name-za') return b.name.localeCompare(a.name);
+      if (customerSort === 'fee-high') return Number(b.monthlyFee || 0) - Number(a.monthlyFee || 0);
+      if (customerSort === 'oldest') return Date.parse(a.joinedAt || '') - Date.parse(b.joinedAt || '');
+      return Date.parse(b.joinedAt || '') - Date.parse(a.joinedAt || '');
+    });
+  }, [customers, search, customerSort]);
   const selectedStaffProfile = staff.find(member => member.id === selectedStaffProfileId);
   const filteredStaff = staff.filter(member => [member.displayName, member.userId].join(' ').toLowerCase().includes(staffSearch.toLowerCase()));
   const paymentMonthOptions = Array.from(new Set(payments.map(payment => payment.month).filter(Boolean))).sort((a, b) => Date.parse('1 ' + b) - Date.parse('1 ' + a));
@@ -487,7 +489,19 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     [payment.customerName, payment.month, payment.method, payment.paidAt, payment.recordedByName || ''].join(' ').toLowerCase().includes(paymentSearch.toLowerCase()) &&
     (!paymentMonthFilter || payment.month === paymentMonthFilter) &&
     (!paymentMethodFilter || payment.method.toLowerCase() === paymentMethodFilter.toLowerCase())
-  );
+  ).sort((a, b) => {
+    if (paymentSort === 'amount-high') return Number(b.amount || 0) - Number(a.amount || 0);
+    if (paymentSort === 'amount-low') return Number(a.amount || 0) - Number(b.amount || 0);
+    if (paymentSort === 'customer-az') return String(a.customerName || '').localeCompare(String(b.customerName || ''));
+    const aDate = Date.parse(a.paidAt || '') || 0, bDate = Date.parse(b.paidAt || '') || 0;
+    return paymentSort === 'oldest' ? aDate - bDate : bDate - aDate;
+  });
+  const monthlySummaryMonth = paymentMonthFilter || currentBillingMonth;
+  const monthlySummaryPayments = payments.filter(payment => payment.month === monthlySummaryMonth || (!payment.month && String(payment.paidAt || '').slice(0, 7) === new Date().toISOString().slice(0, 7)));
+  const monthlySummaryCollected = monthlySummaryPayments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+  const monthlySummaryUpi = monthlySummaryPayments.filter(payment => String(payment.method || '').toLowerCase().includes('upi')).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+  const monthlySummaryCash = monthlySummaryPayments.filter(payment => String(payment.method || '').toLowerCase().includes('cash')).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+  const monthlySummaryCustomers = new Set(monthlySummaryPayments.map(payment => payment.customerId).filter(Boolean)).size;
   const selectedStaffPayments = payments.filter(payment => payment.recordedBy === selectedStaffProfileId).sort((a, b) => b.paidAt.localeCompare(a.paidAt));
   const selectedStaffAttendance = attendanceRecords.filter(record => record.userId === selectedStaffProfileId).sort((a, b) => b.workDate.localeCompare(a.workDate));
   const selectedStaffAttendanceEquivalent = selectedStaffAttendance.filter(record => record.dayType !== 'Absent' && String(record.status || '').toLowerCase() !== 'absent').reduce((sum, record) => sum + (record.dayType === 'Half day' ? 0.5 : 1), 0);
@@ -1021,15 +1035,10 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                 <button className="btn primary" onClick={() => setShowTask(true)}><Plus size={17} /> Assign task</button>
               )}
               {page === 'Customers' && isAdmin && (
-                <button
-                  className="btn primary"
-                  onClick={() => {
-                    setEditing(null);
-                    setShowCustomer(true);
-                  }}
-                >
-                  <Plus size={17} /> Add customer
-                </button>
+                <>
+                  <button type="button" className="btn secondary" onClick={() => window.open('https://k-b-customer-portal-gvzmcs.v2.appdeploy.ai/#admin-sso=' + encodeURIComponent(session.token), '_blank', 'noopener,noreferrer')}><Globe size={16}/> Portal Control</button>
+                  <button className="btn primary" onClick={() => { setEditing(null); setShowCustomer(true); }}><Plus size={17} /> Add customer</button>
+                </>
               )}
               {page === 'Payments' && (
                 <button
@@ -1426,18 +1435,12 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
               <article><span>Active monthly value</span><strong>{money(customers.filter(customer => customer.status === 'Active').reduce((sum, customer) => sum + Number(customer.monthlyFee || 0), 0))}</strong><small>Based on active plan fees</small></article>
             </section>
             <section className="panel table-panel">
-              <div className="toolbar">
-                <div className="searchbox">
-                  <Search size={17} />
-                  <input
-                    value={search}
-                    onChange={e => setSearch(e.target.value)}
-                    placeholder="Search name, phone, address or plan..."
-                  />
-                </div>
-                <span className="result-count">
-                  {filtered.length} customers
-                </span>
+              <div className="toolbar nexus-data-toolbar">
+                <div className="searchbox"><Search size={17}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, phone, address or plan..."/></div>
+                <select aria-label="Sort customers" value={customerSort} onChange={e => setCustomerSort(e.target.value as typeof customerSort)}>
+                  <option value="newest">Newest customers</option><option value="oldest">Oldest customers</option><option value="name-az">Name A–Z</option><option value="name-za">Name Z–A</option><option value="fee-high">Monthly fee: high to low</option>
+                </select>
+                <span className="result-count">{filtered.length} customers</span>
               </div>
               <CustomerTable
                 rows={filtered}
@@ -1517,6 +1520,15 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
               <article><span>UPI payments</span><strong>{payments.filter(payment => payment.method.toLowerCase().includes('upi')).length}</strong><small>Digital collections</small></article>
               <article><span>Cash payments</span><strong>{payments.filter(payment => payment.method.toLowerCase().includes('cash')).length}</strong><small>Cash collections</small></article>
             </section>
+            <section className="nexus-monthly-summary" aria-label="Monthly collection summary">
+              <div className="nexus-monthly-summary-head"><div><span className="nexus-dashboard-eyebrow">MONTHLY SNAPSHOT</span><h2>{monthlySummaryMonth} collections</h2><p>Calculated from the selected billing month</p></div><span className="nexus-monthly-pill">{monthlySummaryPayments.length} entries</span></div>
+              <div className="nexus-monthly-summary-grid">
+                <article className="monthly-total"><span>Collected this month</span><strong>{money(monthlySummaryCollected)}</strong><small>{monthlySummaryCustomers} customers paid</small></article>
+                <article className="monthly-upi"><span>UPI collection</span><strong>{money(monthlySummaryUpi)}</strong><small>{monthlySummaryPayments.filter(payment => String(payment.method || '').toLowerCase().includes('upi')).length} transactions</small></article>
+                <article className="monthly-cash"><span>Cash collection</span><strong>{money(monthlySummaryCash)}</strong><small>{monthlySummaryPayments.filter(payment => String(payment.method || '').toLowerCase().includes('cash')).length} transactions</small></article>
+                <article className="monthly-average"><span>Average payment</span><strong>{money(monthlySummaryPayments.length ? monthlySummaryCollected / monthlySummaryPayments.length : 0)}</strong><small>Per recorded transaction</small></article>
+              </div>
+            </section>
             <section className="panel table-panel">
               <div className="toolbar">
                 <div>
@@ -1527,6 +1539,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                   <div className="searchbox"><Search size={17}/><input aria-label="Search payments" value={paymentSearch} onChange={e => setPaymentSearch(e.target.value)} placeholder="Search customer, month, method or date..."/></div>
                   <select aria-label="Filter payments by billing month" value={paymentMonthFilter} onChange={e => setPaymentMonthFilter(e.target.value)}><option value="">All months</option>{paymentMonthOptions.map(month => <option key={month} value={month}>{month}</option>)}</select>
                   <select aria-label="Filter payments by method" value={paymentMethodFilter} onChange={e => setPaymentMethodFilter(e.target.value)}><option value="">All methods</option>{paymentMethodOptions.map(method => <option key={method} value={method}>{method}</option>)}</select>
+                  <select aria-label="Sort payment records" value={paymentSort} onChange={e => setPaymentSort(e.target.value as typeof paymentSort)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="amount-high">Amount: high to low</option><option value="amount-low">Amount: low to high</option><option value="customer-az">Customer A–Z</option></select>
                   {(paymentSearch || paymentMonthFilter || paymentMethodFilter) && <button type="button" className="btn secondary compact" onClick={() => { setPaymentSearch(''); setPaymentMonthFilter(''); setPaymentMethodFilter(''); }}>Clear filters</button>}
                 </div>
                 <span className="result-count">{filteredPayments.length} of {payments.length} records</span>
