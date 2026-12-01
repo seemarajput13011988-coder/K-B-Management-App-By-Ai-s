@@ -1399,3 +1399,36 @@ body {
     padding-bottom: max(7px, env(safe-area-inset-bottom)) !important;
   }
 }
+
+
+/* Production mobile navigation close-control hardening */
+@media (max-width: 900px) {
+  .nexus-sidebar-2026.mobile-open { z-index: 120 !important; }
+  .nexus-sidebar-2026 .brand { position: relative !important; padding-right: 48px !important; }
+  .nexus-sidebar-2026.mobile-open .mobile-close {
+    position: absolute !important;
+    top: max(8px, env(safe-area-inset-top)) !important;
+    right: 8px !important;
+    z-index: 130 !important;
+    display: grid !important;
+    width: 42px !important;
+    height: 42px !important;
+    min-width: 42px !important;
+    min-height: 42px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    cursor: pointer !important;
+    touch-action: manipulation;
+    color: #fff !important;
+    background: #343752 !important;
+    border: 1px solid #626681 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 4px 14px rgba(0,0,0,.24) !important;
+  }
+  .nexus-shell-2026 .scrim { z-index: 110 !important; }
+  .nexus-sidebar-2026.mobile-open { pointer-events: auto !important; }
+  .nexus-sidebar-2026.mobile-open .mobile-close svg { pointer-events: none; }
+}
