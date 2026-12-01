@@ -90,7 +90,7 @@ jobs:
           base="https://kandb-management-nexus-api-zv7f.onrender.com"
           curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors --max-time 60 "$base/api/_healthcheck"
           curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors --max-time 60 "$base/api/_readycheck"
-          for path in "/api/holidays" "/api/locations/history" "/api/attendance/active"; do
+          for path in "/api/holidays" "/api/locations/history" "/api/attendance/active" "/api/personal-notes"; do
             status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-protected-route.json -w '%{http_code}' "$base$path")
             if [ "$status" != "401" ]; then
               cat /tmp/kb-protected-route.json
@@ -98,6 +98,12 @@ jobs:
               exit 1
             fi
           done
+          status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-private-notes.json -w '%{http_code}' -X PUT "$base/api/personal-notes" -H 'Content-Type: application/json' --data '{"note":"unauthenticated smoke test"}')
+          if [ "$status" != "401" ]; then
+            cat /tmp/kb-private-notes.json
+            echo "::error::Expected private notes write to require authentication (401), received HTTP $status."
+            exit 1
+          fi
           # One-time staff GPS request routes must be registered and protected.
           for spec in "GET /api/location-requests/pending" "GET /api/saved-locations" "POST /api/location-requests" "POST /api/staff/live-location" "GET /api/staff/__smoke__/live-location"; do
             method="${spec%% *}"
