@@ -2585,3 +2585,8 @@ td,th{padding:12px 13px}
 .content .ops-feed-item, .content .ops-panel-head { min-width: 0; }
 .task-evidence-item, .complaint-attachment-item { display: inline-flex; align-items: center; gap: 6px; margin: 2px 6px 2px 0; }
 .danger-text { color: #c43e4c; }
+
+
+/* Private notepad title field */
+.personal-notes-title{display:block;width:100%;box-sizing:border-box;margin:0 0 12px;padding:14px 16px;border:1px solid var(--line,#d8dee8);border-radius:12px;background:var(--surface,#fff);color:var(--text,#172033);font:600 16px/1.4 inherit;outline:none;}
+.personal-notes-title:focus{border-color:var(--primary,#4778d0);box-shadow:0 0 0 3px rgba(71,120,208,.12);}
