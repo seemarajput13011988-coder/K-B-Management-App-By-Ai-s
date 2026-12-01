@@ -2572,3 +2572,16 @@ td,th{padding:12px 13px}
   border-color: #b87b42;
   box-shadow: 0 0 0 3px rgba(184, 123, 66, .18);
 }
+
+
+/* Keep ordinary text readable in narrow app layouts without splitting words. */
+.content p, .content h1, .content h2, .content h3, .content label,
+.content button, .content .nav-item span {
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
+}
+.content .nav-item span { white-space: nowrap; min-width: 0; }
+.content .ops-feed-item, .content .ops-panel-head { min-width: 0; }
+.task-evidence-item, .complaint-attachment-item { display: inline-flex; align-items: center; gap: 6px; margin: 2px 6px 2px 0; }
+.danger-text { color: #c43e4c; }
