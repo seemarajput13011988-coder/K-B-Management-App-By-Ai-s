@@ -63,7 +63,7 @@ app.post('/api/app-updates/check', async (req, res) => {
 });
 const useFirestoreSessionApi=(path:string)=>
   !/^\/api\/staff\/(?:live-location|[^/]+\/live-location)$/.test(path) &&
-  (/^\/api\/(auth|admins|staff|staff-registration-requests|retention|customer-ledger|invoices|audit|visits|subscriptions|notifications|push-tokens|payroll|inventory|installations)(\/|$)/.test(path)||path==='/api/_healthcheck');
+  (/^\/api\/(auth|admins|staff|staff-registration-requests|retention|customer-ledger|invoices|audit|visits|subscriptions|notifications|push-tokens|payroll|inventory|installations|personal-notes)(\/|$)/.test(path)||path==='/api/_healthcheck');
 app.use((req,res,next)=>{if(!useFirestoreSessionApi(req.path))return next();void apiHandler(req,res).catch(next);});
 app.post('/internal/jobs/tick', async (req,res) => {
   const expected=process.env.JOB_SECRET||'';
