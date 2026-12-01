@@ -251,7 +251,7 @@ export default function StaffOperations({ session, customers, flash, compact = f
       }
     };
     void loadPending();
-    const timer = window.setInterval(() => { void loadPending(); }, 10000);
+    const timer = window.setInterval(() => { void loadPending(); }, 30000);
     return () => { stopped = true; window.clearInterval(timer); };
   }, [admin, request]);
   useEffect(() => {
@@ -319,7 +319,7 @@ export default function StaffOperations({ session, customers, flash, compact = f
     const refreshDirectMessages = () => request('get', '/api/messages')
       .then(result => { if (!cancelled) setMessages(result.data.items || []); })
       .catch(() => undefined);
-    const timer = window.setInterval(refreshDirectMessages, 12000);
+    const timer = window.setInterval(refreshDirectMessages, 30000);
     return () => { cancelled = true; window.clearInterval(timer); };
   }, [request]);
 
