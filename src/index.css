@@ -2620,3 +2620,80 @@ td,th{padding:12px 13px}
   .modal-backdrop { place-items: center; padding-left: 10px; padding-right: 10px; }
   .modal-backdrop > .modal { width: 100%; max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px); }
 }
+
+
+/* Cross-device layout correction: keep page width stable while allowing data tables
+   to scroll inside their own viewport instead of clipping their right-hand columns. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root, .shell { width: 100%; max-width: 100%; min-width: 0; }
+.main, .content { min-width: 0; max-width: 100%; }
+.content .table-wrap,
+.content .finance-table-wrap,
+.content .inventory-table-wrap,
+.content .subscription-table-wrap {
+  overflow-x: auto !important;
+  overflow-y: visible;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.content .finance-table-wrap table,
+.content .inventory-table-wrap table,
+.content .subscription-table-wrap table {
+  width: 100%;
+  min-width: 640px !important;
+  table-layout: auto;
+}
+.content .searchbox input,
+.content .plan-search input {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  appearance: none;
+  -webkit-appearance: none;
+}
+@media (max-width: 700px) {
+  html, body, #root, .shell, .main, .content, .topbar {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+  .main { margin-left: 0 !important; }
+  .content {
+    padding-left: max(12px, env(safe-area-inset-left, 0px)) !important;
+    padding-right: max(12px, env(safe-area-inset-right, 0px)) !important;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .content > *, .content .panel, .content .toolbar,
+  .content .page-heading, .content .stats-grid,
+  .content .overview-grid, .content .chart-grid {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .content .searchbox, .content .plan-search {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .modal-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw;
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow-y: auto;
+    padding: max(12px, env(safe-area-inset-top, 0px)) 10px max(20px, env(safe-area-inset-bottom, 0px));
+    z-index: 20000 !important;
+  }
+  .modal-backdrop > .modal {
+    width: 100%;
+    max-width: 560px;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 32px);
+    margin: auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
