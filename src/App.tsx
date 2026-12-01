@@ -1186,7 +1186,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                 <span className="personal-notes-private-mark"><LockKeyhole size={16}/> Only you</span>
               </div>
               {personalNoteLoading ? <div className="personal-notes-loading" role="status">Loading your private note…</div> : (
-                <textarea className="personal-notes-editor" value={personalNote} onChange={event => setPersonalNote(event.currentTarget.value)} placeholder="Write a reminder, idea, or anything you want to keep private…" maxLength={20000} rows={16} aria-label="Your private note" disabled={personalNoteSaving}/>
+                <textarea className="personal-notes-editor" value={personalNote} onInput={event => setPersonalNote(event.currentTarget.value)} placeholder="Write a reminder, idea, or anything you want to keep private…" maxLength={20000} rows={16} aria-label="Your private note" disabled={personalNoteSaving}/>
               )}
               <div className="personal-notes-footer">
                 <span>{personalNoteCharacterCount.toLocaleString('en-IN')} / 20,000 characters{personalNoteUpdatedAt ? ' · Last saved ' + new Date(personalNoteUpdatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : ''}</span>
@@ -1241,7 +1241,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                     </button>
                     <button type="button" className="nexus-focus-card focus-team" onClick={() => setPage('Staff')}>
                       <span className="nexus-focus-icon"><Users size={17}/></span>
-                      <span className="nexus-focus-copy"><b>Team approvals</b><small>{pendingStaffApprovals + pendingHolidayApprovals ? 'Requests waiting for review' : 'No pending approvals'}</small></span>
+                      <span className="nexus-focus-copy"><b>Team approvals</b><small>Staff access: {pendingStaffApprovals} · Holidays: {pendingHolidayApprovals}</small></span>
                       <strong>{pendingStaffApprovals + pendingHolidayApprovals}</strong><span className="nexus-focus-arrow">↗</span>
                     </button>
                   </> : <>
