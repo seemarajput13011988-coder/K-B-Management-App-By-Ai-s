@@ -1035,6 +1035,23 @@ export async function apiHandler(req: any, res: any) {
         await audit(user,'STOCK_'+type,'inventory',id,type+' '+quantity+' units of '+String(movement.itemName));
         send(res,201,movement); return;
       }
+      if (path.startsWith('/api/inventory/') && method==='DELETE') {
+        const user=await requireUser(req);
+        if (!user) { send(res,401,{error:'Your session has expired. Please sign in again.'}); return; }
+        if (!allow(user,['admin'],res)) return;
+        const id=routeId(path,'/api/inventory'), itemRef=db.collection('inventory').doc(id), itemSnap=await itemRef.get();
+        if (!itemSnap.exists) { send(res,404,{error:'Inventory item not found.'}); return; }
+        const item=itemSnap.data()||{};
+        const movements=await db.collection('inventory_movements').where('itemId','==',id).get();
+        for (let offset=0;offset<movements.docs.length;offset+=400) {
+          const batch=db.batch();
+          movements.docs.slice(offset,offset+400).forEach(document=>batch.delete(document.ref));
+          await batch.commit();
+        }
+        await itemRef.delete();
+        await audit(user,'DELETE','inventory',id,'Deleted inventory item '+String(item.name||id)+' and '+movements.size+' stock movement records');
+        send(res,200,{deleted:true}); return;
+      }
       if (path.startsWith('/api/inventory/') && method==='PUT') {
         const user=await requireUser(req);
         if (!user) { send(res,401,{error:'Your session has expired. Please sign in again.'}); return; }
