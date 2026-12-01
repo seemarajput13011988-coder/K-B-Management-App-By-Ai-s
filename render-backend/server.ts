@@ -87,6 +87,10 @@ app.use((error: any, req: any, res: any, next: any) => {
     res.status(503).json({ error: 'K&B database access is unavailable. The administrator must check the Render service account permissions.' });
     return;
   }
+  if (code === 8 || code === 'resource-exhausted' || code === 'RESOURCE_EXHAUSTED') {
+    res.status(503).json({ error: 'K&B database quota is temporarily exhausted. Please wait a little and try again. The administrator must review Firestore usage and request limits.' });
+    return;
+  }
   res.status(500).json({ error: 'K&B server encountered an error. Please retry.' });
 });
 
