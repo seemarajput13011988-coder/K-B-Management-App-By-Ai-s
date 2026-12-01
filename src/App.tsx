@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, useId } from 'react';
 import type { ErrorInfo, FormEvent, ReactNode } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
@@ -32,6 +32,7 @@ import {
   Signal,
   Users,
   Wifi,
+  Globe,
   X,
   CalendarDays,
   Phone,
@@ -176,16 +177,18 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   const isAdmin = session.user.role === 'admin';
   const canManageAdmins = session.user.canManageAdmins === true;
   const { language, setLanguage, theme, toggleTheme } = useAppPreferences();
-  const [localHour, setLocalHour] = useState(() => new Date().getHours());
-  const [dashboardNow, setDashboardNow] = useState(() => new Date());
+  const [currentMoment, setCurrentMoment] = useState(() => new Date());
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      const now = new Date();
-      setLocalHour(now.getHours());
-      setDashboardNow(now);
-    }, 15_000);
+    const timer = window.setInterval(() => setCurrentMoment(new Date()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
+  const localHour = currentMoment.getHours();
+  const dashboardDate = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+  }).format(currentMoment);
+  const dashboardTime = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true,
+  }).format(currentMoment);
   useEffect(() => {
     let active = true;
     if (session.user.role !== 'staff' || !Capacitor.isNativePlatform()) return;
@@ -249,6 +252,10 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   const [showPayment, setShowPayment] = useState(false);
   const [editingPayment, setEditingPayment] = useState<Payment | null>(null);
   const [paymentSearch, setPaymentSearch] = useState('');
+  const [paymentMonthFilter, setPaymentMonthFilter] = useState('');
+  const [paymentMethodFilter, setPaymentMethodFilter] = useState('');
+  const [paymentSort, setPaymentSort] = useState<'newest' | 'oldest' | 'amount-high' | 'amount-low' | 'customer-az'>('newest');
+  const [customerSort, setCustomerSort] = useState<'newest' | 'oldest' | 'name-az' | 'name-za' | 'fee-high'>('newest');
   const [staffSearch, setStaffSearch] = useState('');
   const [showComplaint, setShowComplaint] = useState(false);
   const [complaintPreview, setComplaintPreview] = useState<{name:string;mimeType:string;dataUrl:string}|null>(null);
@@ -455,20 +462,48 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   payments.filter(p => p.month === currentBillingMonth).forEach(p => paidByCustomer.set(p.customerId, (paidByCustomer.get(p.customerId) || 0) + Number(p.amount || 0)));
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const staffShiftActive = attendanceRecords.some(item => item.userId === session.user.id && isAttendanceShiftActive(item));
-  const overdueValue = customers.filter(c => c.status === 'Active' && c.dueDate && c.dueDate <= today).reduce((sum, c) => sum + Math.max(0, Number(c.monthlyFee || 0) - (paidByCustomer.get(c.id) || 0)), 0);
-  const filtered = useMemo(
-    () =>
-      customers.filter(c =>
-        [c.name, c.phone, c.address, c.plan]
-          .join(' ')
-          .toLowerCase()
-          .includes(search.toLowerCase())
-      ),
-    [customers, search]
+  const overdueCustomers = customers.filter(c =>
+    c.status === 'Active' && c.dueDate && c.dueDate <= today &&
+    Number(c.monthlyFee || 0) - (paidByCustomer.get(c.id) || 0) > 0
   );
+  const overdueValue = overdueCustomers.reduce((sum, c) =>
+    sum + Math.max(0, Number(c.monthlyFee || 0) - (paidByCustomer.get(c.id) || 0)), 0
+  );
+  const pendingStaffApprovals = staffRegistrationRequests.filter(item => item.status === 'pending').length;
+  const pendingHolidayApprovals = staffHolidayRequests.filter(item => item.status === 'pending').length;
+  const filtered = useMemo(() => {
+    const rows = customers.filter(c => [c.name, c.phone, c.address, c.plan].join(' ').toLowerCase().includes(search.toLowerCase()));
+    return [...rows].sort((a, b) => {
+      if (customerSort === 'name-az') return a.name.localeCompare(b.name);
+      if (customerSort === 'name-za') return b.name.localeCompare(a.name);
+      if (customerSort === 'fee-high') return Number(b.monthlyFee || 0) - Number(a.monthlyFee || 0);
+      if (customerSort === 'oldest') return Date.parse(a.joinedAt || '') - Date.parse(b.joinedAt || '');
+      return Date.parse(b.joinedAt || '') - Date.parse(a.joinedAt || '');
+    });
+  }, [customers, search, customerSort]);
   const selectedStaffProfile = staff.find(member => member.id === selectedStaffProfileId);
   const filteredStaff = staff.filter(member => [member.displayName, member.userId].join(' ').toLowerCase().includes(staffSearch.toLowerCase()));
-  const filteredPayments = payments.filter(payment => [payment.customerName, payment.month, payment.method, payment.paidAt, payment.recordedByName || ''].join(' ').toLowerCase().includes(paymentSearch.toLowerCase()));
+  const paymentMonthOptions = Array.from(new Set(payments.map(payment => payment.month).filter(Boolean))).sort((a, b) => Date.parse('1 ' + b) - Date.parse('1 ' + a));
+  const paymentMethodOptions = Array.from(new Set(payments.map(payment => payment.method).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+  const filteredPayments = payments.filter(payment =>
+    [payment.customerName, payment.month, payment.method, payment.paidAt, payment.recordedByName || ''].join(' ').toLowerCase().includes(paymentSearch.toLowerCase()) &&
+    (!paymentMonthFilter || payment.month === paymentMonthFilter) &&
+    (!paymentMethodFilter || payment.method.toLowerCase() === paymentMethodFilter.toLowerCase())
+  ).sort((a, b) => {
+    if (paymentSort === 'amount-high') return Number(b.amount || 0) - Number(a.amount || 0);
+    if (paymentSort === 'amount-low') return Number(a.amount || 0) - Number(b.amount || 0);
+    if (paymentSort === 'customer-az') return String(a.customerName || '').localeCompare(String(b.customerName || ''));
+    const aDate = Date.parse(a.paidAt || '') || 0, bDate = Date.parse(b.paidAt || '') || 0;
+    return paymentSort === 'oldest' ? aDate - bDate : bDate - aDate;
+  });
+  const monthlySummaryMonth = paymentMonthFilter || currentBillingMonth;
+  const monthlySummaryMonthDate = new Date(Date.parse('1 ' + monthlySummaryMonth));
+  const monthlySummaryMonthKey = Number.isFinite(monthlySummaryMonthDate.getTime()) ? monthlySummaryMonthDate.toISOString().slice(0, 7) : '';
+  const monthlySummaryPayments = payments.filter(payment => payment.month === monthlySummaryMonth || (!payment.month && monthlySummaryMonthKey && String(payment.paidAt || '').slice(0, 7) === monthlySummaryMonthKey));
+  const monthlySummaryCollected = monthlySummaryPayments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+  const monthlySummaryUpi = monthlySummaryPayments.filter(payment => String(payment.method || '').toLowerCase().includes('upi')).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+  const monthlySummaryCash = monthlySummaryPayments.filter(payment => String(payment.method || '').toLowerCase().includes('cash')).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+  const monthlySummaryCustomers = new Set(monthlySummaryPayments.map(payment => payment.customerId).filter(Boolean)).size;
   const selectedStaffPayments = payments.filter(payment => payment.recordedBy === selectedStaffProfileId).sort((a, b) => b.paidAt.localeCompare(a.paidAt));
   const selectedStaffAttendance = attendanceRecords.filter(record => record.userId === selectedStaffProfileId).sort((a, b) => b.workDate.localeCompare(a.workDate));
   const selectedStaffAttendanceEquivalent = selectedStaffAttendance.filter(record => record.dayType !== 'Absent' && String(record.status || '').toLowerCase() !== 'absent').reduce((sum, record) => sum + (record.dayType === 'Half day' ? 0.5 : 1), 0);
@@ -854,20 +889,16 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     { label: 'CUSTOMERS & FIELD', items: nav.filter(item => ['Customers', 'Subscriptions', 'Inventory', 'Installations', 'Payments', 'Complaints', 'Plans & Pricing'].includes(item.label)) },
     { label: 'MANAGEMENT', items: nav.filter(item => ['Team Operations', 'GPS Tracking', 'Staff', 'Admin Accounts', 'Invoices', 'Finance & Billing'].includes(item.label)) },
   ].filter(group => group.items.length);
-  // Keep the four most-used destinations reachable while retaining every section in More.
-  const mobileNavItems = nav.filter(item => ['Overview', 'Customers', 'Payments', taskPage].includes(item.label)).slice(0, 4);
   return (
-    <div className="shell">
-      <aside className={'sidebar ' + (mobileNav ? 'mobile-open' : '')}>
+    <div className="shell nexus-shell-2026">
+      <aside id="nexus-primary-navigation" className={'sidebar nexus-sidebar-2026 ' + (mobileNav ? 'mobile-open' : '')}>
         <div className="brand">
-          <div className="brand-mark">
-            <Signal size={21} />
-          </div>
-          <div>
+          <div className="brand-mark nexus-brand-mark-2026">K&amp;B</div>
+          <div className="nexus-brand-copy-2026">
             <strong>
-              K&B <span>NET SERVICE</span>
+              K&amp;B <span>MANAGEMENT</span>
             </strong>
-            <small>Customer management</small>
+            <small>Operations workspace</small>
           </div>
           <button className="mobile-close" onClick={() => setMobileNav(false)}>
             <X size={18} />
@@ -885,6 +916,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
               <button
                 key={item.label}
                 className={'nav-item ' + (page === item.label ? 'active' : '')}
+                aria-current={page === item.label ? 'page' : undefined}
                 onClick={() => {
                   setPage(item.label);
                   setNotificationsOpen(false);
@@ -927,10 +959,10 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
         </div>
       </aside>
       {mobileNav && (
-        <div className="scrim" onClick={() => setMobileNav(false)} />
+        <button type="button" className="scrim" aria-label="Close navigation menu" onClick={() => setMobileNav(false)} />
       )}
-      <main className="main">
-        <header className="topbar">
+      <main className="main nexus-main-2026">
+        <header className="topbar nexus-topbar-2026">
           <button className="hamburger" onClick={() => setMobileNav(true)}>
             <Menu />
           </button>
@@ -956,8 +988,8 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
             <button type="button" className="icon-button account-trigger" title="Account settings" aria-label="Account settings" onClick={() => { setNotificationsOpen(false); setShowAccountSettings(true); }}><div className="avatar small-avatar">{session.user.displayName.slice(0, 2).toUpperCase()}</div></button>
           </div>
         </header>
-        <div className="content">
-          <div className="page-heading">
+        <div key={page} className="content nexus-content-2026">
+          <div className="page-heading nexus-page-heading-2026">
             <div>
               <div className="eyebrow">
                 K&B NET SERVICE <span>•</span> OPERATIONS
@@ -1005,15 +1037,10 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                 <button className="btn primary" onClick={() => setShowTask(true)}><Plus size={17} /> Assign task</button>
               )}
               {page === 'Customers' && isAdmin && (
-                <button
-                  className="btn primary"
-                  onClick={() => {
-                    setEditing(null);
-                    setShowCustomer(true);
-                  }}
-                >
-                  <Plus size={17} /> Add customer
-                </button>
+                <>
+                  <button type="button" className="btn secondary" onClick={() => window.open('https://k-b-customer-portal-gvzmcs.v2.appdeploy.ai/#admin-sso=' + encodeURIComponent(session.token), '_blank', 'noopener,noreferrer')}><Globe size={16}/> Portal Control</button>
+                  <button className="btn primary" onClick={() => { setEditing(null); setShowCustomer(true); }}><Plus size={17} /> Add customer</button>
+                </>
               )}
               {page === 'Payments' && (
                 <button
@@ -1034,23 +1061,8 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
             </div>
           </div>
 
-          {page === 'Overview' && (
-            <section className="dashboard-welcome-card" aria-label="Live date and time">
-              <div className="dashboard-welcome-copy">
-                <span className="dashboard-welcome-kicker">K&amp;B NET SERVICE · MANAGEMENT NEXUS</span>
-                <strong>{greeting}, {session.user.displayName}</strong>
-                <span>Your business overview for today</span>
-              </div>
-              <div className="dashboard-welcome-datetime">
-                <span>{dashboardNow.toLocaleDateString('en-IN', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })}</span>
-                <strong>{dashboardNow.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' })} <small>IST</small></strong>
-                <em><i /> LIVE LOCAL TIME</em>
-              </div>
-            </section>
-          )}
-
           <FestivalCelebration />
-          <Suspense fallback={<div className="workspace-loading" role="status"><div className="loader"/><span>Loading workspace…</span></div>}>
+          <Suspense fallback={<div className="workspace-loading" role="status" aria-live="polite"><div className="workspace-loading-mark">K&amp;B</div><div className="workspace-loading-track" aria-hidden="true"><i/></div><span>Preparing {page}…</span></div>}>
           {page === 'Calendar' && <CalendarWorkspace tasks={tasks} attendance={attendanceRecords} isAdmin={isAdmin} festivals={Object.entries(FESTIVAL_DATES).map(([date, festival]) => ({ date, ...festival }))} />}
           {page === 'Salary' && isAdmin && <FinanceWorkspace salaryOnly session={session} customers={customers} payments={payments} flash={flash} />}
           {page === 'My Day' && !isAdmin && <StaffOperations session={session} customers={customers} flash={flash} onDataChanged={() => { void load(true); }} />}
@@ -1065,13 +1077,85 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
           </Suspense>
 
           {page === 'Overview' && (
-            <>
-              <section className="quick-actions" aria-label="Quick actions">
-                <button type="button" onClick={() => setPage('Customers')}><Users size={18}/><span>Customers</span><small>Find and manage</small></button>
-                <button type="button" onClick={() => setPage('Complaints')}><MessageSquare size={18}/><span>Complaints</span><small>Track issues</small></button>
-                {isAdmin && <button type="button" onClick={() => { setEditing(null); setShowCustomer(true); }}><Plus size={18}/><span>Add customer</span><small>Create a record</small></button>}
-                {isAdmin && <button type="button" onClick={() => setPage('Salary')}><IndianRupee size={18}/><span>Salary</span><small>Staff operations</small></button>}
-                {!isAdmin && <button type="button" onClick={() => setPage('My Work')}><ClipboardList size={18}/><span>My work</span><small>See assigned tasks</small></button>}
+            <div className="nexus-dashboard-2026">
+              <header className="nexus-dashboard-greeting">
+                <div className="nexus-dashboard-greeting-copy">
+                  <span className="nexus-dashboard-eyebrow">YOUR K&amp;B WORKSPACE</span>
+                  <h1>{greeting}, {session.user.displayName.trim().split(/\s+/)[0] || 'there'}.</h1>
+                  <p>Your operations, people and customer connections at a glance.</p>
+                </div>
+                <div className="nexus-dashboard-timecard" aria-label={'Current date and time: ' + dashboardDate + ', ' + dashboardTime}>
+                  <span><CalendarDays size={15}/>{dashboardDate}</span>
+                  <strong><Clock3 size={17}/>{dashboardTime}</strong>
+                  <small>INDIA STANDARD TIME</small>
+                </div>
+              </header>
+              <section className="nexus-dashboard-hero" aria-label="Operations centre">
+                <div className="nexus-dashboard-hero-copy">
+                  <span className="nexus-dashboard-kicker"><span className="nexus-live-pulse"/> K&amp;B OPERATIONS CENTRE</span>
+                  <h2>{isAdmin ? 'Your business, clearly connected.' : 'Your workday, organised.'}</h2>
+                  <p>{isAdmin ? 'A live view of customers, collections and service activity, all in one workspace.' : 'Your assigned work, customer connections and daily activity in one place.'}</p>
+                  <button type="button" onClick={() => setPage(isAdmin ? 'Customers' : taskPage)}>{isAdmin ? 'Explore customers' : 'Open my work'} <span aria-hidden="true">→</span></button>
+                </div>
+                <div className="nexus-dashboard-orbit" aria-hidden="true"><span className="orbit-ring orbit-ring-one"/><span className="orbit-ring orbit-ring-two"/><span className="orbit-core"><Wifi size={29}/></span><i className="orbit-node orbit-node-one"/><i className="orbit-node orbit-node-two"/><i className="orbit-node orbit-node-three"/></div>
+                <div className="nexus-dashboard-hero-foot"><span><CheckCircle2 size={14}/> Workspace ready</span><span>{isAdmin ? 'Administrator overview' : 'Staff overview'}</span></div>
+              </section>
+              <section className="nexus-focus-strip" aria-label="Priority overview">
+                <div className="nexus-focus-heading">
+                  <div><span className="nexus-dashboard-eyebrow">PRIORITY DESK</span><h2>{isAdmin ? 'What needs attention?' : 'Your day at a glance'}</h2></div>
+                  <span className="nexus-focus-caption">{isAdmin ? 'A short list of things to review' : 'Your current work snapshot'}</span>
+                </div>
+                <div className="nexus-focus-grid">
+                  {isAdmin ? <>
+                    <button type="button" className="nexus-focus-card focus-billing" onClick={() => setPage('Payments')}>
+                      <span className="nexus-focus-icon"><IndianRupee size={17}/></span>
+                      <span className="nexus-focus-copy"><b>Billing follow-up</b><small>{overdueCustomers.length ? money(overdueValue) + ' awaiting collection' : 'No overdue balance detected'}</small></span>
+                      <strong>{overdueCustomers.length}</strong><span className="nexus-focus-arrow">↗</span>
+                    </button>
+                    <button type="button" className="nexus-focus-card focus-service" onClick={() => setPage('Complaints')}>
+                      <span className="nexus-focus-icon"><MessageSquare size={17}/></span>
+                      <span className="nexus-focus-copy"><b>Service requests</b><small>{openComplaints ? 'Complaints waiting for resolution' : 'No open complaints'}</small></span>
+                      <strong>{openComplaints}</strong><span className="nexus-focus-arrow">↗</span>
+                    </button>
+                    <button type="button" className="nexus-focus-card focus-team" onClick={() => setPage('Staff')}>
+                      <span className="nexus-focus-icon"><Users size={17}/></span>
+                      <span className="nexus-focus-copy"><b>Team approvals</b><small>{pendingStaffApprovals + pendingHolidayApprovals ? 'Requests waiting for review' : 'No pending approvals'}</small></span>
+                      <strong>{pendingStaffApprovals + pendingHolidayApprovals}</strong><span className="nexus-focus-arrow">↗</span>
+                    </button>
+                  </> : <>
+                    <button type="button" className="nexus-focus-card focus-work" onClick={() => setPage(taskPage)}>
+                      <span className="nexus-focus-icon"><ClipboardList size={17}/></span>
+                      <span className="nexus-focus-copy"><b>My pending work</b><small>Tasks assigned to you</small></span>
+                      <strong>{pendingTasks}</strong><span className="nexus-focus-arrow">↗</span>
+                    </button>
+                    <button type="button" className="nexus-focus-card focus-service" onClick={() => setPage('Complaints')}>
+                      <span className="nexus-focus-icon"><MessageSquare size={17}/></span>
+                      <span className="nexus-focus-copy"><b>Service requests</b><small>Track customer issues</small></span>
+                      <strong>{openComplaints}</strong><span className="nexus-focus-arrow">↗</span>
+                    </button>
+                    <button type="button" className="nexus-focus-card focus-work" onClick={() => setPage('My Day')}>
+                      <span className="nexus-focus-icon"><CalendarDays size={17}/></span>
+                      <span className="nexus-focus-copy"><b>Today's schedule</b><small>{staffShiftActive ? 'Your shift is active' : 'View your daily plan'}</small></span>
+                      <strong>{staffShiftActive ? 'ON' : '→'}</strong><span className="nexus-focus-arrow">↗</span>
+                    </button>
+                  </>}
+                </div>
+              </section>
+              <section className="nexus-launchpad" aria-label="Quick actions">
+                <div className="nexus-launchpad-heading"><div><span className="nexus-dashboard-eyebrow">SHORTCUTS</span><h2>Jump straight into work</h2></div><span>One tap, less searching</span></div>
+                <div className="quick-actions">
+                  {isAdmin ? <>
+                    <button type="button" className="launch-customer" onClick={() => { setEditing(null); setShowCustomer(true); }}><span className="launch-icon"><Plus size={18}/></span><span>Add customer</span><small>Create a connection record</small></button>
+                    <button type="button" className="launch-payment" onClick={() => { setEditingPayment(null); setShowPayment(true); }}><span className="launch-icon"><IndianRupee size={18}/></span><span>Record payment</span><small>Log a customer collection</small></button>
+                    <button type="button" className="launch-complaint" onClick={() => setShowComplaint(true)}><span className="launch-icon"><MessageSquare size={18}/></span><span>New complaint</span><small>Register a service issue</small></button>
+                    <button type="button" className="launch-team" onClick={() => setPage('Team Operations')}><span className="launch-icon"><Users size={18}/></span><span>Team operations</span><small>Staff and daily activity</small></button>
+                  </> : <>
+                    <button type="button" className="launch-customer" onClick={() => setPage('My Work')}><span className="launch-icon"><ClipboardList size={18}/></span><span>My work</span><small>Open assigned tasks</small></button>
+                    <button type="button" className="launch-payment" onClick={() => setPage('My Day')}><span className="launch-icon"><CalendarDays size={18}/></span><span>My day</span><small>See today's schedule</small></button>
+                    <button type="button" className="launch-complaint" onClick={() => setShowComplaint(true)}><span className="launch-icon"><MessageSquare size={18}/></span><span>New complaint</span><small>Report a service issue</small></button>
+                    <button type="button" className="launch-team" onClick={() => setPage('Customers')}><span className="launch-icon"><Users size={18}/></span><span>Customers</span><small>Find assigned connections</small></button>
+                  </>}
+                </div>
               </section>
 
               {isAdmin && (
@@ -1225,7 +1309,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                 </div>
                 <PaymentTable rows={payments.slice(0, 4)} />
               </section>
-            </>
+            </div>
           )}
 
           {page === 'Admin Accounts' && canManageAdmins && (
@@ -1345,19 +1429,20 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
           )}
 
           {page === 'Customers' && (
+            <>
+            <section className="nexus-page-metrics" aria-label="Customer account summary">
+              <article><span>Total customers</span><strong>{customers.length}</strong><small>Visible customer records</small></article>
+              <article><span>Active connections</span><strong>{customers.filter(customer => customer.status === 'Active').length}</strong><small>Currently connected</small></article>
+              <article><span>Inactive / suspended</span><strong>{customers.filter(customer => customer.status !== 'Active').length}</strong><small>Require account review</small></article>
+              <article><span>Active monthly value</span><strong>{money(customers.filter(customer => customer.status === 'Active').reduce((sum, customer) => sum + Number(customer.monthlyFee || 0), 0))}</strong><small>Based on active plan fees</small></article>
+            </section>
             <section className="panel table-panel">
-              <div className="toolbar">
-                <div className="searchbox">
-                  <Search size={17} />
-                  <input
-                    value={search}
-                    onChange={e => setSearch(e.target.value)}
-                    placeholder="Search name, phone, address or plan..."
-                  />
-                </div>
-                <span className="result-count">
-                  {filtered.length} customers
-                </span>
+              <div className="toolbar nexus-data-toolbar">
+                <div className="searchbox"><Search size={17}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, phone, address or plan..."/></div>
+                <select aria-label="Sort customers" value={customerSort} onChange={e => setCustomerSort(e.target.value as typeof customerSort)}>
+                  <option value="newest">Newest customers</option><option value="oldest">Oldest customers</option><option value="name-az">Name A–Z</option><option value="name-za">Name Z–A</option><option value="fee-high">Monthly fee: high to low</option>
+                </select>
+                <span className="result-count">{filtered.length} customers</span>
               </div>
               <CustomerTable
                 rows={filtered}
@@ -1384,6 +1469,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                 />
               )}
             </section>
+            </>
           )}
 
           {page === 'Plans & Pricing' && (
@@ -1429,13 +1515,35 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
           )}
 
           {page === 'Payments' && (
+            <>
+            <section className="nexus-page-metrics" aria-label="Payment collection summary">
+              <article><span>Total collected</span><strong>{money(payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0))}</strong><small>All recorded payments</small></article>
+              <article><span>Payment records</span><strong>{payments.length}</strong><small>Collection entries</small></article>
+              <article><span>UPI payments</span><strong>{payments.filter(payment => payment.method.toLowerCase().includes('upi')).length}</strong><small>Digital collections</small></article>
+              <article><span>Cash payments</span><strong>{payments.filter(payment => payment.method.toLowerCase().includes('cash')).length}</strong><small>Cash collections</small></article>
+            </section>
+            <section className="nexus-monthly-summary" aria-label="Monthly collection summary">
+              <div className="nexus-monthly-summary-head"><div><span className="nexus-dashboard-eyebrow">MONTHLY SNAPSHOT</span><h2>{monthlySummaryMonth} collections</h2><p>Calculated from the selected billing month</p></div><span className="nexus-monthly-pill">{monthlySummaryPayments.length} entries</span></div>
+              <div className="nexus-monthly-summary-grid">
+                <article className="monthly-total"><span>Collected this month</span><strong>{money(monthlySummaryCollected)}</strong><small>{monthlySummaryCustomers} customers paid</small></article>
+                <article className="monthly-upi"><span>UPI collection</span><strong>{money(monthlySummaryUpi)}</strong><small>{monthlySummaryPayments.filter(payment => String(payment.method || '').toLowerCase().includes('upi')).length} transactions</small></article>
+                <article className="monthly-cash"><span>Cash collection</span><strong>{money(monthlySummaryCash)}</strong><small>{monthlySummaryPayments.filter(payment => String(payment.method || '').toLowerCase().includes('cash')).length} transactions</small></article>
+                <article className="monthly-average"><span>Average payment</span><strong>{money(monthlySummaryPayments.length ? monthlySummaryCollected / monthlySummaryPayments.length : 0)}</strong><small>Per recorded transaction</small></article>
+              </div>
+            </section>
             <section className="panel table-panel">
               <div className="toolbar">
                 <div>
                   <h2>Payment history</h2>
                   <p className="subtle">All recorded customer collections</p>
                 </div>
-                <div className="searchbox"><Search size={17}/><input value={paymentSearch} onChange={e => setPaymentSearch(e.target.value)} placeholder="Search customer, month, method or date..."/></div>
+                <div className="nexus-payment-filters">
+                  <div className="searchbox"><Search size={17}/><input aria-label="Search payments" value={paymentSearch} onChange={e => setPaymentSearch(e.target.value)} placeholder="Search customer, month, method or date..."/></div>
+                  <select aria-label="Filter payments by billing month" value={paymentMonthFilter} onChange={e => setPaymentMonthFilter(e.target.value)}><option value="">All months</option>{paymentMonthOptions.map(month => <option key={month} value={month}>{month}</option>)}</select>
+                  <select aria-label="Filter payments by method" value={paymentMethodFilter} onChange={e => setPaymentMethodFilter(e.target.value)}><option value="">All methods</option>{paymentMethodOptions.map(method => <option key={method} value={method}>{method}</option>)}</select>
+                  <select aria-label="Sort payment records" value={paymentSort} onChange={e => setPaymentSort(e.target.value as typeof paymentSort)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="amount-high">Amount: high to low</option><option value="amount-low">Amount: low to high</option><option value="customer-az">Customer A–Z</option></select>
+                  {(paymentSearch || paymentMonthFilter || paymentMethodFilter) && <button type="button" className="btn secondary compact" onClick={() => { setPaymentSearch(''); setPaymentMonthFilter(''); setPaymentMethodFilter(''); }}>Clear filters</button>}
+                </div>
                 <span className="result-count">{filteredPayments.length} of {payments.length} records</span>
               </div>
               <PaymentTable rows={filteredPayments} isAdmin={isAdmin} onEdit={(payment: Payment) => { setEditingPayment(payment); setShowPayment(true); }} onDelete={isAdmin ? deletePayment : undefined} />
@@ -1450,6 +1558,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                 />
               )}
             </section>
+            </>
           )}
 
           {page === 'Complaints' && (
@@ -1508,28 +1617,12 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
           </footer>
         </div>
       </main>
-
-      <nav className="mobile-bottom-nav" aria-label="Quick navigation">
-        {mobileNavItems.map(item => (
-          <button
-            type="button"
-            key={item.label}
-            className={'mobile-bottom-nav-item ' + (page === item.label ? 'active' : '')}
-            aria-current={page === item.label ? 'page' : undefined}
-            onClick={() => {
-              setPage(item.label);
-              setNotificationsOpen(false);
-              setMobileNav(false);
-            }}
-          >
-            <item.icon size={19} />
-            <span>{item.label === taskPage ? (isAdmin ? 'Tasks' : 'My Work') : item.label}</span>
-          </button>
-        ))}
-        <button type="button" className="mobile-bottom-nav-item" onClick={() => setMobileNav(true)} aria-label="Open all sections">
-          <Menu size={19} />
-          <span>More</span>
-        </button>
+      <nav className="nexus-mobile-dock" aria-label="Primary mobile navigation">
+        <button type="button" className={page === 'Overview' ? 'is-active' : ''} aria-current={page === 'Overview' ? 'page' : undefined} onClick={() => { setPage('Overview'); setMobileNav(false); }}><LayoutDashboard size={19}/><span>Home</span></button>
+        <button type="button" className={page === 'Customers' ? 'is-active' : ''} aria-current={page === 'Customers' ? 'page' : undefined} onClick={() => { setPage('Customers'); setMobileNav(false); }}><Users size={19}/><span>Customers</span></button>
+        <button type="button" className={page === 'Payments' ? 'is-active' : ''} aria-current={page === 'Payments' ? 'page' : undefined} onClick={() => { setPage('Payments'); setMobileNav(false); }}><CreditCard size={19}/><span>Payments</span></button>
+        <button type="button" className={page === taskPage ? 'is-active' : ''} aria-current={page === taskPage ? 'page' : undefined} onClick={() => { setPage(taskPage); setMobileNav(false); }}><ClipboardList size={19}/><span>Work</span></button>
+        <button type="button" className={mobileNav ? 'is-active' : ''} aria-expanded={mobileNav} aria-controls="nexus-primary-navigation" onClick={() => setMobileNav(open => !open)}><Menu size={19}/><span>More</span></button>
       </nav>
 
       {showCustomer && (
@@ -1658,9 +1751,11 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
         </div>
       )}
       {loading && (
-        <div className="loading-cover">
-          <div className="loader" />
-          <span>Loading your workspace…</span>
+        <div className="loading-cover nexus-loading-cover" role="status" aria-live="polite" aria-busy="true">
+          <div className="nexus-loading-orbit" aria-hidden="true"><span>K&amp;B</span><i/><i/><i/></div>
+          <strong>Preparing your workspace</strong>
+          <div className="nexus-loading-progress" aria-hidden="true"><i/></div>
+          <span>Connecting your K&amp;B operations…</span>
         </div>
       )}
     </div>
@@ -2454,6 +2549,48 @@ function Field({ label, children, wide }: any) {
   );
 }
 function Modal({ title, subtitle, onClose, children }: any) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const titleId = useId();
+  const onCloseRef = useRef<() => void>(onClose);
+  onCloseRef.current = onClose;
+  useEffect(() => {
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = dialogRef.current;
+    const focusableSelector = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+    const focusFirst = () => {
+      const first = dialog?.querySelector<HTMLElement>(focusableSelector);
+      (first || dialog)?.focus();
+    };
+    focusFirst();
+    function handleDialogKeydown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== 'Tab' || !dialog) return;
+      const items = Array.from(dialog.querySelectorAll<HTMLElement>(focusableSelector)).filter(item => item.offsetParent !== null);
+      if (!items.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+    document.addEventListener('keydown', handleDialogKeydown);
+    return () => {
+      document.removeEventListener('keydown', handleDialogKeydown);
+      previouslyFocused?.focus();
+    };
+  }, []);
   return (
     <div
       className="modal-backdrop"
@@ -2461,13 +2598,13 @@ function Modal({ title, subtitle, onClose, children }: any) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="modal">
+      <div ref={dialogRef} className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={subtitle ? titleId + '-description' : undefined} tabIndex={-1}>
         <div className="modal-head">
           <div>
-            <h2>{title}</h2>
-            <p>{subtitle}</p>
+            <h2 id={titleId}>{title}</h2>
+            {subtitle && <p id={titleId + '-description'}>{subtitle}</p>}
           </div>
-          <button type="button" className="icon-button" onClick={onClose}>
+          <button type="button" className="icon-button" aria-label="Close dialog" onClick={onClose}>
             <X />
           </button>
         </div>
@@ -2630,7 +2767,7 @@ function App(){
  useEffect(()=>{let live=true;async function restore(){localStorage.removeItem('kb-customer-session');const raw=sessionStorage.getItem('kb-customer-session');if(!raw){setChecking(false);return;}try{const old=JSON.parse(raw) as Session;const r=await client.get('/api/auth/me?sessionToken='+encodeURIComponent(old.token));if(live)setSession({...old,user:r.data.user});}catch{sessionStorage.removeItem('kb-customer-session');}finally{if(live)setChecking(false);}}restore();return()=>{live=false;};},[]);
  async function login(userId:string,password:string,expectedRole:'admin'|'staff'){const next=await signInAppUser(userId,password,expectedRole) as Session;if(next.user.role!==expectedRole){await signOutAppUser();throw new Error(expectedRole==='admin'?'This account is not an admin account. Choose Staff Sign In instead.':'This account is not a staff account. Choose Admin Sign In instead.');}sessionStorage.setItem('kb-customer-session',JSON.stringify(next));setSession(next);}
  if(showWelcome)return <><FestivalTheme/><WelcomeIntro onSkip={()=>setShowWelcome(false)}/></>;
- if(checking)return <><FestivalTheme/><div className="loading-cover"><div className="loader"/><span>Preparing secure sign-in…</span></div></>;
+ if(checking)return <><FestivalTheme/><main className="nexus-boot-screen" role="status" aria-live="polite"><div className="nexus-update-mark">K&amp;B</div><div className="nexus-boot-progress" aria-hidden="true"><i/></div><strong>Preparing your workspace</strong><span>Securing your K&amp;B Nexus session…</span></main></>;
  return <><FestivalTheme/>{session?<WorkspaceErrorBoundary key={session.user.id} onReset={()=>{void (async()=>{let preserveServerSession=false;if(session.user.role==='staff'){try{const attendance=await client.get('/api/attendance?sessionToken='+encodeURIComponent(session.token));preserveServerSession=(attendance.data.items||[]).some((item:AttendanceRecord)=>item.userId===session.user.id&&isAttendanceShiftActive(item));}catch{preserveServerSession=true;}}if(!preserveServerSession)await signOutAppUser();sessionStorage.removeItem('kb-customer-session');localStorage.removeItem('kb-customer-session');setSession(null);})();}}><Workspace session={session} onLogout={()=>{void signOutAppUser().then(()=>{sessionStorage.removeItem('kb-customer-session');localStorage.removeItem('kb-customer-session');setSession(null);}).catch(error=>window.alert(error instanceof Error?error.message:'Sign out was blocked.'));}}/></WorkspaceErrorBoundary>:<LoginScreen onLogin={login}/>}</>;
 }
 function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff')=>Promise<void>}){
@@ -2647,7 +2784,7 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff
  const [loginBusy,setLoginBusy]=useState(false);
  async function submit(e:FormEvent){e.preventDefault();if(loginBusy)return;setLoginBusy(true);setMsg('');try{if(role)await onLogin(id,pw,role);}catch(err){setMsg(err instanceof Error?err.message:'Sign-in failed.');}finally{setLoginBusy(false);}}
  async function submitRegistration(){setRegistrationBusy(true);setRegistrationMessage('');setRegistrationError(false);try{const result=await submitStaffRegistrationRequest(registration);localStorage.setItem('kandb-staff-registration',JSON.stringify({id:result.id,trackingCode:result.trackingCode}));setRegistrationStatus({status:'pending',createdAt:new Date().toISOString()});setRegistrationMessage(result.message);setRegistrationOpen(false);setRegistration({userId:'',displayName:'',phone:'',reason:''});}catch(err){setRegistrationMessage(err instanceof Error?err.message:'Could not submit your request.');setRegistrationError(true);}finally{setRegistrationBusy(false);}}
- return <div className="auth-shell"><div className="auth-side"><div className="auth-brand"><div className="brand-mark"><Signal/></div><strong>K&B NET SERVICE</strong></div><div className="auth-promo"><span className="auth-kicker">K&B OPERATIONS</span><h1>Every customer connection, in view.</h1><p>Customer records, staff assignments, collections and service requests in one shared workspace.</p></div></div><div className="auth-main"><FestivalCelebration/><form className="auth-card" onSubmit={submit}><div className="auth-icon">{role==='staff'?<UserRound/>:<ShieldCheck/>}</div><span className="eyebrow">SECURE SIGN IN</span><h2>{role?(role==='admin'?'Admin sign in':'Staff sign in'):'Welcome to K&B'}</h2><p>{role?'Enter your '+role+' account details to continue.':'Choose how you want to sign in. · OTA TEST UPDATE'}</p>
+ return <div className="auth-shell"><div className="auth-side"><div className="auth-brand"><div className="brand-mark"><Signal/></div><strong>K&B NET SERVICE</strong></div><div className="auth-promo"><span className="auth-kicker">K&B OPERATIONS</span><h1>Every customer connection, in view.</h1><p>Customer records, staff assignments, collections and service requests in one shared workspace.</p></div></div><div className="auth-main"><FestivalCelebration/><form className="auth-card" onSubmit={submit}><div className="auth-icon">{role==='staff'?<UserRound/>:<ShieldCheck/>}</div><span className="eyebrow">SECURE SIGN IN</span><h2>{role?(role==='admin'?'Admin sign in':'Staff sign in'):'Welcome to K&B'}</h2><p>{role?'Enter your '+role+' account details to continue.':'Choose how you want to sign in.'}</p>
  {!role?<><div className="login-role-options"><button type="button" className="login-role-card admin-choice" onClick={()=>choose('admin')}><span className="login-role-icon"><ShieldCheck size={22}/></span><strong>Admin Sign In</strong><small>Manage customers, staff, plans and reports</small><span className="login-role-arrow">Continue →</span></button><button type="button" className="login-role-card staff-choice" onClick={()=>choose('staff')}><span className="login-role-icon"><UserRound size={22}/></span><strong>Staff Sign In</strong><small>View assigned customers and manage daily work</small><span className="login-role-arrow">Continue →</span></button></div>
  {registrationStatus ? <div className="registration-status">
   <div className="registration-status-steps"><span className="done">Submitted</span><span className={registrationStatus.status==='pending'?'current':'done'}>Admin review</span><span className={registrationStatus.status==='approved'?'done':registrationStatus.status==='rejected'?'rejected':''}>{registrationStatus.status==='rejected'?'Rejected':'Approved'}</span></div>
