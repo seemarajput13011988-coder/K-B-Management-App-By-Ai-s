@@ -20,7 +20,13 @@ app.get('/api/_readycheck', async (_req, res) => {
     const code = (error as { code?: unknown } | null)?.code;
     console.error('[K&B_READY_CHECK_FAILED]', JSON.stringify({ code: typeof code === 'string' || typeof code === 'number' ? code : 'unknown' }));
     res.setHeader('Cache-Control', 'no-store, max-age=0');
-    res.status(503).json({ status: 'not_ready', error: 'K&B database access is unavailable. Check the Render service account permissions.' });
+    const quotaExhausted = code === 8 || code === 'resource-exhausted' || code === 'RESOURCE_EXHAUSTED';
+    res.status(503).json({
+      status: 'not_ready',
+      error: quotaExhausted
+        ? 'K&B database quota is temporarily exhausted. The administrator must review Firestore usage and request limits.'
+        : 'K&B database access is unavailable. Check the Render service account permissions.',
+    });
   }
 });
 
