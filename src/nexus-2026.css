@@ -1585,3 +1585,63 @@ body {
     background: var(--nx-surface); color: var(--nx-ink);
   }
 }
+
+
+/* K&B responsive layout corrections: never squeeze normal words into vertical fragments. */
+.nexus-shell-2026,
+.nexus-main-2026,
+.nexus-content-2026,
+.nexus-shell-2026 .panel,
+.nexus-shell-2026 .toolbar,
+.nexus-shell-2026 .ops-panel,
+.nexus-shell-2026 .ops-feed-item {
+  min-width: 0;
+}
+.nexus-shell-2026 .nexus-main-2026 { flex: 1 1 auto; }
+.nexus-shell-2026 .nav-item,
+.nexus-shell-2026 .nav-item > span,
+.nexus-sidebar-2026 .brand,
+.nexus-sidebar-2026 .workspace,
+.nexus-topbar-2026 .crumb,
+.nexus-shell-2026 .ops-message-top,
+.nexus-shell-2026 .ops-panel-head,
+.nexus-shell-2026 .ops-feed-item > div {
+  min-width: 0;
+}
+.nexus-sidebar-2026 .nav-item > span,
+.nexus-brand-copy-2026,
+.nexus-sidebar-2026 .workspace > span,
+.nexus-shell-2026 h1,
+.nexus-shell-2026 h2,
+.nexus-shell-2026 h3,
+.nexus-shell-2026 p,
+.nexus-shell-2026 label,
+.nexus-shell-2026 button,
+.nexus-shell-2026 .ops-feed-item b {
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+  hyphens: none !important;
+}
+.nexus-sidebar-2026 .nav-item > span { flex: 1 1 auto !important; white-space: nowrap !important; }
+.nexus-shell-2026 .ops-message-top,
+.nexus-shell-2026 .ops-panel-head { flex-wrap: wrap; }
+.nexus-shell-2026 .task-evidence-item,
+.nexus-shell-2026 .complaint-attachment-item { display: inline-flex; align-items: center; gap: 6px; margin: 2px 6px 2px 0; }
+.nexus-shell-2026 .danger-text { color: #c43e4c; }
+@media (min-width: 901px) {
+  .nexus-shell-2026:has(.nexus-sidebar-2026.desktop-hidden) .nexus-main-2026 {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    grid-column: 1 / -1 !important;
+  }
+  .nexus-shell-2026:has(.nexus-sidebar-2026.desktop-hidden) .nexus-content-2026 {
+    width: 100% !important;
+    max-width: 1450px !important;
+  }
+}
+@media (max-width: 900px) {
+  .nexus-shell-2026 .nav-item > span { white-space: nowrap !important; }
+  .nexus-shell-2026 .ops-feed-item,
+  .nexus-shell-2026 .ops-panel-head { min-width: 0; }
+}
