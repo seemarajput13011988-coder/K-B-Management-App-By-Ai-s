@@ -7,6 +7,7 @@ on:
     paths:
       - "src/**"
       - "public/**"
+      - "scripts/**"
       - "index.html"
       - "package.json"
       - "package-lock.json"
@@ -16,6 +17,10 @@ on:
       - ".github/workflows/firebase-hosting-deploy.yml"
   workflow_dispatch:
 
+concurrency:
+  group: kandbnexus-production-hosting
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -23,6 +28,7 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out the reviewed production branch
         uses: actions/checkout@v4
@@ -44,10 +50,16 @@ jobs:
           npx tsc --noEmit
           npm run build
 
-      - name: Deploy production Hosting site
+      - name: Verify the original Ganesh artwork is inside the production bundle
+        run: |
+          test -s dist/ganesh-welcome-original.jpg
+          node scripts/verify-ganesh-build.mjs
+
+      - name: Deploy the latest Nexus design to the kandbnexus Hosting site
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KANDB_NET_SEVICE }}
           projectId: kandb-net-sevice
+          target: kandbnexus
           channelId: live
