@@ -294,9 +294,12 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     if (!mobileNav) return;
     const previousBodyOverflow = document.body.style.overflow;
     const previousRootOverflow = document.documentElement.style.overflow;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setMobileNav(false); };
     document.body.style.overflow = 'hidden';
     document.documentElement.style.overflow = 'hidden';
+    document.addEventListener('keydown', closeOnEscape);
     return () => {
+      document.removeEventListener('keydown', closeOnEscape);
       document.body.style.overflow = previousBodyOverflow;
       document.documentElement.style.overflow = previousRootOverflow;
     };
