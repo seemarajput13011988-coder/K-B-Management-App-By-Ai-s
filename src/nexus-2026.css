@@ -1645,3 +1645,38 @@ body {
   .nexus-shell-2026 .ops-feed-item,
   .nexus-shell-2026 .ops-panel-head { min-width: 0; }
 }
+
+
+/* Mobile drawer layering + tap-outside dismissal.
+   Keep the dashboard header below the modal navigation layer so the
+   full-screen scrim receives outside taps instead of the sticky top bar. */
+@media (max-width: 900px) {
+  .nexus-shell-2026 { position: relative !important; isolation: isolate !important; }
+  .nexus-shell-2026 .nexus-main-2026 { position: relative !important; z-index: 0 !important; }
+  .nexus-shell-2026 .nexus-topbar-2026 { position: sticky !important; z-index: 1 !important; }
+  .nexus-shell-2026 > .scrim {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 9998 !important;
+    display: block !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    cursor: pointer !important;
+    pointer-events: auto !important;
+    touch-action: manipulation !important;
+  }
+  .nexus-shell-2026 > .nexus-sidebar-2026.mobile-open {
+    position: fixed !important;
+    inset: 0 auto 0 0 !important;
+    z-index: 9999 !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    pointer-events: auto !important;
+  }
+}
