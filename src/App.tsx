@@ -617,7 +617,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   }
 
   async function clearPersonalNote() {
-    if (!personalNote.trim() || !window.confirm('Clear your private note?')) return;
+    if (!personalNote || !window.confirm('Clear your private note?')) return;
     setPersonalNoteSaving(true);
     try {
       const result = await api.put('/api/personal-notes', { title: personalNoteTitle, note: '' });
@@ -1199,13 +1199,13 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
               {personalNoteLoading ? <div className="personal-notes-loading" role="status">Loading your private note…</div> : (
                 <>
                   <input className="personal-notes-title" type="text" value={personalNoteTitle} onInput={event => setPersonalNoteTitle(event.currentTarget.value)} onChange={event => setPersonalNoteTitle(event.currentTarget.value)} placeholder="Note title" aria-label="Note title" maxLength={120} disabled={personalNoteSaving}/>
-                  <textarea className="personal-notes-editor" value={personalNote} onChange={event => setPersonalNote(event.currentTarget.value)} placeholder="Write a reminder, idea, or anything you want to keep private…" maxLength={20000} rows={16} aria-label="Your private note" disabled={personalNoteSaving}/>
+                  <textarea className="personal-notes-editor" value={personalNote} onInput={event => setPersonalNote(event.currentTarget.value)} onChange={event => setPersonalNote(event.currentTarget.value)} placeholder="Write a reminder, idea, or anything you want to keep private…" maxLength={20000} rows={16} aria-label="Your private note" aria-describedby="personal-note-character-count" disabled={personalNoteSaving}/>
                 </>
               )}
               <div className="personal-notes-footer">
-                <span aria-live="polite" aria-atomic="true">{Array.from(personalNote).length.toLocaleString('en-IN')} / 20,000 characters{personalNoteUpdatedAt ? ' · Last saved ' + new Date(personalNoteUpdatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : ''}</span>
+                <span id="personal-note-character-count" aria-live="polite" aria-atomic="true">{personalNote.length.toLocaleString('en-IN')} / 20,000 characters{personalNoteUpdatedAt ? ' · Last saved ' + new Date(personalNoteUpdatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : ''}</span>
                 <div>
-                  <button type="button" className="btn secondary" onClick={clearPersonalNote} disabled={personalNoteLoading || personalNoteSaving || !personalNote.trim()}>Clear note</button>
+                  <button type="button" className="btn secondary" onClick={clearPersonalNote} disabled={personalNoteLoading || personalNoteSaving || !personalNote}>Clear note</button>
                   <button type="button" className="btn primary" onClick={savePersonalNote} disabled={personalNoteLoading || personalNoteSaving}>{personalNoteSaving ? 'Saving…' : 'Save note'}</button>
                 </div>
               </div>
