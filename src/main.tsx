@@ -114,11 +114,29 @@ async function requestLatestOta() {
   return await CapacitorUpdater.getLatest();
 }
 
+const OTA_CHECK_TIMEOUT_MS = 15000;
+
+async function requestLatestOtaSafely() {
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      requestLatestOta(),
+      new Promise<never>((_, reject) => {
+        timeoutId = setTimeout(() => {
+          reject(new Error('OTA check timed out; opening the last working app version.'));
+        }, OTA_CHECK_TIMEOUT_MS);
+      }),
+    ]);
+  } finally {
+    if (timeoutId !== undefined) clearTimeout(timeoutId);
+  }
+}
+
 async function runRequiredUpdate(updateWasPreviouslyRequired = false): Promise<void> {
   let updateWasAdvertised = updateWasPreviouslyRequired;
   try {
     showUpdateChecking();
-    const latest = await requestLatestOta();
+    const latest = await requestLatestOtaSafely();
     if (!latest?.url || !latest.version) {
       mountApp(true);
       return;
