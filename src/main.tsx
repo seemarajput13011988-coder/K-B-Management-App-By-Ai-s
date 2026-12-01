@@ -78,8 +78,17 @@ function showUpdateRequired(message: string, retry: () => void, retryEnabled = t
   const progress = document.createElement('div');
   progress.className = 'nexus-update-progress';
   progress.setAttribute('role', 'progressbar');
-  progress.setAttribute('aria-label', 'Update progress');
-  progress.setAttribute('aria-valuetext', 'Update in progress');
+  progress.setAttribute('aria-label', 'Update download progress');
+  progress.setAttribute('aria-valuemin', '0');
+  progress.setAttribute('aria-valuemax', '100');
+  progress.setAttribute('aria-valuenow', '0');
+  progress.setAttribute('aria-valuetext', 'Waiting for download to start');
+  const progressFill = document.createElement('span');
+  progressFill.className = 'nexus-update-progress-fill';
+  progress.append(progressFill);
+  const percentage = document.createElement('strong');
+  percentage.className = 'nexus-update-percent';
+  percentage.textContent = 'Waiting for download…';
   const title = document.createElement('h1');
   title.className = 'nexus-update-title';
   title.textContent = 'Updating K&B Nexus';
@@ -97,7 +106,7 @@ function showUpdateRequired(message: string, retry: () => void, retryEnabled = t
     screen.setAttribute('aria-busy', 'true');
     retry();
   });
-  screen.append(mark, progress, title, detail, button);
+  screen.append(mark, progress, percentage, title, detail, button);
   appRoot.append(screen);
 }
 
@@ -151,11 +160,39 @@ async function runRequiredUpdate(updateWasPreviouslyRequired = false): Promise<v
       void runRequiredUpdate(true);
     }, false);
     await CapacitorUpdater.notifyAppReady();
-    const bundle = await CapacitorUpdater.download({
-      url: latest.url,
-      version: latest.version,
-      ...(latest.checksum ? { checksum: latest.checksum } : {}),
-    });
+    let downloadListener: { remove: () => Promise<void> } | undefined;
+    try {
+      downloadListener = await CapacitorUpdater.addListener('download', ({ percent }) => {
+        const safePercent = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+        const progress = appRoot.querySelector<HTMLElement>('.nexus-update-progress');
+        const fill = appRoot.querySelector<HTMLElement>('.nexus-update-progress-fill');
+        const percentage = appRoot.querySelector<HTMLElement>('.nexus-update-percent');
+        const detail = appRoot.querySelector<HTMLElement>('.nexus-update-detail');
+        if (progress) {
+          progress.setAttribute('aria-valuenow', String(safePercent));
+          progress.setAttribute('aria-valuetext', safePercent + '% downloaded');
+        }
+        if (fill) fill.style.width = safePercent + '%';
+        if (percentage) percentage.textContent = safePercent + '% downloaded';
+        if (detail) detail.textContent = safePercent >= 100
+          ? 'Download complete. Preparing the update…'
+          : 'Downloading the update. Keep K&B Nexus open.';
+      });
+    } catch (listenerError) {
+      console.warn('Nexus OTA progress listener could not be attached:', listenerError);
+    }
+    let bundle;
+    try {
+      bundle = await CapacitorUpdater.download({
+        url: latest.url,
+        version: latest.version,
+        ...(latest.checksum ? { checksum: latest.checksum } : {}),
+      });
+    } finally {
+      if (downloadListener) await downloadListener.remove().catch(error => {
+        console.warn('Nexus OTA progress listener cleanup failed:', error);
+      });
+    }
     await CapacitorUpdater.set(bundle);
   } catch (error) {
     console.error('Nexus OTA update check/install failed:', error);
