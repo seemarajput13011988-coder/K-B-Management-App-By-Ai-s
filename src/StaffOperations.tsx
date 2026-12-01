@@ -497,8 +497,8 @@ export default function StaffOperations({ session, customers, flash, compact = f
   const monthKey = today.slice(0, 7);
   const totalCollected = payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
   const monthCollected = payments.filter(payment => String(payment.paidAt || '').slice(0, 7) === monthKey).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
-  const activeToday = attendance.filter(item => item.workDate === today && !item.checkOutAt).length;
-  const completedToday = attendance.filter(item => item.workDate === today && !!item.checkOutAt).length;
+  const activeToday = attendance.filter(item => item.workDate === today && isOpenShift(item)).length;
+  const completedToday = attendance.filter(item => item.workDate === today && !!item.checkOutAt && item.dayType !== 'Absent' && !item.gpsCancelled && !String(item.status || '').toLowerCase().includes('cancelled')).length;
   const sortedAttendance = [...attendance].sort((a, b) => b.workDate.localeCompare(a.workDate) || b.checkInAt.localeCompare(a.checkInAt));
   const sortedVisits = [...visits].sort((a, b) => b.visitedAt.localeCompare(a.visitedAt));
   const sortedMessages = [...messages].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
