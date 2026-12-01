@@ -360,14 +360,15 @@ export async function apiHandler(req: any, res: any) {
       if (path === '/api/personal-notes' && method === 'GET') {
         const snapshot = await db.collection('personal_notes').doc(user.uid).get();
         const saved = snapshot.exists ? snapshot.data()! : {};
-        send(res, 200, { note: typeof saved.note === 'string' ? saved.note : '', updatedAt: typeof saved.updatedAt === 'string' ? saved.updatedAt : null });
+        send(res, 200, { title: typeof saved.title === 'string' ? saved.title : '', note: typeof saved.note === 'string' ? saved.note : '', updatedAt: typeof saved.updatedAt === 'string' ? saved.updatedAt : null });
         return;
       }
       if (path === '/api/personal-notes' && method === 'PUT') {
         if (typeof body.note !== 'string') { send(res, 400, { error: 'Enter note text before saving.' }); return; }
         if (body.note.length > 20000) { send(res, 413, { error: 'Your note must be 20,000 characters or fewer.' }); return; }
+        const title = typeof body.title === 'string' ? body.title.trim().slice(0, 120) : '';
         const updatedAt = now();
-        await db.collection('personal_notes').doc(user.uid).set({ ownerId: user.uid, note: body.note.replace(/\u0000/g, ''), updatedAt }, { merge: true });
+        await db.collection('personal_notes').doc(user.uid).set({ ownerId: user.uid, title, note: body.note.replace(/\u0000/g, ''), updatedAt }, { merge: true });
         send(res, 200, { saved: true, updatedAt });
         return;
       }
