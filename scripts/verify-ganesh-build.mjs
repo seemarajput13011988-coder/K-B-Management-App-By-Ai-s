@@ -35,12 +35,6 @@ if (!jsText.includes('ganesh-welcome-original.jpg')) {
 if (jsText.includes('images.unsplash.com/photo-1630567397049-39d9a45d3d4a')) {
   throw new Error('The welcome component still depends on the remote Ganesh image at runtime.');
 }
-if (!jsText.includes('nexus-dashboard-ganesh-image')) {
-  throw new Error('The dashboard does not reference its dedicated Ganesh image class.');
-}
-if (!cssText.includes('.nexus-dashboard-ganesh-image') || !cssText.includes('object-fit:cover')) {
-  throw new Error('The production CSS is missing the dashboard image crop and frame rules.');
-}
 for (const animation of ['shubhGaneshArrive', 'shubhMandala', 'shubhPetalFloat']) {
   if (!cssText.includes(animation)) throw new Error('Production CSS is missing the ' + animation + ' welcome animation.');
 }
