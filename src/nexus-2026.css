@@ -1417,3 +1417,97 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .nexus-sidebar-2026 { transition: none !important; }
 }
+
+
+/* Control-focus regression guard: form controls use one calm border treatment.
+   The previous global outline stacked with component borders and focus shadows,
+   producing doubled blue boxes in search fields and selectors. */
+.nexus-shell-2026 button:focus-visible,
+.nexus-shell-2026 a:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--nx-brand) 48%, transparent) !important;
+  outline-offset: 2px;
+}
+.nexus-shell-2026 input:focus-visible,
+.nexus-shell-2026 select:focus-visible,
+.nexus-shell-2026 textarea:focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
+}
+.nexus-shell-2026 input:focus,
+.nexus-shell-2026 select:focus,
+.nexus-shell-2026 textarea:focus {
+  border-color: var(--nx-line-strong) !important;
+  box-shadow: none !important;
+}
+.nexus-shell-2026 .searchbox:focus-within {
+  border-color: var(--nx-line-strong) !important;
+  box-shadow: none !important;
+}
+.nexus-shell-2026 .searchbox input,
+.nexus-shell-2026 .searchbox input:focus,
+.nexus-shell-2026 .searchbox input:focus-visible {
+  outline: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Keep the drawer close control visible and reachable on every viewport. */
+.nexus-sidebar-2026 {
+  height: 100vh !important;
+  height: 100dvh !important;
+  padding-top: max(20px, env(safe-area-inset-top)) !important;
+  padding-bottom: max(18px, env(safe-area-inset-bottom)) !important;
+}
+.nexus-sidebar-2026 .brand {
+  position: relative !important;
+  padding-right: 48px !important;
+}
+.nexus-sidebar-2026 .mobile-close {
+  display: grid !important;
+  position: absolute !important;
+  top: 5px !important;
+  right: 4px !important;
+  z-index: 2 !important;
+  place-items: center !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  flex: 0 0 38px !important;
+  border: 1px solid #555875 !important;
+  border-radius: 11px !important;
+  background: #252741 !important;
+  color: #f4f4ff !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+.nexus-sidebar-2026 .mobile-close svg {
+  width: 19px !important;
+  height: 19px !important;
+  display: block !important;
+}
+.nexus-sidebar-2026 .mobile-close:focus-visible {
+  outline: 2px solid #d6d2ff !important;
+  outline-offset: 2px !important;
+}
+@media (max-width: 900px) {
+  .nexus-sidebar-2026 {
+    width: min(86vw, 330px) !important;
+    max-width: 330px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nexus-main-2026 {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+  }
+  .nexus-content-2026 {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
