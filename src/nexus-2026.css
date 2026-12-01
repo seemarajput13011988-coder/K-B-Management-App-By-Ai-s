@@ -1239,3 +1239,105 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .nexus-payment-filters select { flex:1 1 130px; min-width:0; }
   .nexus-data-toolbar select { flex:1 1 100%; min-height:40px; }
 }
+
+/* Viewport and touch-scroll recovery: keep the document as the vertical scroll
+   container and prevent wide child layouts from shrinking the visible page. */
+html {
+  width: 100%;
+  min-height: 100%;
+  height: auto;
+  overflow-x: clip;
+  overflow-y: auto;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100%;
+  height: auto;
+  margin: 0;
+  overflow-x: clip;
+  overflow-y: auto;
+  overscroll-behavior-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+#root {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  height: auto;
+  overflow: visible;
+}
+.nexus-shell-2026 {
+  width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
+  overflow-y: visible;
+}
+.nexus-main-2026,
+.nexus-content-2026 {
+  min-width: 0;
+  max-width: 100%;
+}
+.nexus-main-2026 {
+  width: calc(100% - 274px);
+}
+.nexus-content-2026 > * {
+  min-width: 0;
+}
+.nexus-shell-2026 .table-wrap,
+.nexus-shell-2026 .finance-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+}
+@media (max-width: 1100px) {
+  .nexus-main-2026 { width: calc(100% - 252px); }
+}
+@media (max-width: 900px) {
+  html, body, #root {
+    height: auto !important;
+    min-height: 100%;
+  }
+  body {
+    overflow-x: clip !important;
+    overflow-y: auto !important;
+    touch-action: pan-y;
+  }
+  .nexus-shell-2026 {
+    display: block;
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  .nexus-main-2026 {
+    display: block;
+    width: 100% !important;
+    min-width: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin-left: 0 !important;
+    overflow: visible;
+    touch-action: pan-y;
+  }
+  .nexus-content-2026 {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow: visible;
+    padding-bottom: calc(34px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .nexus-topbar-2026,
+  .nexus-content-2026,
+  .nexus-page-heading,
+  .nexus-dashboard-2026 {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
