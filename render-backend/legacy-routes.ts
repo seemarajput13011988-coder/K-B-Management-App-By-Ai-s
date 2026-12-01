@@ -164,6 +164,18 @@ async function saveEvidenceFiles(collectionName: string, parentField: string, pa
   if (prepared.length) await batch.commit();
   return metadata;
 }
+async function deleteEvidenceFile(collectionName: string, parentField: string, parentId: string, mediaId: string) {
+  const snapshot = await firestore.collection(collectionName)
+    .where(parentField, '==', parentId).where('mediaId', '==', mediaId).get();
+  if (snapshot.empty) return false;
+  for (let offset = 0; offset < snapshot.docs.length; offset += 400) {
+    const batch = firestore.batch();
+    snapshot.docs.slice(offset, offset + 400).forEach(doc => batch.delete(doc.ref));
+    await batch.commit();
+  }
+  return true;
+}
+
 async function readEvidenceFile(collectionName: string, parentField: string, parentId: string, mediaId: string) {
   const snapshot = await firestore.collection(collectionName).where(parentField, '==', parentId).where('mediaId', '==', mediaId).get();
   if (snapshot.empty) return null;
@@ -836,6 +848,15 @@ export const handler = router({
     return json({ fileName: metadata.fileName, mimeType: metadata.mimeType, dataBase64 });
   }),
 
+  'DELETE /api/complaints/:id/media/:mediaId': protectedRoute(['admin'], async ({ params }, admin) => {
+    const [ticket] = await db.get<Complaint>('complaints', [params.id], { consistent: true });
+    if (!ticket) return error('Complaint not found.', 404);
+    const deleted = await deleteEvidenceFile('complaint_media', 'complaintId', params.id, params.mediaId);
+    if (!deleted) return error('Attachment not found.', 404);
+    await writeAudit(admin, 'DELETE', 'complaint_attachment', params.mediaId, 'Deleted attachment from complaint ' + String(ticket.subject || params.id));
+    return json({ deleted: true });
+  }),
+
   'DELETE /api/complaints/:id': protectedRoute(['admin'], async ({ params }, user) => {
     const [ticket] = await db.get<Complaint>('complaints', [params.id], { consistent: true });
     if (!ticket) return error('Complaint not found.', 404);
@@ -896,6 +917,16 @@ export const handler = router({
     if (user.role === 'staff' && task.assignedTo !== user.id) return error('You do not have access to this task evidence.', 403);
     const file = await readEvidenceFile('task_media', 'taskId', params.id, params.mediaId);
     return file ? json(file) : error('Attachment not found.', 404);
+  }),
+
+  'DELETE /api/tasks/:id/media/:mediaId': protectedRoute(['admin'], async ({ params }, admin) => {
+    const [task] = await db.get<TaskRecord>('tasks', [params.id], { consistent: true });
+    if (!task) return error('Task not found.', 404);
+    if (task.status === 'Completed') return error('Evidence for a completed task is retained as its completion record. Delete the entire task only if the record itself should be removed.', 409);
+    const deleted = await deleteEvidenceFile('task_media', 'taskId', params.id, params.mediaId);
+    if (!deleted) return error('Attachment not found.', 404);
+    await writeAudit(admin, 'DELETE', 'task_attachment', params.mediaId, 'Deleted evidence from task ' + String(task.title || params.id));
+    return json({ deleted: true });
   }),
 
   'PUT /api/tasks/:id': protectedRoute(['admin', 'staff'], async ({ params, body }, user) => {
@@ -1429,6 +1460,21 @@ export const handler = router({
     }]);
     await writeAudit(admin, 'UPDATE', 'holiday_request', params.id, 'Holiday request ' + label);
     return json({ updated: true, status });
+  }),
+
+  'DELETE /api/holidays/:id': protectedRoute(['admin'], async ({ params }, admin) => {
+    const [existing] = await db.get<Record<string, unknown>>('holiday_requests', [params.id], { consistent: true });
+    if (!existing) return error('Holiday request not found.', 404);
+    const [deleted] = await db.delete('holiday_requests', [params.id]);
+    if (!deleted) return error('Could not delete this holiday request.', 500);
+    const notifications = await firestore.collection('staff_notifications').where('relatedId', '==', params.id).get();
+    for (let offset = 0; offset < notifications.docs.length; offset += 400) {
+      const batch = firestore.batch();
+      notifications.docs.slice(offset, offset + 400).forEach(doc => batch.delete(doc.ref));
+      await batch.commit();
+    }
+    await writeAudit(admin, 'DELETE', 'holiday_request', params.id, 'Deleted holiday request for ' + String(existing.displayName || existing.userId || 'staff member') + ' (' + String(existing.startDate || '') + ' to ' + String(existing.endDate || '') + ')');
+    return json({ deleted: true });
   }),
 
   'POST /api/staff/live-location': protectedRoute(['staff'], async ({ body }, user) => {
