@@ -853,6 +853,23 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       flash(err instanceof Error ? err.message : 'Could not delete complaint.');
     }
   }
+  async function deleteTaskAttachment(task: Task, attachment: NonNullable<Task['attachments']>[number]) {
+    if (!isAdmin || !window.confirm('Delete this evidence file permanently?')) return;
+    try {
+      await api.delete('/api/tasks/' + task.id + '/media/' + attachment.mediaId);
+      await load();
+      flash('Task evidence deleted and storage released.');
+    } catch (err) { flash(err instanceof Error ? err.message : 'Could not delete task evidence.'); }
+  }
+  async function deleteComplaintAttachment(item: Complaint, attachment: NonNullable<Complaint['attachments']>[number]) {
+    if (!isAdmin || !window.confirm('Delete this photo/video attachment permanently?')) return;
+    try {
+      await api.delete('/api/complaints/' + item.id + '/media/' + attachment.mediaId);
+      await load();
+      flash('Complaint attachment deleted and storage released.');
+    } catch (err) { flash(err instanceof Error ? err.message : 'Could not delete complaint attachment.'); }
+  }
+
   async function openComplaintAttachment(item: Complaint, attachment: NonNullable<Complaint['attachments']>[number]) {
     try {
       const result = await api.get('/api/complaints/' + item.id + '/media/' + attachment.mediaId);
@@ -1409,7 +1426,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                     {task.details && <p>{task.details}</p>}
                     <div className="task-meta"><span><UserRound size={14}/>{isAdmin ? task.assignedToName : 'Assigned to you'}</span><span><CalendarDays size={14}/>Due {dateLabel(task.dueDate)}</span><span>Created by {task.createdByName} · {task.createdAt?new Date(task.createdAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'Date not available'}</span>{task.updatedAt&&<span>Updated {new Date(task.updatedAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}</span>}{task.completedAt&&<span>Completed {new Date(task.completedAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}</span>}</div>
                   </div>
-                  {task.attachments?.length ? <div className="task-evidence-list"><span>{task.attachments.length} evidence file(s)</span>{task.attachments.map(file => <button type="button" className="text-btn" key={file.mediaId} onClick={() => void openTaskAttachment(task, file)}>{file.mimeType.startsWith('video/') ? 'View video' : 'View photo'}</button>)}</div> : null}
+                  {task.attachments?.length ? <div className="task-evidence-list"><span>{task.attachments.length} evidence file(s)</span>{task.attachments.map(file => <span className="task-evidence-item" key={file.mediaId}><button type="button" className="text-btn" onClick={() => void openTaskAttachment(task, file)}>{file.mimeType.startsWith('video/') ? 'View video' : 'View photo'}</button>{isAdmin && task.status!=='Completed' && <button type="button" className="text-btn danger-text" onClick={() => void deleteTaskAttachment(task,file)} aria-label="Delete evidence">Delete</button>}</span>)}</div> : null}
                   <label className="task-status-control"><span>Progress</span><select value={task.status} onChange={e => updateTask(task, e.target.value)}><option>Pending</option><option>In progress</option><option>Completed</option></select></label>
                   {isAdmin && <button type="button" className="btn danger compact" onClick={()=>void deleteTask(task)}><Trash2 size={14}/> Delete task</button>}
                 </article>
@@ -1590,7 +1607,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                         void updateComplaint(c, { status, resolutionDetails });
                       }}><option>Pending</option><option>Assigned</option><option>In Progress</option><option>Solved</option><option>Not Solved</option></select> : <span className="complaint-status">{c.status}</span>}</label>
                       {isAdmin && <label><small>Assign to staff</small><select value={c.assignedTo || ''} onChange={e => void updateComplaint(c, { assignedTo: e.target.value, status: e.target.value && c.status === 'Pending' ? 'Assigned' : c.status })}><option value="">Unassigned</option>{staff.filter(member => member.active).map(member => <option key={member.id} value={member.id}>{member.displayName}</option>)}</select></label>}
-                      {c.attachments?.map(file => <button type="button" className="btn secondary compact" key={file.mediaId} onClick={() => void openComplaintAttachment(c, file)}>{file.mimeType.startsWith('video/') ? 'View video' : 'View photo'}</button>)}
+                      {c.attachments?.map(file => <span className="complaint-attachment-item" key={file.mediaId}><button type="button" className="btn secondary compact" onClick={() => void openComplaintAttachment(c, file)}>{file.mimeType.startsWith('video/') ? 'View video' : 'View photo'}</button>{isAdmin && <button type="button" className="row-action danger" title="Delete attachment" aria-label="Delete attachment" onClick={() => void deleteComplaintAttachment(c,file)}><Trash2 size={14}/></button>}</span>)}
                       {isAdmin && <button type="button" className="row-action danger" title="Delete complaint" onClick={() => void deleteComplaint(c)}><Trash2 size={15}/></button>}
                     </div>
                     {c.resolutionDetails && <p className="complaint-resolution"><b>Resolution / reason:</b> {c.resolutionDetails}</p>}
