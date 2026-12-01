@@ -1055,8 +1055,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .nexus-dashboard-timecard strong { color:var(--nx-ink); font:800 18px 'Manrope',sans-serif; letter-spacing:-.4px; }
 .nexus-dashboard-timecard strong svg { color:var(--nx-brand); }
 .nexus-dashboard-timecard small { color:var(--nx-muted); font-size:8px; font-weight:800; letter-spacing:1.2px; }
-.nexus-dashboard-ganesh { display:grid; place-items:center; flex:0 0 68px; width:68px; height:68px; overflow:hidden; padding:4px; border:1px solid rgba(210,157,79,.48); border-radius:21px; background:linear-gradient(145deg,#fff3d6,#e9bd78); box-shadow:0 8px 22px rgba(123,77,31,.15); }
-.nexus-dashboard-ganesh .shubh-ganesh-art { display:block; width:100%; height:100%; border-radius:16px; object-fit:cover; object-position:center 38%; }
+.nexus-dashboard-ganesh {
+  position:relative; display:block; flex:0 0 68px; width:68px; height:68px; min-width:68px; min-height:68px;
+  box-sizing:border-box; padding:3px; overflow:hidden; isolation:isolate;
+  border:1px solid rgba(210,157,79,.55); border-radius:20px;
+  background:linear-gradient(145deg,#fff3d6,#e9bd78); box-shadow:0 8px 22px rgba(123,77,31,.15);
+}
+.nexus-dashboard-ganesh-image {
+  position:absolute; inset:3px; display:block; width:calc(100% - 6px); height:calc(100% - 6px);
+  min-width:0; min-height:0; max-width:none; max-height:none; margin:0; padding:0;
+  object-fit:cover; object-position:50% 43%; border:0; border-radius:15px;
+  clip-path:inset(0 round 15px); overflow:hidden; background:#f3dfbd;
+}
 .nexus-focus-strip,.nexus-launchpad {
   display:grid; gap:13px; min-width:0;
 }
@@ -1698,16 +1708,29 @@ body {
 .personal-notes-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--nx-muted); font-size:10px; }
 .personal-notes-footer>div { display:flex; align-items:center; gap:8px; }
 @media (max-width:760px) {
-  .nexus-dashboard-greeting { flex-wrap:wrap; align-items:center; gap:12px; }
-  .nexus-dashboard-greeting-copy { flex:1 1 calc(100% - 82px); }
-  .nexus-dashboard-ganesh { flex-basis:58px; width:58px; height:58px; border-radius:18px; }
-  .nexus-dashboard-timecard { flex:1 1 100%; min-width:0; }
-  .personal-notes-workspace { padding:16px; }
-  .personal-notes-editor { min-height:280px; padding:14px; }
+  .nexus-dashboard-greeting { display:flex; flex-flow:row wrap; align-items:center; justify-content:space-between; gap:10px; width:100%; min-width:0; }
+  .nexus-dashboard-greeting-copy { flex:1 1 0; min-width:0; width:auto; }
+  .nexus-dashboard-greeting-copy h1 { overflow-wrap:normal; word-break:normal; }
+  .nexus-dashboard-ganesh { flex:0 0 64px; width:64px; height:64px; min-width:64px; min-height:64px; padding:3px; border-radius:18px; }
+  .nexus-dashboard-ganesh-image { inset:3px; width:calc(100% - 6px); height:calc(100% - 6px); object-position:50% 43%; border-radius:13px; clip-path:inset(0 round 13px); }
+  .nexus-dashboard-timecard { flex:1 1 100%; min-width:0; width:100%; }
+  .personal-notes-workspace { padding:16px; min-width:0; }
+  .personal-notes-editor { display:block; box-sizing:border-box; width:100%; min-width:0; min-height:280px; padding:14px; font-size:16px; }
 }
 @media (max-width:520px) {
   .personal-notes-heading { flex-direction:column; }
   .personal-notes-footer { align-items:stretch; flex-direction:column; }
   .personal-notes-footer>div { display:grid; grid-template-columns:1fr 1fr; }
   .personal-notes-footer .btn { width:100%; }
+}
+
+/* Android WebView and narrow-phone guardrails for the dashboard artwork. */
+@supports (-webkit-touch-callout: none) {
+  .nexus-dashboard-ganesh { -webkit-mask-image:-webkit-radial-gradient(white,black); }
+  .nexus-dashboard-ganesh-image { -webkit-clip-path:inset(0 round 15px); }
+}
+@media (max-width:420px) {
+  .nexus-dashboard-greeting { gap:9px; }
+  .nexus-dashboard-ganesh { flex-basis:60px; width:60px; height:60px; min-width:60px; min-height:60px; }
+  .nexus-dashboard-ganesh-image { object-position:50% 42%; }
 }
