@@ -1511,3 +1511,20 @@ body {
     padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+
+
+/* Override the higher-specificity workspace form focus rules as well. */
+.nexus-shell-2026 .ops-form input:focus,
+.nexus-shell-2026 .ops-form select:focus,
+.nexus-shell-2026 .ops-form textarea:focus,
+.nexus-shell-2026 .subscription-form input:focus,
+.nexus-shell-2026 .subscription-form select:focus,
+.nexus-shell-2026 .inventory-form input:focus,
+.nexus-shell-2026 .inventory-form textarea:focus,
+.nexus-shell-2026 .installation-form input:focus,
+.nexus-shell-2026 .installation-form select:focus,
+.nexus-shell-2026 .installation-form textarea:focus {
+  border-color: var(--nx-line-strong) !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
