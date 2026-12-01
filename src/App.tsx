@@ -265,7 +265,9 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [personalNote, setPersonalNote] = useState('');
-  const [personalNoteCharacterCount, setPersonalNoteCharacterCount] = useState(0);
+  // Derive the count from the controlled textarea value so it cannot drift out of sync.
+  // Array.from counts Unicode code points (so emoji count as one character).
+  const personalNoteCharacterCount = Array.from(personalNote).length;
   const [personalNoteLoading, setPersonalNoteLoading] = useState(false);
   const [pullDistance, setPullDistance] = useState(0);
   const [pullRefreshing, setPullRefreshing] = useState(false);
@@ -286,7 +288,6 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       if (!active) return;
       const loadedNote = typeof result.data.note === 'string' ? result.data.note : '';
       setPersonalNote(loadedNote);
-      setPersonalNoteCharacterCount(loadedNote.length);
       setPersonalNoteUpdatedAt(typeof result.data.updatedAt === 'string' ? result.data.updatedAt : '');
     }).catch(error => { if (active) flash(error instanceof Error ? error.message : 'Could not load your private note.'); })
       .finally(() => { if (active) setPersonalNoteLoading(false); });
@@ -593,7 +594,6 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     try {
       const result = await api.put('/api/personal-notes', { note: '' });
       setPersonalNote('');
-      setPersonalNoteCharacterCount(0);
       setPersonalNoteUpdatedAt(typeof result.data.updatedAt === 'string' ? result.data.updatedAt : new Date().toISOString());
       flash('Your private note has been cleared.');
     } catch (error) { flash(error instanceof Error ? error.message : 'Could not clear your private note.'); }
@@ -1168,7 +1168,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                 <span className="personal-notes-private-mark"><LockKeyhole size={16}/> Only you</span>
               </div>
               {personalNoteLoading ? <div className="personal-notes-loading" role="status">Loading your private note…</div> : (
-                <textarea className="personal-notes-editor" value={personalNote} onChange={event => { const nextNote = event.currentTarget.value; setPersonalNote(nextNote); setPersonalNoteCharacterCount(nextNote.length); }} placeholder="Write a reminder, idea, or anything you want to keep private…" maxLength={20000} rows={16} aria-label="Your private note" disabled={personalNoteSaving}/>
+                <textarea className="personal-notes-editor" value={personalNote} onChange={event => setPersonalNote(event.currentTarget.value)} placeholder="Write a reminder, idea, or anything you want to keep private…" maxLength={20000} rows={16} aria-label="Your private note" disabled={personalNoteSaving}/>
               )}
               <div className="personal-notes-footer">
                 <span>{personalNoteCharacterCount.toLocaleString('en-IN')} / 20,000 characters{personalNoteUpdatedAt ? ' · Last saved ' + new Date(personalNoteUpdatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : ''}</span>
