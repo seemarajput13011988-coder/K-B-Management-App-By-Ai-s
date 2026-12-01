@@ -1754,3 +1754,108 @@ body {
   min-height: 18px; color: var(--nx-brand); font: 800 13px 'Manrope',sans-serif;
   font-variant-numeric: tabular-nums;
 }
+
+
+/* Production fix: these rules live in the LAST stylesheet loaded by main.tsx.
+   The earlier index.css patch was overridden by design-lab.css and this file. */
+.nexus-shell-2026,
+.nexus-shell-2026 .nexus-main-2026,
+.nexus-shell-2026 .nexus-content-2026 {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.nexus-shell-2026 .nexus-main-2026 { flex: 1 1 0 !important; }
+.nexus-shell-2026 .nexus-content-2026 {
+  width: 100% !important;
+  overflow-x: clip !important;
+}
+.nexus-shell-2026 .nexus-content-2026 :is(
+  .panel,.table-panel,.toolbar,.panel-head,.ops-panel-head,.finance-head,
+  .calendar-toolbar,.form-grid,.form-actions,.toolbar > div,.grid,.stats-grid
+) {
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.nexus-shell-2026 .nexus-content-2026 :is(
+  h1,h2,h3,p,small,strong,span,td,th,label,.subtle,.form-hint
+) {
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+  hyphens: none !important;
+}
+/* A search field has one visible outline: on the wrapper, never on its input. */
+.nexus-shell-2026 .searchbox,
+.nexus-shell-2026 .plan-search {
+  display: flex !important;
+  align-items: center !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  border: 1px solid var(--nx-line-strong) !important;
+  outline: none !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+}
+.nexus-shell-2026 .searchbox > input,
+.nexus-shell-2026 .plan-search > input {
+  display: block !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.nexus-shell-2026 .searchbox:focus-within,
+.nexus-shell-2026 .plan-search:focus-within {
+  border-color: var(--nx-muted) !important;
+  outline: 2px solid color-mix(in srgb, var(--nx-muted) 28%, transparent) !important;
+  outline-offset: 1px !important;
+  box-shadow: none !important;
+}
+.nexus-shell-2026 input:focus,
+.nexus-shell-2026 select:focus,
+.nexus-shell-2026 textarea:focus {
+  outline: none !important;
+  border-color: var(--nx-line-strong) !important;
+  box-shadow: none !important;
+}
+.nexus-shell-2026 input:focus-visible,
+.nexus-shell-2026 select:focus-visible,
+.nexus-shell-2026 textarea:focus-visible,
+.nexus-shell-2026 button:focus-visible,
+.nexus-shell-2026 a:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--nx-muted) 48%, transparent) !important;
+  outline-offset: 2px !important;
+  box-shadow: none !important;
+}
+/* Keep page changes and hover effects light on low-powered Android devices. */
+.nexus-shell-2026 .nexus-content-2026 { animation: none !important; }
+.nexus-shell-2026 :is(.panel,.stat-card,.task-card,.plan-card,.btn,.nav-item) {
+  transition-duration: 120ms !important;
+}
+@media (max-width: 900px) {
+  .nexus-shell-2026 .nexus-content-2026 {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100vw !important;
+    padding-left: max(12px, env(safe-area-inset-left, 0px)) !important;
+    padding-right: max(12px, env(safe-area-inset-right, 0px)) !important;
+  }
+  .nexus-shell-2026 .nexus-content-2026 .toolbar {
+    flex-wrap: wrap !important;
+    align-items: flex-start !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nexus-shell-2026 *,
+  .nexus-shell-2026 *::before,
+  .nexus-shell-2026 *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
