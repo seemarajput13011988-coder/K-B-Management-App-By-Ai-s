@@ -260,6 +260,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   const [complaintPreview, setComplaintPreview] = useState<{name:string;mimeType:string;dataUrl:string}|null>(null);
   const [notice, setNotice] = useState('');
   const [mobileNav, setMobileNav] = useState(false);
+  const [desktopNavHidden, setDesktopNavHidden] = useState(false);
   const [retentionItems, setRetentionItems] = useState<RetentionReviewItem[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -893,7 +894,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   ].filter(group => group.items.length);
   return (
     <div className="shell nexus-shell-2026">
-      <aside id="nexus-primary-navigation" className={'sidebar nexus-sidebar-2026 ' + (mobileNav ? 'mobile-open' : '')}>
+      <aside id="nexus-primary-navigation" className={'sidebar nexus-sidebar-2026 ' + (mobileNav ? 'mobile-open' : '') + (desktopNavHidden ? ' desktop-hidden' : '')}>
         <div className="brand">
           <div className="brand-mark nexus-brand-mark-2026">K&amp;B</div>
           <div className="nexus-brand-copy-2026">
@@ -902,7 +903,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
             </strong>
             <small>Operations workspace</small>
           </div>
-          <button type="button" className="mobile-close" aria-label="Close navigation menu" title="Close menu" onClick={() => setMobileNav(false)}>
+          <button type="button" className="mobile-close" aria-label="Close navigation menu" title="Close menu" onClick={() => { setMobileNav(false); if (window.matchMedia('(min-width: 901px)').matches) setDesktopNavHidden(true); }}>
             <X size={18} />
           </button>
         </div>
@@ -951,7 +952,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       )}
       <main className="main nexus-main-2026">
         <header className="topbar nexus-topbar-2026">
-          <button className="hamburger" onClick={() => setMobileNav(true)}>
+          <button type="button" className="hamburger" aria-label="Open navigation menu" title="Open menu" onClick={() => { if (window.matchMedia('(min-width: 901px)').matches) setDesktopNavHidden(false); else setMobileNav(true); }}>
             <Menu />
           </button>
           <div className="crumb">
