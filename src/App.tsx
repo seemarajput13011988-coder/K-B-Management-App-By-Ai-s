@@ -272,6 +272,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   const [pullDistance, setPullDistance] = useState(0);
   const [pullRefreshing, setPullRefreshing] = useState(false);
   const pullStartY = useRef<number | null>(null);
+  const pullDistanceRef = useRef(0);
   const [personalNoteSaving, setPersonalNoteSaving] = useState(false);
   const [personalNoteUpdatedAt, setPersonalNoteUpdatedAt] = useState('');
   const notificationAnchorRef = useRef<HTMLDivElement | null>(null);
@@ -553,25 +554,42 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     window.setTimeout(() => setNotice(''), 3200);
   }
 
+  function getPageScrollTop() {
+    return document.scrollingElement?.scrollTop ?? window.scrollY ?? 0;
+  }
+
+  function resetPullGesture() {
+    pullStartY.current = null;
+    pullDistanceRef.current = 0;
+    setPullDistance(0);
+  }
+
   function handlePullStart(event: TouchEvent<HTMLElement>) {
-    if (!Capacitor.isNativePlatform() || window.scrollY > 0 || pullRefreshing) return;
+    if (!Capacitor.isNativePlatform() || getPageScrollTop() > 2 || pullRefreshing) return;
     const target = event.target as HTMLElement;
     if (target.closest('input, textarea, select, button, [contenteditable="true"], .nexus-sidebar-2026')) return;
     pullStartY.current = event.touches[0]?.clientY ?? null;
+    pullDistanceRef.current = 0;
   }
 
   function handlePullMove(event: TouchEvent<HTMLElement>) {
-    if (!Capacitor.isNativePlatform() || pullStartY.current === null || pullRefreshing || window.scrollY > 0) return;
-    const delta = event.touches[0].clientY - pullStartY.current;
-    if (delta > 0) setPullDistance(Math.min(104, delta * 0.55));
-    else { pullStartY.current = null; setPullDistance(0); }
+    if (!Capacitor.isNativePlatform() || pullStartY.current === null || pullRefreshing) return;
+    // Re-check the actual document scroller: Android WebView does not always
+    // report its scroll position consistently through window.scrollY.
+    if (getPageScrollTop() > 2) { resetPullGesture(); return; }
+    const currentY = event.touches[0]?.clientY;
+    if (typeof currentY !== 'number') return;
+    const delta = currentY - pullStartY.current;
+    if (delta <= 0) { resetPullGesture(); return; }
+    const nextDistance = Math.min(112, delta * 0.7);
+    pullDistanceRef.current = nextDistance;
+    setPullDistance(nextDistance);
   }
 
   async function handlePullEnd() {
     if (!Capacitor.isNativePlatform()) return;
-    const shouldRefresh = pullDistance >= 72 && !pullRefreshing;
-    pullStartY.current = null;
-    setPullDistance(0);
+    const shouldRefresh = pullDistanceRef.current >= 72 && !pullRefreshing && getPageScrollTop() <= 2;
+    resetPullGesture();
     if (!shouldRefresh) return;
     setPullRefreshing(true);
     try { await load(true); }
@@ -1039,7 +1057,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       {mobileNav && (
         <button type="button" className="scrim" aria-label="Close navigation menu" onClick={() => setMobileNav(false)} />
       )}
-      <main className="main nexus-main-2026" onTouchStart={handlePullStart} onTouchMove={handlePullMove} onTouchEnd={() => void handlePullEnd()} onTouchCancel={() => { pullStartY.current = null; setPullDistance(0); }}>
+      <main className="main nexus-main-2026" onTouchStart={handlePullStart} onTouchMove={handlePullMove} onTouchEnd={() => void handlePullEnd()} onTouchCancel={resetPullGesture}>
         {Capacitor.isNativePlatform() && (pullDistance > 0 || pullRefreshing) && <div className={'nexus-pull-refresh' + (pullRefreshing ? ' is-refreshing' : '')} style={{ height: pullRefreshing ? 48 : Math.max(0, pullDistance) }} role="status" aria-live="polite"><span className="nexus-pull-refresh-icon">↻</span><span>{pullRefreshing ? 'Refreshing…' : pullDistance >= 72 ? 'Release to refresh' : 'Pull to refresh'}</span></div>}
         <header className="topbar nexus-topbar-2026">
           <button type="button" className="hamburger" aria-label="Open navigation menu" title="Open menu" onClick={() => { if (window.matchMedia('(min-width: 901px)').matches) setDesktopNavHidden(false); else setMobileNav(true); }}>
