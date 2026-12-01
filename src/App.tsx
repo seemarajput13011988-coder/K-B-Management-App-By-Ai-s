@@ -433,8 +433,10 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   }, []);
 
   useEffect(() => {
-    let stopped = false;
+    let stopped = false, inFlight = false;
     const pollNotifications = async () => {
+      if (stopped || inFlight || document.visibilityState === 'hidden') return;
+      inFlight = true;
       try {
         const result = await api.get('/api/notifications');
         if (stopped) return;
@@ -463,10 +465,17 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
           }
         }
       } catch { /* Notification polling must not interrupt normal app use. */ }
+      finally { inFlight = false; }
     };
     void pollNotifications();
     const timer = window.setInterval(pollNotifications, 30000);
-    return () => { stopped = true; window.clearInterval(timer); };
+    window.addEventListener('focus', pollNotifications);
+    document.addEventListener('visibilitychange', pollNotifications);
+    return () => {
+      stopped = true; window.clearInterval(timer);
+      window.removeEventListener('focus', pollNotifications);
+      document.removeEventListener('visibilitychange', pollNotifications);
+    };
   }, [session.user.id, isAdmin]);
 
   useEffect(() => {
