@@ -1432,3 +1432,104 @@ body {
   .nexus-sidebar-2026.mobile-open { pointer-events: auto !important; }
   .nexus-sidebar-2026.mobile-open .mobile-close svg { pointer-events: none; }
 }
+
+
+/* K&B website navigation: stable close control and vertical-only menu gestures.
+   Keep the menu itself vertically scrollable; horizontal movement is reserved
+   for the drawer's open/close transition, never for its contents. */
+@media (max-width: 900px) {
+  .nexus-sidebar-2026,
+  .nexus-sidebar-2026.mobile-open {
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-x: none !important;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y !important;
+    -webkit-overflow-scrolling: touch;
+    transition: transform 180ms ease-out !important;
+    scrollbar-width: none;
+  }
+  .nexus-sidebar-2026::-webkit-scrollbar { display: none; }
+  .nexus-sidebar-2026 .brand {
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    padding-right: 54px !important;
+    overflow: visible !important;
+  }
+  .nexus-sidebar-2026 .nexus-brand-copy-2026 {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+  .nexus-sidebar-2026.mobile-open .mobile-close {
+    position: absolute !important;
+    top: 4px !important;
+    right: 2px !important;
+    z-index: 140 !important;
+    display: grid !important;
+    place-items: center !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    touch-action: manipulation !important;
+    color: #fff !important;
+    background: #343752 !important;
+    border: 1px solid #737894 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 3px 12px rgba(0,0,0,.3) !important;
+  }
+  .nexus-sidebar-2026.mobile-open .mobile-close svg {
+    display: block !important;
+    width: 21px !important;
+    height: 21px !important;
+    pointer-events: none !important;
+  }
+  .nexus-sidebar-2026 .nexus-navigation,
+  .nexus-sidebar-2026 .nav-group,
+  .nexus-sidebar-2026 .nav-item {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    touch-action: pan-y !important;
+  }
+  .nexus-sidebar-2026 .nav-item {
+    transform: none !important;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease !important;
+  }
+  .nexus-sidebar-2026 .nav-item:hover,
+  .nexus-sidebar-2026 .nav-item:active {
+    transform: none !important;
+  }
+  .nexus-sidebar-2026.mobile-open .brand,
+  .nexus-sidebar-2026.mobile-open .workspace,
+  .nexus-sidebar-2026.mobile-open .nav-group,
+  .nexus-sidebar-2026.mobile-open .sidebar-bottom {
+    animation: none !important;
+    transform: none !important;
+  }
+  .nexus-sidebar-2026 .sidebar-bottom {
+    flex: 0 0 auto !important;
+    min-width: 0 !important;
+  }
+  .nexus-shell-2026 .scrim {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 110 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    touch-action: manipulation !important;
+  }
+}
