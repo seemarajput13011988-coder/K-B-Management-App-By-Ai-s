@@ -1121,7 +1121,8 @@ export async function apiHandler(req: any, res: any) {
         await audit(user,'DELETE','installation',id,'Deleted installation job for '+String(existing.customerName||'customer'));
         send(res,200,{deleted:true}); return;
       }
-      send(res,404,{error:'This API route was not found.'});
+      console.error('[K&B_API_ROUTE_NOT_FOUND]', JSON.stringify({ method, path }));
+      send(res,404,{code:'API_ROUTE_NOT_FOUND',error:'This API route was not found.',method,path});
     } catch (error: any) {
       const code = error && typeof error === 'object' ? error.code : undefined;
       console.error('[K&B_API_REQUEST_FAILED]', JSON.stringify({
@@ -1131,6 +1132,10 @@ export async function apiHandler(req: any, res: any) {
       }));
       if (code === 7 || code === 'permission-denied') {
         send(res, 503, { error: 'K&B database access is unavailable. The server administrator must restore Firestore permissions before this action can continue.' });
+        return;
+      }
+      if (code === 8 || code === 'resource-exhausted' || code === 'RESOURCE_EXHAUSTED') {
+        send(res, 503, { error: 'K&B database quota is temporarily exhausted. Please wait a little and try again. The administrator must review Firestore usage and request limits.' });
         return;
       }
       if (code === 'inventory/insufficient') { send(res, 409, { error: error.message }); return; }
