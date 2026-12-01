@@ -1156,7 +1156,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                   <p>Your operations, people and customer connections at a glance.</p>
                 </div>
                 <div className="nexus-dashboard-ganesh" aria-label="Shree Ganesh">
-                  <img className="shubh-ganesh-art" src={`${import.meta.env.BASE_URL}ganesh-welcome-original.jpg`} alt="Shree Ganesh" loading="eager" decoding="async" />
+                  <img className="nexus-dashboard-ganesh-image" src={`${import.meta.env.BASE_URL}ganesh-welcome-original.jpg`} alt="Shree Ganesh" loading="eager" decoding="async" draggable={false} />
                 </div>
                 <div className="nexus-dashboard-timecard" aria-label={'Current date and time: ' + dashboardDate + ', ' + dashboardTime}>
                   <span><CalendarDays size={15}/>{dashboardDate}</span>
