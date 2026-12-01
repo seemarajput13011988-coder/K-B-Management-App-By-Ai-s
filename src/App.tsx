@@ -33,6 +33,7 @@ import {
   Signal,
   Users,
   Wifi,
+  Globe,
   X,
   CalendarDays,
   Phone,
@@ -497,7 +498,9 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     return paymentSort === 'oldest' ? aDate - bDate : bDate - aDate;
   });
   const monthlySummaryMonth = paymentMonthFilter || currentBillingMonth;
-  const monthlySummaryPayments = payments.filter(payment => payment.month === monthlySummaryMonth || (!payment.month && String(payment.paidAt || '').slice(0, 7) === new Date().toISOString().slice(0, 7)));
+  const monthlySummaryMonthDate = new Date(Date.parse('1 ' + monthlySummaryMonth));
+  const monthlySummaryMonthKey = Number.isFinite(monthlySummaryMonthDate.getTime()) ? monthlySummaryMonthDate.toISOString().slice(0, 7) : '';
+  const monthlySummaryPayments = payments.filter(payment => payment.month === monthlySummaryMonth || (!payment.month && monthlySummaryMonthKey && String(payment.paidAt || '').slice(0, 7) === monthlySummaryMonthKey));
   const monthlySummaryCollected = monthlySummaryPayments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
   const monthlySummaryUpi = monthlySummaryPayments.filter(payment => String(payment.method || '').toLowerCase().includes('upi')).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
   const monthlySummaryCash = monthlySummaryPayments.filter(payment => String(payment.method || '').toLowerCase().includes('cash')).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
