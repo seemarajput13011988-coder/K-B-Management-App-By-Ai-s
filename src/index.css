@@ -2590,3 +2590,33 @@ td,th{padding:12px 13px}
 /* Private notepad title field */
 .personal-notes-title{display:block;width:100%;box-sizing:border-box;margin:0 0 12px;padding:14px 16px;border:1px solid var(--line,#d8dee8);border-radius:12px;background:var(--surface,#fff);color:var(--text,#172033);font:600 16px/1.4 inherit;outline:none;}
 .personal-notes-title:focus{border-color:var(--primary,#4778d0);box-shadow:0 0 0 3px rgba(71,120,208,.12);}
+
+
+/* K&B global dialog layer: dialogs must always sit above sidebar, scrim, topbar and mobile dock. */
+.modal-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 20000 !important;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  padding: max(14px, env(safe-area-inset-top, 0px)) 12px max(14px, env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.modal-backdrop > .modal {
+  position: relative;
+  z-index: 20001 !important;
+  width: min(560px, 100%);
+  max-width: 100%;
+  max-height: calc(100dvh - max(28px, env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px) + 28px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 600px) {
+  .modal-backdrop { place-items: center; padding-left: 10px; padding-right: 10px; }
+  .modal-backdrop > .modal { width: 100%; max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px); }
+}
