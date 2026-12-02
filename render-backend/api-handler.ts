@@ -886,10 +886,12 @@ export async function apiHandler(req: any, res: any) {
         const existing=await getDoc('inventory',id);
         if (!existing) { send(res,404,{error:'Inventory item not found.'}); return; }
         const movements=(await list('inventory_movements')).filter(item=>item.itemId===id);
-        const batch=db.batch();
-        batch.delete(db.collection('inventory').doc(id));
-        movements.forEach(item=>batch.delete(db.collection('inventory_movements').doc(String(item.id))));
-        await batch.commit();
+        for (let offset=0; offset<movements.length; offset+=400) {
+          const batch=db.batch();
+          movements.slice(offset,offset+400).forEach(item=>batch.delete(db.collection('inventory_movements').doc(String(item.id))));
+          await batch.commit();
+        }
+        await db.collection('inventory').doc(id).delete();
         await audit(user,'DELETE','inventory',id,'Deleted inventory item '+String(existing.name||id));
         send(res,200,{deleted:true}); return;
       }
