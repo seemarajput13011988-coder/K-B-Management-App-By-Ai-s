@@ -64,7 +64,7 @@ app.post('/api/app-updates/check', async (req, res) => {
 const useFirestoreSessionApi=(path:string)=>
   !/^\/api\/staff\/(?:live-location|[^/]+\/live-location)$/.test(path) &&
   (/^\/api\/(auth|admins|staff|staff-registration-requests|retention|customer-ledger|invoices|audit|visits|subscriptions|notifications|push-tokens|payroll|inventory|installations|personal-notes)(\/|$)/.test(path)||path==='/api/_healthcheck');
-app.use((req,res,next)=>{if(!useFirestoreSessionApi(req.path))return next();void apiHandler(req,res).catch(next);});
+app.use((req,res,next)=>{if(!useFirestoreSessionApi(req.path))return next();void apiHandler(req,res,next).catch(next);});
 app.post('/internal/jobs/tick', async (req,res) => {
   const expected=process.env.JOB_SECRET||'';
   const received=String(req.header('x-kb-job-secret')||'');
@@ -74,7 +74,7 @@ app.post('/internal/jobs/tick', async (req,res) => {
   catch (error) { console.error('Scheduled tick failed:',error instanceof Error?error.message:String(error)); res.status(500).json({error:'Scheduled check failed.'}); }
 });
 app.use(legacyHandler);
-app.use((req,res,next)=>{void apiHandler(req,res).catch(next);});
+app.use((req,res,next)=>{void apiHandler(req,res,next).catch(next);});
 app.use((error: any, req: any, res: any, next: any) => {
   const code = error && typeof error === 'object' ? error.code : undefined;
   console.error('[K&B_API_REQUEST_FAILED]', JSON.stringify({
@@ -85,6 +85,10 @@ app.use((error: any, req: any, res: any, next: any) => {
   if (res.headersSent) return next(error);
   if (code === 7 || code === 'permission-denied') {
     res.status(503).json({ error: 'K&B database access is unavailable. The administrator must check the Render service account permissions.' });
+    return;
+  }
+  if (code === 8 || code === 'resource-exhausted') {
+    res.status(503).json({ error: 'The K&B database has temporarily reached its Firestore quota. Please wait a little and try again; no changes were confirmed as saved.' });
     return;
   }
   res.status(500).json({ error: 'K&B server encountered an error. Please retry.' });
