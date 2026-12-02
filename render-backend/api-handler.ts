@@ -174,7 +174,7 @@ function retentionRecordLabel(data: Data, id: string): string {
 
 
 
-export async function apiHandler(req: any, res: any) {
+export async function apiHandler(req: any, res: any, next?: (error?: any) => void) {
     res.set('Cache-Control', 'no-store');
     const method = req.method.toUpperCase();
     const path = routePath(req.path);
@@ -1121,6 +1121,9 @@ export async function apiHandler(req: any, res: any) {
         await audit(user,'DELETE','installation',id,'Deleted installation job for '+String(existing.customerName||'customer'));
         send(res,200,{deleted:true}); return;
       }
+      // Let the legacy router handle valid routes that are not owned by this handler.
+      // This is important because server.ts dispatches broad API prefixes here first.
+      if (typeof next === 'function') { next(); return; }
       send(res,404,{error:'This API route was not found.'});
     } catch (error: any) {
       const code = error && typeof error === 'object' ? error.code : undefined;
@@ -1131,6 +1134,10 @@ export async function apiHandler(req: any, res: any) {
       }));
       if (code === 7 || code === 'permission-denied') {
         send(res, 503, { error: 'K&B database access is unavailable. The server administrator must restore Firestore permissions before this action can continue.' });
+        return;
+      }
+      if (code === 8 || code === 'resource-exhausted') {
+        send(res, 503, { error: 'The K&B database has temporarily reached its Firestore quota. Please wait a little and try again; no changes were confirmed as saved.' });
         return;
       }
       if (code === 'inventory/insufficient') { send(res, 409, { error: error.message }); return; }
