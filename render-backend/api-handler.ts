@@ -878,6 +878,21 @@ export async function apiHandler(req: any, res: any) {
         await audit(user,'UPDATE','inventory',id,'Updated inventory item '+patch.name);
         send(res,200,{updated:true}); return;
       }
+      if (path.startsWith('/api/inventory/') && method==='DELETE') {
+        const user=await requireUser(req);
+        if (!user) { send(res,401,{error:'Your session has expired. Please sign in again.'}); return; }
+        if (!allow(user,['admin'],res)) return;
+        const id=routeId(path,'/api/inventory');
+        const existing=await getDoc('inventory',id);
+        if (!existing) { send(res,404,{error:'Inventory item not found.'}); return; }
+        const movements=(await list('inventory_movements')).filter(item=>item.itemId===id);
+        const batch=db.batch();
+        batch.delete(db.collection('inventory').doc(id));
+        movements.forEach(item=>batch.delete(db.collection('inventory_movements').doc(String(item.id))));
+        await batch.commit();
+        await audit(user,'DELETE','inventory',id,'Deleted inventory item '+String(existing.name||id));
+        send(res,200,{deleted:true}); return;
+      }
       if (path === '/api/installations' && method === 'GET') {
         const user=await requireUser(req);
         if (!user) { send(res,401,{error:'Your session has expired. Please sign in again.'}); return; }
