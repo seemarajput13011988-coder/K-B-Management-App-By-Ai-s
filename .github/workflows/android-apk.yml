@@ -1021,6 +1021,7 @@ jobs:
               raise SystemExit("SecureLoginPresetsPlugin was not registered")
           # Saved credentials must never be copied by Android cloud backup or device transfer.
           import xml.etree.ElementTree as ET
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
           res_xml = Path("android/app/src/main/res/xml")
           res_xml.mkdir(parents=True, exist_ok=True)
           backup_rules = res_xml / "kb_backup_rules.xml"
@@ -1059,6 +1060,8 @@ jobs:
               if "kb_secure_login_presets.xml" not in content:
                   raise SystemExit("Secure login storage audit failed: missing " + label + " exclusion.")
           manifest_text = manifest.read_text()
+          if 'xmlns:android="http://schemas.android.com/apk/res/android"' not in manifest_text:
+              raise SystemExit("Secure login storage audit failed: Android manifest namespace prefix was lost during XML serialization.")
           if "@xml/kb_backup_rules" not in manifest_text or "@xml/kb_data_extraction_rules" not in manifest_text:
               raise SystemExit("Secure login storage audit failed: Android backup exclusions are not attached to the manifest.")
           main_activity = p.read_text()
