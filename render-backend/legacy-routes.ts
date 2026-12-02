@@ -1820,6 +1820,23 @@ export const handler = router({
     return json({ updated: true, status });
   }),
 
+  'DELETE /api/holidays/:id': protectedRoute(['admin', 'staff'], async ({ params }, user) => {
+    const [existing] = await db.get<Record<string, unknown>>('holiday_requests', [params.id], { consistent: true });
+    if (!existing) return error('Holiday request not found.', 404);
+    if (user.role !== 'admin') {
+      if (String(existing.userId || '') !== user.id) {
+        return error('You can delete only your own holiday request.', 403);
+      }
+      if (String(existing.status || '').toLowerCase() !== 'pending') {
+        return error('Only pending holiday requests can be withdrawn by staff. Contact an administrator for reviewed requests.', 409);
+      }
+    }
+    const [deleted] = await db.delete('holiday_requests', [params.id]);
+    if (!deleted) return error('Could not delete this holiday request.', 500);
+    await writeAudit(user, 'DELETE', 'holiday_request', params.id, 'Deleted holiday request for ' + String(existing.displayName || existing.userId || 'staff'));
+    return json({ deleted: true, id: params.id });
+  }),
+
   'POST /api/staff/live-location': protectedRoute(['staff'], async ({ body }, user) => {
     const latitude = Number(body?.latitude), longitude = Number(body?.longitude);
     const accuracy = Number(body?.accuracy || 0);
