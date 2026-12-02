@@ -1012,7 +1012,7 @@ jobs:
               anchor = "registerPlugin(DocumentSaverPlugin.class);"
               if anchor not in s:
                   raise SystemExit("MainActivity plugin registration anchor was not found")
-              s = s.replace(anchor, anchor + "\\n      " + registration)
+              s = s.replace(anchor, anchor + "\n      " + registration)
               p.write_text(s)
           if registration not in p.read_text():
               raise SystemExit("SecureLoginPresetsPlugin was not registered")
