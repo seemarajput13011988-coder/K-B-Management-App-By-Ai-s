@@ -43,6 +43,7 @@ jobs:
         run: |
           npm install
           npx tsc --noEmit
+          node scripts/audit-invoice-layout.mjs
           npm run build
       - name: Verify redesigned Nexus UI is present in production build
         run: |
