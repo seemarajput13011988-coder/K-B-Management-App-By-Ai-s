@@ -5,6 +5,9 @@ concurrency:
   cancel-in-progress: true
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - main
@@ -1045,10 +1048,23 @@ jobs:
           root.set(android_ns + "dataExtractionRules", "@xml/kb_data_extraction_rules")
           tree.write(manifest, encoding="utf-8", xml_declaration=True)
           source = Path("android/app/src/main/java/kandbnet/service2010/SecureLoginPresetsPlugin.java").read_text()
-          for required in ["AndroidKeyStore", "AES/GCM/NoPadding", "encryptedCredentials", "deletePreset", "listPresets"]:
+          for required in ["AndroidKeyStore", "AES/GCM/NoPadding", "encryptedCredentials", "deletePreset", "listPresets", "getPreset"]:
               if required not in source:
                   raise SystemExit("Secure login storage audit failed: " + required)
-          print("Android Keystore login preset plugin created and registered.")
+          if "putString(KEY_DATA, entries.toString())" not in source or "putString(\"username\"" in source:
+              raise SystemExit("Secure login storage audit failed: credentials must only be persisted as encrypted payloads.")
+          rules = (res_xml / "kb_backup_rules.xml").read_text()
+          extraction = (res_xml / "kb_data_extraction_rules.xml").read_text()
+          for content, label in [(rules, "cloud backup"), (extraction, "cloud/device transfer")]:
+              if "kb_secure_login_presets.xml" not in content:
+                  raise SystemExit("Secure login storage audit failed: missing " + label + " exclusion.")
+          manifest_text = manifest.read_text()
+          if "@xml/kb_backup_rules" not in manifest_text or "@xml/kb_data_extraction_rules" not in manifest_text:
+              raise SystemExit("Secure login storage audit failed: Android backup exclusions are not attached to the manifest.")
+          main_activity = p.read_text()
+          if "registerPlugin(SecureLoginPresetsPlugin.class);" not in main_activity:
+              raise SystemExit("Secure login storage audit failed: native plugin registration is missing.")
+          print("Android Keystore login preset plugin, encrypted persistence, plugin registration and backup exclusions verified.")
           PY
       - name: Verify native GPS shift-boundary safeguards
         run: |
@@ -1114,8 +1130,8 @@ jobs:
             if [ -n "$value" ]; then present=$((present + 1)); fi
           done
           if [ "$present" -eq 0 ]; then
-            echo "::notice::No stable Android signing key is configured. This run will produce a debug APK for CI only, not an updateable release APK."
-            exit 0
+            echo "::error::A stable owner-controlled Android signing key is required. Refusing to publish a debug-only APK as an installable update."
+            exit 1
           fi
           if [ "$present" -ne 4 ]; then
             echo "::error::Configure all four ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD secrets together."
@@ -1177,7 +1193,6 @@ jobs:
       - name: Assemble debug APK for automated verification
         run: cd android && ./gradlew --no-daemon assembleDebug
       - name: Assemble signed release APK for installation and future native updates
-        if: env.ANDROID_RELEASE_SIGNING_CONFIGURED == 'true'
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -1190,7 +1205,6 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@v4
-        if: env.ANDROID_RELEASE_SIGNING_CONFIGURED == 'true'
         with:
           name: kandb-management-nexus-signed-release-apk
           path: android/app/build/outputs/apk/release/app-release.apk
