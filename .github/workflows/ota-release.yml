@@ -85,7 +85,7 @@ jobs:
           console.log('Prepared Nexus OTA release', version, 'SHA-256', checksum);
           NODE
       - name: Publish OTA release as the canonical latest bundle
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[skip-ota]')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: 'nexus-ota-1.0.${{ github.run_number }}'
