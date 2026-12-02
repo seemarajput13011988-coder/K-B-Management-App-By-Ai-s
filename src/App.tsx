@@ -63,6 +63,9 @@ interface SecureLoginPresetsPlugin {
   deletePreset(options: { id: string }): Promise<{ deleted: boolean }>;
 }
 const SecureLoginPresets = registerPlugin<SecureLoginPresetsPlugin>('SecureLoginPresets');
+// Android WebViews can report the web platform during early Capacitor startup/OTA remounts.
+// The Android user-agent fallback keeps the secure native preset panel visible in that case.
+const isAndroidLoginApp = () => isAndroidLoginApp() || /Android/i.test(navigator.userAgent);
 type Customer = {
   id: string;
   name: string;
@@ -2940,13 +2943,13 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff
  const [presetMessage,setPresetMessage]=useState('');
  const [presetBusy,setPresetBusy]=useState(false);
  useEffect(()=>{
-  if(Capacitor.getPlatform() !== 'android')return;
+  if(!isAndroidLoginApp())return;
   let active=true;
   SecureLoginPresets.listPresets().then(result=>{if(active)setPresets(Array.isArray(result.presets)?result.presets:[]);}).catch(()=>{if(active)setPresetMessage('Secure login presets are unavailable on this app version.');});
   return()=>{active=false;};
  },[]);
  useEffect(()=>{
-  if(!role||!presetsEnabled||Capacitor.getPlatform() !== 'android'){setSelectedPresetId('');return;}
+  if(!role||!presetsEnabled||!isAndroidLoginApp()){setSelectedPresetId('');return;}
   let active=true;
   const savedId=localStorage.getItem('kb-login-preset-active-'+role)||'';
   if(!savedId)return;
@@ -3025,7 +3028,7 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff
   {registrationStatus.status==='rejected' && <button type="button" className="auth-link" onClick={()=>{localStorage.removeItem('kandb-staff-registration');setRegistrationStatus(null);setRegistrationOpen(true);}}>Submit a new request</button>}
  </div> : !registrationOpen?<button type="button" className="auth-link" onClick={()=>{setRegistrationOpen(true);setRegistrationMessage('');}}>Request staff access</button>:<div className="staff-registration-form"><strong>Staff registration request</strong><Field label="Preferred staff ID"><input required minLength={3} maxLength={32} pattern="[a-zA-Z0-9_-]{3,32}" value={registration.userId} onChange={e=>setRegistration({...registration,userId:e.target.value})}/></Field><Field label="Full name"><input required maxLength={80} value={registration.displayName} onChange={e=>setRegistration({...registration,displayName:e.target.value})}/></Field><Field label="Phone (optional)"><input type="tel" inputMode="numeric" pattern="[0-9]{10}" maxLength={10} value={registration.phone} onChange={e=>setRegistration({...registration,phone:e.target.value.replace(/\D/g,'').slice(0,10)})} placeholder="10-digit mobile number"/></Field><Field label="Reason / note (optional)"><textarea rows={2} maxLength={300} value={registration.reason} onChange={e=>setRegistration({...registration,reason:e.target.value})}/></Field><div className="form-actions"><button type="button" className="btn secondary" onClick={()=>setRegistrationOpen(false)}>Cancel</button><button type="button" className="btn primary" disabled={registrationBusy} onClick={e=>{const form=e.currentTarget.closest('.staff-registration-form');const fields=form?.querySelectorAll('input');if(fields && Array.from(fields).every(field=>field.reportValidity()))void submitRegistration();}}>{registrationBusy?'Submitting…':'Submit request'}</button></div></div>}
  {registrationMessage&&<div className={registrationError?'auth-message':'form-hint'}>{registrationMessage}</div>}</>:<>
- {Capacitor.getPlatform() === 'android'&&<section className="login-presets-panel" aria-label="Optional saved login presets">
+ {isAndroidLoginApp()&&<section className="login-presets-panel" aria-label="Optional saved login presets">
   <label className="login-presets-toggle"><input type="checkbox" checked={presetsEnabled} onChange={e=>toggleLoginPresets(e.target.checked)}/> <span>Use saved login presets</span></label>
   <small className="login-presets-note">Optional. Saved logins stay encrypted on this Android device and are excluded from device backup and transfer.</small>
   {presetsEnabled&&<><label className="auth-field"><span>Choose a saved login</span><select value={selectedPresetId} disabled={presetBusy} onChange={e=>void selectLoginPreset(e.target.value)}><option value="">Enter credentials manually</option>{presets.filter(item=>item.role===role).map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
