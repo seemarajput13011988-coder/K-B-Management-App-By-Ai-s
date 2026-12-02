@@ -64,8 +64,8 @@ jobs:
           cp "$ZIP_FILE" nexus-update.zip
           unzip -Z1 nexus-update.zip | grep -q 'index.html' || { echo '::error::OTA archive is missing index.html.'; exit 1; }
           unzip -Z1 nexus-update.zip | grep -q 'ganesh-welcome-original.jpg' || { echo '::error::OTA archive is missing the bundled Ganesh image.'; exit 1; }
-          CSS_ENTRY="$(unzip -Z1 nexus-update.zip | grep -E '(^|/)assets/index-[^/]+\\.css$' | head -n 1)"
-          JS_ENTRY="$(unzip -Z1 nexus-update.zip | grep -E '(^|/)assets/index-[^/]+\\.js$' | head -n 1)"
+          CSS_ENTRY="$(unzip -Z1 nexus-update.zip | grep -E '(^|/)assets/index-[^/]+\.css$' | head -n 1)"
+          JS_ENTRY="$(unzip -Z1 nexus-update.zip | grep -E '(^|/)assets/index-[^/]+\.js$' | head -n 1)"
           if [ -z "$CSS_ENTRY" ] || [ -z "$JS_ENTRY" ]; then
             echo '::error::OTA archive is missing the production app CSS or JavaScript entry bundle.'
             exit 1
