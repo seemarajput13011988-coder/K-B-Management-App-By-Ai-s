@@ -2,7 +2,8 @@ import fs from 'node:fs';
 
 const source = fs.readFileSync('src/InvoiceWorkspace.tsx', 'utf8');
 const checks = [
-  ['invoice dialog uses a bounded flex layout', source.includes('.invoice-modal{display:flex;flex-direction:column')],
+  ['invoice dialog uses a bounded flex layout', source.includes('.invoice-modal{box-sizing:border-box;display:flex;flex-direction:column') && source.includes('height:min(92dvh,calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px))')],
+  ['mobile invoice dialog stays inside the safe viewport', source.includes('align-items:center;justify-content:center;overflow-y:auto') && source.includes('height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px)')],
   ['invoice form is a vertically scrolling flex column', source.includes('.invoice-form{display:flex;flex-direction:column;') && source.includes('min-height:0;overflow-y:auto;overscroll-behavior:contain')],
   ['customer/business inputs cannot shrink or overflow their grid cells', source.includes('.invoice-grid label{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;') && source.includes('.invoice-modal .invoice-grid label>*{width:100%;min-width:0;max-width:100%')],
   ['invoice payable summary is forced to the end of the normal form flow', source.includes('.invoice-submit{position:static!important;inset:auto!important;order:999;') && source.includes('transform:none!important') && !source.includes('position:sticky;bottom:0;z-index:5')],
