@@ -210,6 +210,8 @@ export function router(routes: Record<string, RouterMiddleware[]>) {
       if (!res.headersSent) {
         if (code === 7 || code === 'permission-denied') {
           res.status(503).json({ error: 'K&B database access is unavailable. The server administrator must restore Firestore permissions before this action can continue.' });
+        } else if (code === 8 || code === 'resource-exhausted') {
+          res.status(503).json({ error: 'The K&B database has temporarily reached its Firestore quota. Please wait a little and try again; no changes were confirmed as saved.' });
         } else {
           res.status(500).json({ error: 'Something went wrong. Please try again.' });
         }
