@@ -201,7 +201,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   }).format(currentMoment);
   useEffect(() => {
     let active = true;
-    if (session.user.role !== 'staff' || !Capacitor.isNativePlatform()) return;
+    if (session.user.role !== 'staff' || !Capacitor.getPlatform() === 'android') return;
     if (localStorage.getItem('kb-staff-permissions-v1') === 'done') return;
     // A permission already granted in Android settings should be reused silently.
     Geolocation.checkPermissions().then(permission => {
@@ -456,7 +456,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
           if (seenNotifications.current.has(item.id)) continue;
           seenNotifications.current.add(item.id);
           if (item.read) continue;
-          if (Capacitor.isNativePlatform()) {
+          if (Capacitor.getPlatform() === 'android') {
             try {
               const permission = await LocalNotifications.checkPermissions();
               if (permission.display === 'granted') {
@@ -582,7 +582,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   }
 
   function handlePullStart(event: TouchEvent<HTMLElement>) {
-    if (!Capacitor.isNativePlatform() || getPageScrollTop() > 2 || pullRefreshing) return;
+    if (!Capacitor.getPlatform() === 'android' || getPageScrollTop() > 2 || pullRefreshing) return;
     const target = event.target as HTMLElement;
     if (target.closest('input, textarea, select, button, [contenteditable="true"], .nexus-sidebar-2026')) return;
     pullStartY.current = event.touches[0]?.clientY ?? null;
@@ -590,7 +590,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   }
 
   function handlePullMove(event: TouchEvent<HTMLElement>) {
-    if (!Capacitor.isNativePlatform() || pullStartY.current === null || pullRefreshing) return;
+    if (!Capacitor.getPlatform() === 'android' || pullStartY.current === null || pullRefreshing) return;
     // Re-check the actual document scroller: Android WebView does not always
     // report its scroll position consistently through window.scrollY.
     if (getPageScrollTop() > 2) { resetPullGesture(); return; }
@@ -604,7 +604,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   }
 
   async function handlePullEnd() {
-    if (!Capacitor.isNativePlatform()) return;
+    if (!Capacitor.getPlatform() === 'android') return;
     const shouldRefresh = pullDistanceRef.current >= 72 && !pullRefreshing && getPageScrollTop() <= 2;
     resetPullGesture();
     if (!shouldRefresh) return;
@@ -1061,7 +1061,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
           </section>)}
         </nav>
         <div className="sidebar-bottom">
-          <button className="btn secondary compact" style={{width:'100%',marginBottom:12}} onClick={async()=>{if(Capacitor.isNativePlatform()){const permission=await LocalNotifications.requestPermissions();flash(permission.display==='granted'?'Notifications enabled. You will receive new messages, assigned work and reminders while the app is running.':'Notifications are blocked. Enable them in Android settings.');return;}if(typeof Notification==='undefined'){flash('This browser does not support desktop notifications.');return;}const permission=await Notification.requestPermission();flash(permission==='granted'?'Notifications enabled. You will receive new messages, assigned work and reminders while the app is open.': 'Notifications are blocked. Enable them in your browser settings.');}}>
+          <button className="btn secondary compact" style={{width:'100%',marginBottom:12}} onClick={async()=>{if(Capacitor.getPlatform() === 'android'){const permission=await LocalNotifications.requestPermissions();flash(permission.display==='granted'?'Notifications enabled. You will receive new messages, assigned work and reminders while the app is running.':'Notifications are blocked. Enable them in Android settings.');return;}if(typeof Notification==='undefined'){flash('This browser does not support desktop notifications.');return;}const permission=await Notification.requestPermission();flash(permission==='granted'?'Notifications enabled. You will receive new messages, assigned work and reminders while the app is open.': 'Notifications are blocked. Enable them in your browser settings.');}}>
             <Bell size={15}/> Enable notifications
           </button>
           <div className="user-row">
@@ -1078,7 +1078,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
         <button type="button" className="scrim" aria-label="Close navigation menu" onClick={() => setMobileNav(false)} />
       )}
       <main className="main nexus-main-2026" onTouchStart={handlePullStart} onTouchMove={handlePullMove} onTouchEnd={() => void handlePullEnd()} onTouchCancel={resetPullGesture}>
-        {Capacitor.isNativePlatform() && (pullDistance > 0 || pullRefreshing) && <div className={'nexus-pull-refresh' + (pullRefreshing ? ' is-refreshing' : '')} style={{ height: pullRefreshing ? 48 : Math.max(0, pullDistance) }} role="status" aria-live="polite"><span className="nexus-pull-refresh-icon">↻</span><span>{pullRefreshing ? 'Refreshing…' : pullDistance >= 72 ? 'Release to refresh' : 'Pull to refresh'}</span></div>}
+        {Capacitor.getPlatform() === 'android' && (pullDistance > 0 || pullRefreshing) && <div className={'nexus-pull-refresh' + (pullRefreshing ? ' is-refreshing' : '')} style={{ height: pullRefreshing ? 48 : Math.max(0, pullDistance) }} role="status" aria-live="polite"><span className="nexus-pull-refresh-icon">↻</span><span>{pullRefreshing ? 'Refreshing…' : pullDistance >= 72 ? 'Release to refresh' : 'Pull to refresh'}</span></div>}
         <header className="topbar nexus-topbar-2026">
           <button type="button" className="hamburger" aria-label="Open navigation menu" title="Open menu" onClick={() => { if (window.matchMedia('(min-width: 901px)').matches) setDesktopNavHidden(false); else setMobileNav(true); }}>
             <Menu />
@@ -2287,7 +2287,7 @@ function StaffLocationResponder({ activeShift, userId }: { activeShift: boolean;
     let stopped = false;
     let browserTimer: number | null = null;
     const stopNativeTracking = () => {
-      if (Capacitor.isNativePlatform()) void WorkLocationTracking.stopTracking().catch(() => undefined);
+      if (Capacitor.getPlatform() === 'android') void WorkLocationTracking.stopTracking().catch(() => undefined);
     };
 
     if (!scheduleReady) return;
@@ -2302,7 +2302,7 @@ function StaffLocationResponder({ activeShift, userId }: { activeShift: boolean;
     const reportGpsUnavailable = (reason: string) => {
       if (stopped) return;
       const payload = { reason };
-      const update = Capacitor.isNativePlatform()
+      const update = Capacitor.getPlatform() === 'android'
         ? nativeApiPost('/api/attendance/gps-lost', payload)
         : api.post('/api/attendance/gps-lost', payload);
       void update.catch(() => undefined);
@@ -2351,7 +2351,7 @@ function StaffLocationResponder({ activeShift, userId }: { activeShift: boolean;
       }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 12000 });
     };
 
-    if (Capacitor.isNativePlatform()) {
+    if (Capacitor.getPlatform() === 'android') {
       void publishNative();
     } else {
       publishBrowser();
@@ -2914,7 +2914,7 @@ function App(){
  useEffect(()=>{let live=true;async function restore(){
   // The management website must require fresh credentials after every full page reload.
   // Keep native Android session restoration unchanged so an OTA/WebView restart does not interrupt staff workflows.
-  if(!Capacitor.isNativePlatform()){
+  if(!Capacitor.getPlatform() === 'android'){
     sessionStorage.removeItem('kb-customer-session');
     localStorage.removeItem('kb-customer-session');
     if(live)setChecking(false);
@@ -2940,13 +2940,13 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff
  const [presetMessage,setPresetMessage]=useState('');
  const [presetBusy,setPresetBusy]=useState(false);
  useEffect(()=>{
-  if(!Capacitor.isNativePlatform())return;
+  if(!Capacitor.getPlatform() === 'android')return;
   let active=true;
   SecureLoginPresets.listPresets().then(result=>{if(active)setPresets(Array.isArray(result.presets)?result.presets:[]);}).catch(()=>{if(active)setPresetMessage('Secure login presets are unavailable on this app version.');});
   return()=>{active=false;};
  },[]);
  useEffect(()=>{
-  if(!role||!presetsEnabled||!Capacitor.isNativePlatform()){setSelectedPresetId('');return;}
+  if(!role||!presetsEnabled||!Capacitor.getPlatform() === 'android'){setSelectedPresetId('');return;}
   let active=true;
   const savedId=localStorage.getItem('kb-login-preset-active-'+role)||'';
   if(!savedId)return;
@@ -2962,7 +2962,7 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff
  async function selectLoginPreset(presetId:string){
   setSelectedPresetId(presetId);
   setPresetMessage('');
-  if(!presetId){setId('');setPw('');return;}
+  if(!presetId){if(role)localStorage.removeItem('kb-login-preset-active-'+role);setId('');setPw('');return;}
   if(!presetsEnabled||!role)return;
   setPresetBusy(true);
   try{
@@ -3003,7 +3003,7 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff
  function toggleLoginPresets(enabled:boolean){
   setPresetsEnabled(enabled);localStorage.setItem('kb-login-presets-enabled',enabled?'true':'false');
   setPresetMessage('');
-  if(!enabled){setSelectedPresetId('');setId('');setPw('');}
+  if(!enabled){if(selectedPresetId){setId('');setPw('');}setSelectedPresetId('');}
  }
  const [registrationOpen,setRegistrationOpen]=useState(false);
  const [registration,setRegistration]=useState({userId:'',displayName:'',phone:'',reason:''});
@@ -3025,7 +3025,7 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff
   {registrationStatus.status==='rejected' && <button type="button" className="auth-link" onClick={()=>{localStorage.removeItem('kandb-staff-registration');setRegistrationStatus(null);setRegistrationOpen(true);}}>Submit a new request</button>}
  </div> : !registrationOpen?<button type="button" className="auth-link" onClick={()=>{setRegistrationOpen(true);setRegistrationMessage('');}}>Request staff access</button>:<div className="staff-registration-form"><strong>Staff registration request</strong><Field label="Preferred staff ID"><input required minLength={3} maxLength={32} pattern="[a-zA-Z0-9_-]{3,32}" value={registration.userId} onChange={e=>setRegistration({...registration,userId:e.target.value})}/></Field><Field label="Full name"><input required maxLength={80} value={registration.displayName} onChange={e=>setRegistration({...registration,displayName:e.target.value})}/></Field><Field label="Phone (optional)"><input type="tel" inputMode="numeric" pattern="[0-9]{10}" maxLength={10} value={registration.phone} onChange={e=>setRegistration({...registration,phone:e.target.value.replace(/\D/g,'').slice(0,10)})} placeholder="10-digit mobile number"/></Field><Field label="Reason / note (optional)"><textarea rows={2} maxLength={300} value={registration.reason} onChange={e=>setRegistration({...registration,reason:e.target.value})}/></Field><div className="form-actions"><button type="button" className="btn secondary" onClick={()=>setRegistrationOpen(false)}>Cancel</button><button type="button" className="btn primary" disabled={registrationBusy} onClick={e=>{const form=e.currentTarget.closest('.staff-registration-form');const fields=form?.querySelectorAll('input');if(fields && Array.from(fields).every(field=>field.reportValidity()))void submitRegistration();}}>{registrationBusy?'Submitting…':'Submit request'}</button></div></div>}
  {registrationMessage&&<div className={registrationError?'auth-message':'form-hint'}>{registrationMessage}</div>}</>:<>
- {Capacitor.isNativePlatform()&&<section className="login-presets-panel" aria-label="Optional saved login presets">
+ {Capacitor.getPlatform() === 'android'&&<section className="login-presets-panel" aria-label="Optional saved login presets">
   <label className="login-presets-toggle"><input type="checkbox" checked={presetsEnabled} onChange={e=>toggleLoginPresets(e.target.checked)}/> <span>Use saved login presets</span></label>
   <small className="login-presets-note">Optional. Saved logins stay encrypted on this Android device and are excluded from device backup and transfer.</small>
   {presetsEnabled&&<><label className="auth-field"><span>Choose a saved login</span><select value={selectedPresetId} disabled={presetBusy} onChange={e=>void selectLoginPreset(e.target.value)}><option value="">Enter credentials manually</option>{presets.filter(item=>item.role===role).map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
