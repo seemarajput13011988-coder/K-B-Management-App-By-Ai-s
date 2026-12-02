@@ -64,48 +64,8 @@ jobs:
           cp "$ZIP_FILE" nexus-update.zip
           unzip -Z1 nexus-update.zip | grep -q 'index.html' || { echo '::error::OTA archive is missing index.html.'; exit 1; }
           unzip -Z1 nexus-update.zip | grep -q 'ganesh-welcome-original.jpg' || { echo '::error::OTA archive is missing the bundled Ganesh image.'; exit 1; }
-          CSS_ENTRY="$(unzip -Z1 nexus-update.zip | grep -E '(^|/)assets/index-[^/]+\\.css          import fs from 'node:fs';
-          import crypto from 'node:crypto';
-          const version = '1.0.' + process.env.GITHUB_RUN_NUMBER;
-          const checksum = crypto.createHash('sha256').update(fs.readFileSync('nexus-update.zip')).digest('hex');
-          const manifest = { appId: 'kandbnet.service2010', version, checksum };
-          fs.writeFileSync('ota-manifest.json', JSON.stringify(manifest, null, 2) + String.fromCharCode(10));
-          console.log('Prepared Nexus OTA release', version, 'SHA-256', checksum);
-          NODE
-      - name: Publish OTA release as the canonical latest bundle
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: 'nexus-ota-1.0.${{ github.run_number }}'
-          name: 'K&B Nexus OTA 1.0.${{ github.run_number }}'
-          body: 'Automated web-bundle release. Native Android changes are not included.'
-          files: |
-            nexus-update.zip
-            ota-manifest.json
-          make_latest: true
-          fail_on_unmatched_files: true
- | head -n 1)"
-          JS_ENTRY="$(unzip -Z1 nexus-update.zip | grep -E '(^|/)assets/index-[^/]+\\.js          import fs from 'node:fs';
-          import crypto from 'node:crypto';
-          const version = '1.0.' + process.env.GITHUB_RUN_NUMBER;
-          const checksum = crypto.createHash('sha256').update(fs.readFileSync('nexus-update.zip')).digest('hex');
-          const manifest = { appId: 'kandbnet.service2010', version, checksum };
-          fs.writeFileSync('ota-manifest.json', JSON.stringify(manifest, null, 2) + String.fromCharCode(10));
-          console.log('Prepared Nexus OTA release', version, 'SHA-256', checksum);
-          NODE
-      - name: Publish OTA release as the canonical latest bundle
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: 'nexus-ota-1.0.${{ github.run_number }}'
-          name: 'K&B Nexus OTA 1.0.${{ github.run_number }}'
-          body: 'Automated web-bundle release. Native Android changes are not included.'
-          files: |
-            nexus-update.zip
-            ota-manifest.json
-          make_latest: true
-          fail_on_unmatched_files: true
- | head -n 1)"
+          CSS_ENTRY="$(unzip -Z1 nexus-update.zip | grep -E '(^|/)assets/index-[^/]+\\.css$' | head -n 1)"
+          JS_ENTRY="$(unzip -Z1 nexus-update.zip | grep -E '(^|/)assets/index-[^/]+\\.js$' | head -n 1)"
           if [ -z "$CSS_ENTRY" ] || [ -z "$JS_ENTRY" ]; then
             echo '::error::OTA archive is missing the production app CSS or JavaScript entry bundle.'
             exit 1
