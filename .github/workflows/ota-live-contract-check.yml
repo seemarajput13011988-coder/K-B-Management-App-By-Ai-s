@@ -3,7 +3,11 @@ name: K&B OTA live contract verification
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/ota-live-contract-check.yml']
+    paths:
+      - '.github/workflows/ota-live-contract-check.yml'
+      - 'src/InvoiceWorkspace.tsx'
+      - 'scripts/audit-invoice-layout.mjs'
+      - '.github/workflows/ota-release.yml'
   workflow_dispatch:
 
 permissions:
