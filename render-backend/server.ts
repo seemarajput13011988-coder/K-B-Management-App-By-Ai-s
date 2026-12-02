@@ -74,7 +74,12 @@ app.post('/internal/jobs/tick', async (req,res) => {
   catch (error) { console.error('Scheduled tick failed:',error instanceof Error?error.message:String(error)); res.status(500).json({error:'Scheduled check failed.'}); }
 });
 app.use(legacyHandler);
-app.use((req,res,next)=>{void apiHandler(req,res).catch(next);});
+app.use((req,res,next)=>{
+  void apiHandler(req,res,()=>{
+    console.error('[K&B_API_ROUTE_NOT_FOUND]', JSON.stringify({ method: String(req.method || ''), path: String(req.path || ''), originalUrl: String(req.originalUrl || '') }));
+    if (!res.headersSent) res.status(404).json({ error: 'API route was not found.', method: String(req.method || ''), path: String(req.path || '') });
+  }).catch(next);
+});
 app.use((error: any, req: any, res: any, next: any) => {
   const code = error && typeof error === 'object' ? error.code : undefined;
   console.error('[K&B_API_REQUEST_FAILED]', JSON.stringify({
