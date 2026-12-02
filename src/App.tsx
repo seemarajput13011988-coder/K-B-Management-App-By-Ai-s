@@ -201,7 +201,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   }).format(currentMoment);
   useEffect(() => {
     let active = true;
-    if (session.user.role !== 'staff' || !Capacitor.getPlatform() === 'android') return;
+    if (session.user.role !== 'staff' || Capacitor.getPlatform() !== 'android') return;
     if (localStorage.getItem('kb-staff-permissions-v1') === 'done') return;
     // A permission already granted in Android settings should be reused silently.
     Geolocation.checkPermissions().then(permission => {
@@ -582,7 +582,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   }
 
   function handlePullStart(event: TouchEvent<HTMLElement>) {
-    if (!Capacitor.getPlatform() === 'android' || getPageScrollTop() > 2 || pullRefreshing) return;
+    if (Capacitor.getPlatform() !== 'android' || getPageScrollTop() > 2 || pullRefreshing) return;
     const target = event.target as HTMLElement;
     if (target.closest('input, textarea, select, button, [contenteditable="true"], .nexus-sidebar-2026')) return;
     pullStartY.current = event.touches[0]?.clientY ?? null;
@@ -590,7 +590,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   }
 
   function handlePullMove(event: TouchEvent<HTMLElement>) {
-    if (!Capacitor.getPlatform() === 'android' || pullStartY.current === null || pullRefreshing) return;
+    if (Capacitor.getPlatform() !== 'android' || pullStartY.current === null || pullRefreshing) return;
     // Re-check the actual document scroller: Android WebView does not always
     // report its scroll position consistently through window.scrollY.
     if (getPageScrollTop() > 2) { resetPullGesture(); return; }
@@ -604,7 +604,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   }
 
   async function handlePullEnd() {
-    if (!Capacitor.getPlatform() === 'android') return;
+    if (Capacitor.getPlatform() !== 'android') return;
     const shouldRefresh = pullDistanceRef.current >= 72 && !pullRefreshing && getPageScrollTop() <= 2;
     resetPullGesture();
     if (!shouldRefresh) return;
@@ -2914,7 +2914,7 @@ function App(){
  useEffect(()=>{let live=true;async function restore(){
   // The management website must require fresh credentials after every full page reload.
   // Keep native Android session restoration unchanged so an OTA/WebView restart does not interrupt staff workflows.
-  if(!Capacitor.getPlatform() === 'android'){
+  if(Capacitor.getPlatform() !== 'android'){
     sessionStorage.removeItem('kb-customer-session');
     localStorage.removeItem('kb-customer-session');
     if(live)setChecking(false);
@@ -2940,13 +2940,13 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff
  const [presetMessage,setPresetMessage]=useState('');
  const [presetBusy,setPresetBusy]=useState(false);
  useEffect(()=>{
-  if(!Capacitor.getPlatform() === 'android')return;
+  if(Capacitor.getPlatform() !== 'android')return;
   let active=true;
   SecureLoginPresets.listPresets().then(result=>{if(active)setPresets(Array.isArray(result.presets)?result.presets:[]);}).catch(()=>{if(active)setPresetMessage('Secure login presets are unavailable on this app version.');});
   return()=>{active=false;};
  },[]);
  useEffect(()=>{
-  if(!role||!presetsEnabled||!Capacitor.getPlatform() === 'android'){setSelectedPresetId('');return;}
+  if(!role||!presetsEnabled||Capacitor.getPlatform() !== 'android'){setSelectedPresetId('');return;}
   let active=true;
   const savedId=localStorage.getItem('kb-login-preset-active-'+role)||'';
   if(!savedId)return;
