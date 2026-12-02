@@ -3027,6 +3027,7 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff
  {registrationMessage&&<div className={registrationError?'auth-message':'form-hint'}>{registrationMessage}</div>}</>:<>
  {Capacitor.isNativePlatform()&&<section className="login-presets-panel" aria-label="Optional saved login presets">
   <label className="login-presets-toggle"><input type="checkbox" checked={presetsEnabled} onChange={e=>toggleLoginPresets(e.target.checked)}/> <span>Use saved login presets</span></label>
+  <small className="login-presets-note">Optional. Saved logins stay encrypted on this Android device and are excluded from device backup and transfer.</small>
   {presetsEnabled&&<><label className="auth-field"><span>Choose a saved login</span><select value={selectedPresetId} disabled={presetBusy} onChange={e=>void selectLoginPreset(e.target.value)}><option value="">Enter credentials manually</option>{presets.filter(item=>item.role===role).map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
   <div className="form-actions"><button type="button" className="btn secondary" disabled={presetBusy||!id.trim()||!pw} onClick={()=>void saveLoginPreset()}>{presetBusy?'Please wait…':'Save this login'}</button><button type="button" className="btn secondary" disabled={presetBusy||!selectedPresetId} onClick={()=>void deleteLoginPreset()}>Delete preset</button></div></>}
   {presetMessage&&<div className="form-hint" role="status">{presetMessage}</div>}
