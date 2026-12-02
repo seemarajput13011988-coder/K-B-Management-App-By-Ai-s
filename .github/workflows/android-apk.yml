@@ -1016,6 +1016,34 @@ jobs:
               p.write_text(s)
           if registration not in p.read_text():
               raise SystemExit("SecureLoginPresetsPlugin was not registered")
+          # Saved credentials must never be copied by Android cloud backup or device transfer.
+          import xml.etree.ElementTree as ET
+          res_xml = Path("android/app/src/main/res/xml")
+          res_xml.mkdir(parents=True, exist_ok=True)
+          backup_rules = res_xml / "kb_backup_rules.xml"
+          backup_rules.write_text('''<?xml version="1.0" encoding="utf-8"?>
+          <full-backup-content>
+            <exclude domain="sharedpref" path="kb_secure_login_presets.xml" />
+          </full-backup-content>
+          ''')
+          extraction_rules = res_xml / "kb_data_extraction_rules.xml"
+          extraction_rules.write_text('''<?xml version="1.0" encoding="utf-8"?>
+          <data-extraction-rules>
+            <cloud-backup>
+              <exclude domain="sharedpref" path="kb_secure_login_presets.xml" />
+            </cloud-backup>
+            <device-transfer>
+              <exclude domain="sharedpref" path="kb_secure_login_presets.xml" />
+            </device-transfer>
+          </data-extraction-rules>
+          ''')
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          android_ns = "{http://schemas.android.com/apk/res/android}"
+          root.set(android_ns + "fullBackupContent", "@xml/kb_backup_rules")
+          root.set(android_ns + "dataExtractionRules", "@xml/kb_data_extraction_rules")
+          tree.write(manifest, encoding="utf-8", xml_declaration=True)
           source = Path("android/app/src/main/java/kandbnet/service2010/SecureLoginPresetsPlugin.java").read_text()
           for required in ["AndroidKeyStore", "AES/GCM/NoPadding", "encryptedCredentials", "deletePreset", "listPresets"]:
               if required not in source:
