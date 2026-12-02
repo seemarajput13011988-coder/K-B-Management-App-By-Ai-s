@@ -806,6 +806,222 @@ jobs:
           if "registerPlugin(WorkLocationTrackingPlugin.class);" not in s:
               raise SystemExit("Could not register WorkLocationTrackingPlugin in MainActivity")
           PY
+      - name: Install Android Keystore-backed login preset storage
+        run: |
+          PACKAGE_DIR=android/app/src/main/java/kandbnet/service2010
+          mkdir -p "$PACKAGE_DIR"
+          cat > "$PACKAGE_DIR/SecureLoginPresetsPlugin.java" <<'JAVA'
+          package kandbnet.service2010;
+
+          import android.content.Context;
+          import android.content.SharedPreferences;
+          import android.security.keystore.KeyGenParameterSpec;
+          import android.security.keystore.KeyProperties;
+          import android.util.Base64;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+          import java.io.ByteArrayOutputStream;
+          import java.nio.charset.StandardCharsets;
+          import java.security.KeyStore;
+          import java.util.UUID;
+          import javax.crypto.Cipher;
+          import javax.crypto.KeyGenerator;
+          import javax.crypto.SecretKey;
+          import javax.crypto.spec.GCMParameterSpec;
+
+          @CapacitorPlugin(name = "SecureLoginPresets")
+          public class SecureLoginPresetsPlugin extends Plugin {
+            private static final String PREFS = "kb_secure_login_presets";
+            private static final String KEY_DATA = "encrypted_presets";
+            private static final String KEY_ALIAS = "kb_login_presets_aes_v1";
+            private static final String TRANSFORMATION = "AES/GCM/NoPadding";
+
+            private SharedPreferences preferences() {
+              return getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            }
+
+            private SecretKey encryptionKey() throws Exception {
+              KeyStore store = KeyStore.getInstance("AndroidKeyStore");
+              store.load(null);
+              if (store.containsAlias(KEY_ALIAS)) return (SecretKey) store.getKey(KEY_ALIAS, null);
+              KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+              generator.init(new KeyGenParameterSpec.Builder(KEY_ALIAS,
+                  KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                  .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                  .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                  .setRandomizedEncryptionRequired(true)
+                  .build());
+              return generator.generateKey();
+            }
+
+            private String encrypt(String plainText) throws Exception {
+              Cipher cipher = Cipher.getInstance(TRANSFORMATION);
+              cipher.init(Cipher.ENCRYPT_MODE, encryptionKey());
+              byte[] encrypted = cipher.doFinal(plainText.getBytes(StandardCharsets.UTF_8));
+              ByteArrayOutputStream output = new ByteArrayOutputStream();
+              output.write(cipher.getIV());
+              output.write(encrypted);
+              return Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP);
+            }
+
+            private String decrypt(String encoded) throws Exception {
+              byte[] packed = Base64.decode(encoded, Base64.NO_WRAP);
+              if (packed.length <= 12) throw new IllegalArgumentException("Saved login data is invalid.");
+              byte[] iv = new byte[12];
+              byte[] encrypted = new byte[packed.length - 12];
+              System.arraycopy(packed, 0, iv, 0, 12);
+              System.arraycopy(packed, 12, encrypted, 0, encrypted.length);
+              Cipher cipher = Cipher.getInstance(TRANSFORMATION);
+              cipher.init(Cipher.DECRYPT_MODE, encryptionKey(), new GCMParameterSpec(128, iv));
+              return new String(cipher.doFinal(encrypted), StandardCharsets.UTF_8);
+            }
+
+            private JSONArray readEntries() throws Exception {
+              String raw = preferences().getString(KEY_DATA, "[]");
+              return new JSONArray(raw == null ? "[]" : raw);
+            }
+
+            private void writeEntries(JSONArray entries) {
+              if (!preferences().edit().putString(KEY_DATA, entries.toString()).commit()) {
+                throw new IllegalStateException("Android could not save the encrypted login preset.");
+              }
+            }
+
+            @PluginMethod
+            public void listPresets(PluginCall call) {
+              try {
+                JSONArray entries = readEntries();
+                JSONArray visible = new JSONArray();
+                for (int i = 0; i < entries.length(); i++) {
+                  JSONObject item = entries.getJSONObject(i);
+                  JSONObject safe = new JSONObject();
+                  safe.put("id", item.getString("id"));
+                  safe.put("role", item.getString("role"));
+                  safe.put("label", item.getString("label"));
+                  visible.put(safe);
+                }
+                JSObject result = new JSObject();
+                result.put("presets", visible);
+                call.resolve(result);
+              } catch (Exception error) {
+                call.reject("Could not read secure login presets: " + error.getMessage(), error);
+              }
+            }
+
+            @PluginMethod
+            public void getPreset(PluginCall call) {
+              String id = call.getString("id");
+              if (id == null || id.trim().isEmpty()) { call.reject("A preset ID is required."); return; }
+              try {
+                JSONArray entries = readEntries();
+                for (int i = 0; i < entries.length(); i++) {
+                  JSONObject item = entries.getJSONObject(i);
+                  if (id.equals(item.optString("id"))) {
+                    JSONObject credentials = new JSONObject(decrypt(item.getString("encryptedCredentials")));
+                    JSObject result = new JSObject();
+                    result.put("id", item.getString("id"));
+                    result.put("role", item.getString("role"));
+                    result.put("label", item.getString("label"));
+                    result.put("username", credentials.getString("username"));
+                    result.put("password", credentials.getString("password"));
+                    call.resolve(result);
+                    return;
+                  }
+                }
+                call.reject("This saved login no longer exists on this device.");
+              } catch (Exception error) {
+                call.reject("Could not unlock this saved login: " + error.getMessage(), error);
+              }
+            }
+
+            @PluginMethod
+            public void savePreset(PluginCall call) {
+              String role = call.getString("role");
+              String label = call.getString("label");
+              String username = call.getString("username");
+              String password = call.getString("password");
+              if (!"admin".equals(role) && !"staff".equals(role)) { call.reject("Choose a valid account type."); return; }
+              if (label == null || label.trim().isEmpty() || label.length() > 48 ||
+                  username == null || username.trim().isEmpty() || password == null || password.isEmpty()) {
+                call.reject("A preset name, username, and password are required."); return;
+              }
+              try {
+                JSONObject credentials = new JSONObject();
+                credentials.put("username", username);
+                credentials.put("password", password);
+                String encrypted = encrypt(credentials.toString());
+                JSONArray oldEntries = readEntries();
+                JSONArray nextEntries = new JSONArray();
+                for (int i = 0; i < oldEntries.length(); i++) {
+                  JSONObject existing = oldEntries.getJSONObject(i);
+                  if (!role.equals(existing.optString("role")) || !label.trim().equals(existing.optString("label"))) {
+                    nextEntries.put(existing);
+                  }
+                }
+                String id = UUID.randomUUID().toString();
+                JSONObject entry = new JSONObject();
+                entry.put("id", id);
+                entry.put("role", role);
+                entry.put("label", label.trim());
+                entry.put("encryptedCredentials", encrypted);
+                nextEntries.put(entry);
+                writeEntries(nextEntries);
+                JSObject result = new JSObject();
+                result.put("id", id);
+                result.put("saved", true);
+                call.resolve(result);
+              } catch (Exception error) {
+                call.reject("Could not securely save this login: " + error.getMessage(), error);
+              }
+            }
+
+            @PluginMethod
+            public void deletePreset(PluginCall call) {
+              String id = call.getString("id");
+              if (id == null || id.trim().isEmpty()) { call.reject("A preset ID is required."); return; }
+              try {
+                JSONArray oldEntries = readEntries();
+                JSONArray nextEntries = new JSONArray();
+                boolean removed = false;
+                for (int i = 0; i < oldEntries.length(); i++) {
+                  JSONObject item = oldEntries.getJSONObject(i);
+                  if (id.equals(item.optString("id"))) removed = true;
+                  else nextEntries.put(item);
+                }
+                writeEntries(nextEntries);
+                JSObject result = new JSObject();
+                result.put("deleted", removed);
+                call.resolve(result);
+              } catch (Exception error) {
+                call.reject("Could not delete this saved login: " + error.getMessage(), error);
+              }
+            }
+          }
+          JAVA
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/java/kandbnet/service2010/MainActivity.java")
+          s = p.read_text()
+          registration = "registerPlugin(SecureLoginPresetsPlugin.class);"
+          if registration not in s:
+              anchor = "registerPlugin(DocumentSaverPlugin.class);"
+              if anchor not in s:
+                  raise SystemExit("MainActivity plugin registration anchor was not found")
+              s = s.replace(anchor, anchor + "\\n      " + registration)
+              p.write_text(s)
+          if registration not in p.read_text():
+              raise SystemExit("SecureLoginPresetsPlugin was not registered")
+          source = Path("android/app/src/main/java/kandbnet/service2010/SecureLoginPresetsPlugin.java").read_text()
+          for required in ["AndroidKeyStore", "AES/GCM/NoPadding", "encryptedCredentials", "deletePreset", "listPresets"]:
+              if required not in source:
+                  raise SystemExit("Secure login storage audit failed: " + required)
+          print("Android Keystore login preset plugin created and registered.")
+          PY
       - name: Verify native GPS shift-boundary safeguards
         run: |
           python3 - <<'PY'
