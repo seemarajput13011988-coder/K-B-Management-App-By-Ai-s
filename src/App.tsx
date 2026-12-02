@@ -55,6 +55,14 @@ const getToken=()=>{try{return (JSON.parse(sessionStorage.getItem('kb-customer-s
 const api={get:(url:string)=>client.get(url+(url.includes('?')?'&':'?')+'sessionToken='+encodeURIComponent(getToken())),post:(url:string,data?:Record<string,unknown>)=>client.post(url,{...(data||{}),sessionToken:getToken()}),put:(url:string,data?:Record<string,unknown>)=>client.put(url,{...(data||{}),sessionToken:getToken()}),delete:(url:string)=>client.delete(url+'?sessionToken='+encodeURIComponent(getToken()))};
 interface WorkLocationTrackingPlugin { startTracking(options: { token: string; apiBaseUrl: string; attendanceId?: string; scheduledEndAt?: string }): Promise<{ started: boolean }>; stopTracking(): Promise<{ stopped: boolean }>; }
 const WorkLocationTracking = registerPlugin<WorkLocationTrackingPlugin>('WorkLocationTracking');
+interface SecureLoginPreset { id: string; role: 'admin' | 'staff'; label: string; }
+interface SecureLoginPresetsPlugin {
+  listPresets(): Promise<{ presets: SecureLoginPreset[] }>;
+  getPreset(options: { id: string }): Promise<{ id: string; role: 'admin' | 'staff'; label: string; username: string; password: string }>;
+  savePreset(options: { role: 'admin' | 'staff'; label: string; username: string; password: string }): Promise<{ id: string; saved: boolean }>;
+  deletePreset(options: { id: string }): Promise<{ deleted: boolean }>;
+}
+const SecureLoginPresets = registerPlugin<SecureLoginPresetsPlugin>('SecureLoginPresets');
 type Customer = {
   id: string;
   name: string;
@@ -2926,6 +2934,77 @@ function App(){
 function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff')=>Promise<void>}){
  const [role,setRole]=useState<'admin'|'staff'|null>(null);
  const [id,setId]=useState(''),[pw,setPw]=useState(''),[msg,setMsg]=useState('');
+ const [presets,setPresets]=useState<SecureLoginPreset[]>([]);
+ const [presetsEnabled,setPresetsEnabled]=useState(()=>localStorage.getItem('kb-login-presets-enabled')!=='false');
+ const [selectedPresetId,setSelectedPresetId]=useState('');
+ const [presetMessage,setPresetMessage]=useState('');
+ const [presetBusy,setPresetBusy]=useState(false);
+ useEffect(()=>{
+  if(!Capacitor.isNativePlatform())return;
+  let active=true;
+  SecureLoginPresets.listPresets().then(result=>{if(active)setPresets(Array.isArray(result.presets)?result.presets:[]);}).catch(()=>{if(active)setPresetMessage('Secure login presets are unavailable on this app version.');});
+  return()=>{active=false;};
+ },[]);
+ useEffect(()=>{
+  if(!role||!presetsEnabled||!Capacitor.isNativePlatform()){setSelectedPresetId('');return;}
+  let active=true;
+  const savedId=localStorage.getItem('kb-login-preset-active-'+role)||'';
+  if(!savedId)return;
+  SecureLoginPresets.getPreset({id:savedId}).then(saved=>{
+   if(active&&saved.role===role){setId(saved.username);setPw(saved.password);setSelectedPresetId(saved.id);}
+  }).catch(()=>{localStorage.removeItem('kb-login-preset-active-'+role);});
+  return()=>{active=false;};
+ },[role,presetsEnabled]);
+ async function refreshLoginPresets(){
+  const result=await SecureLoginPresets.listPresets();
+  setPresets(Array.isArray(result.presets)?result.presets:[]);
+ }
+ async function selectLoginPreset(presetId:string){
+  setSelectedPresetId(presetId);
+  setPresetMessage('');
+  if(!presetId){setId('');setPw('');return;}
+  if(!presetsEnabled||!role)return;
+  setPresetBusy(true);
+  try{
+   const saved=await SecureLoginPresets.getPreset({id:presetId});
+   if(saved.role!==role)throw new Error('This preset belongs to another sign-in type.');
+   setId(saved.username);setPw(saved.password);
+   localStorage.setItem('kb-login-preset-active-'+role,presetId);
+  }catch(error){setPresetMessage(error instanceof Error?error.message:'Could not load this saved login.');}
+  finally{setPresetBusy(false);}
+ }
+ async function saveLoginPreset(){
+  if(!role||!id.trim()||!pw||presetBusy)return;
+  const label=window.prompt('Give this saved login a name, such as “My admin account”.');
+  if(!label?.trim())return;
+  setPresetBusy(true);setPresetMessage('');
+  try{
+   const result=await SecureLoginPresets.savePreset({role,label:label.trim().slice(0,48),username:id.trim(),password:pw});
+   await refreshLoginPresets();
+   setSelectedPresetId(result.id);
+   localStorage.setItem('kb-login-preset-active-'+role,result.id);
+   setPresetMessage('Login preset saved securely on this device.');
+  }catch(error){setPresetMessage(error instanceof Error?error.message:'Could not save this login preset.');}
+  finally{setPresetBusy(false);}
+ }
+ async function deleteLoginPreset(){
+  if(!selectedPresetId||presetBusy)return;
+  if(!window.confirm('Delete this saved login from this device?'))return;
+  setPresetBusy(true);setPresetMessage('');
+  try{
+   await SecureLoginPresets.deletePreset({id:selectedPresetId});
+   if(role)localStorage.removeItem('kb-login-preset-active-'+role);
+   setSelectedPresetId('');setId('');setPw('');
+   await refreshLoginPresets();
+   setPresetMessage('Saved login deleted from this device.');
+  }catch(error){setPresetMessage(error instanceof Error?error.message:'Could not delete this preset.');}
+  finally{setPresetBusy(false);}
+ }
+ function toggleLoginPresets(enabled:boolean){
+  setPresetsEnabled(enabled);localStorage.setItem('kb-login-presets-enabled',enabled?'true':'false');
+  setPresetMessage('');
+  if(!enabled){setSelectedPresetId('');setId('');setPw('');}
+ }
  const [registrationOpen,setRegistrationOpen]=useState(false);
  const [registration,setRegistration]=useState({userId:'',displayName:'',phone:'',reason:''});
  const [registrationBusy,setRegistrationBusy]=useState(false);
@@ -2933,7 +3012,7 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff
  const [registrationError,setRegistrationError]=useState(false);
  const [registrationStatus,setRegistrationStatus]=useState<{status:'pending'|'approved'|'rejected';createdAt:string;reviewedAt?:string|null;reviewedByName?:string|null}|null>(null);
  useEffect(()=>{let stopped=false;let saved:{id:string;trackingCode:string}|null=null;try{const raw=localStorage.getItem('kandb-staff-registration');if(raw)saved=JSON.parse(raw) as {id:string;trackingCode:string};}catch{localStorage.removeItem('kandb-staff-registration');}if(!saved)return;const poll=()=>getStaffRegistrationStatus(saved!.id,saved!.trackingCode).then(result=>{if(!stopped)setRegistrationStatus(result);}).catch(()=>{if(!stopped){localStorage.removeItem('kandb-staff-registration');setRegistrationStatus(null);}});void poll();const timer=window.setInterval(poll,20000);return()=>{stopped=true;window.clearInterval(timer);};},[]);
- function choose(nextRole:'admin'|'staff'){setRole(nextRole);setId('');setPw('');setMsg('');}
+ function choose(nextRole:'admin'|'staff'){setRole(nextRole);setId('');setPw('');setMsg('');setPresetMessage('');setSelectedPresetId('');}
  const [loginBusy,setLoginBusy]=useState(false);
  async function submit(e:FormEvent){e.preventDefault();if(loginBusy)return;setLoginBusy(true);setMsg('');try{if(role)await onLogin(id,pw,role);}catch(err){setMsg(err instanceof Error?err.message:'Sign-in failed.');}finally{setLoginBusy(false);}}
  async function submitRegistration(){setRegistrationBusy(true);setRegistrationMessage('');setRegistrationError(false);try{const result=await submitStaffRegistrationRequest(registration);localStorage.setItem('kandb-staff-registration',JSON.stringify({id:result.id,trackingCode:result.trackingCode}));setRegistrationStatus({status:'pending',createdAt:new Date().toISOString()});setRegistrationMessage(result.message);setRegistrationOpen(false);setRegistration({userId:'',displayName:'',phone:'',reason:''});}catch(err){setRegistrationMessage(err instanceof Error?err.message:'Could not submit your request.');setRegistrationError(true);}finally{setRegistrationBusy(false);}}
@@ -2946,6 +3025,12 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff
   {registrationStatus.status==='rejected' && <button type="button" className="auth-link" onClick={()=>{localStorage.removeItem('kandb-staff-registration');setRegistrationStatus(null);setRegistrationOpen(true);}}>Submit a new request</button>}
  </div> : !registrationOpen?<button type="button" className="auth-link" onClick={()=>{setRegistrationOpen(true);setRegistrationMessage('');}}>Request staff access</button>:<div className="staff-registration-form"><strong>Staff registration request</strong><Field label="Preferred staff ID"><input required minLength={3} maxLength={32} pattern="[a-zA-Z0-9_-]{3,32}" value={registration.userId} onChange={e=>setRegistration({...registration,userId:e.target.value})}/></Field><Field label="Full name"><input required maxLength={80} value={registration.displayName} onChange={e=>setRegistration({...registration,displayName:e.target.value})}/></Field><Field label="Phone (optional)"><input type="tel" inputMode="numeric" pattern="[0-9]{10}" maxLength={10} value={registration.phone} onChange={e=>setRegistration({...registration,phone:e.target.value.replace(/\D/g,'').slice(0,10)})} placeholder="10-digit mobile number"/></Field><Field label="Reason / note (optional)"><textarea rows={2} maxLength={300} value={registration.reason} onChange={e=>setRegistration({...registration,reason:e.target.value})}/></Field><div className="form-actions"><button type="button" className="btn secondary" onClick={()=>setRegistrationOpen(false)}>Cancel</button><button type="button" className="btn primary" disabled={registrationBusy} onClick={e=>{const form=e.currentTarget.closest('.staff-registration-form');const fields=form?.querySelectorAll('input');if(fields && Array.from(fields).every(field=>field.reportValidity()))void submitRegistration();}}>{registrationBusy?'Submitting…':'Submit request'}</button></div></div>}
  {registrationMessage&&<div className={registrationError?'auth-message':'form-hint'}>{registrationMessage}</div>}</>:<>
+ {Capacitor.isNativePlatform()&&<section className="login-presets-panel" aria-label="Optional saved login presets">
+  <label className="login-presets-toggle"><input type="checkbox" checked={presetsEnabled} onChange={e=>toggleLoginPresets(e.target.checked)}/> <span>Use saved login presets</span></label>
+  {presetsEnabled&&<><label className="auth-field"><span>Choose a saved login</span><select value={selectedPresetId} disabled={presetBusy} onChange={e=>void selectLoginPreset(e.target.value)}><option value="">Enter credentials manually</option>{presets.filter(item=>item.role===role).map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+  <div className="form-actions"><button type="button" className="btn secondary" disabled={presetBusy||!id.trim()||!pw} onClick={()=>void saveLoginPreset()}>{presetBusy?'Please wait…':'Save this login'}</button><button type="button" className="btn secondary" disabled={presetBusy||!selectedPresetId} onClick={()=>void deleteLoginPreset()}>Delete preset</button></div></>}
+  {presetMessage&&<div className="form-hint" role="status">{presetMessage}</div>}
+ </section>}
  <label className="auth-field"><span>{role==='admin'?'Admin username':'Staff user ID'}</span><input value={id} onChange={e=>setId(e.target.value)} required autoComplete="username" placeholder={role==='admin'?'Enter your admin username':'Enter your staff ID'}/></label><label className="auth-field"><span>Password</span><input type="password" value={pw} onChange={e=>setPw(e.target.value)} required autoComplete="current-password"/></label>
  {msg&&<div className="auth-message">{msg}</div>}<button className="btn primary auth-submit" disabled={loginBusy}>{loginBusy?'Connecting securely…':'Sign in securely'}</button><button type="button" className="auth-link" onClick={()=>{setRole(null);setId('');setPw('');setMsg('');}}>← Choose another sign-in</button>
  </>}
