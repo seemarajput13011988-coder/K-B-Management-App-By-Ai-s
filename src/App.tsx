@@ -66,6 +66,7 @@ const SecureLoginPresets = registerPlugin<SecureLoginPresetsPlugin>('SecureLogin
 // Android WebViews can report the web platform during early Capacitor startup/OTA remounts.
 // The Android user-agent fallback keeps the secure native preset panel visible in that case.
 // This is visibility detection only; credential reads/writes still go through the native encrypted plugin.
+// Release verification: keep this fallback covered by the signed Android build.
 const isAndroidLoginApp = () => Capacitor.getPlatform() === 'android' || /Android/i.test(navigator.userAgent);
 type Customer = {
   id: string;
