@@ -677,9 +677,9 @@ button{cursor:pointer}
 
 /* Continuous typewriter treatment — reserved for the two cinematic hero headlines only */
 @keyframes knx-special-type-loop {
-  0%, 4% { clip-path: inset(0 100% 0 0); }
-  34%, 72% { clip-path: inset(0 0 0 0); }
-  96%, 100% { clip-path: inset(0 100% 0 0); }
+  0%, 4% { -webkit-clip-path: inset(0 100% 0 0); clip-path: inset(0 100% 0 0); }
+  34%, 72% { -webkit-clip-path: inset(0 0 0 0); clip-path: inset(0 0 0 0); }
+  96%, 100% { -webkit-clip-path: inset(0 100% 0 0); clip-path: inset(0 100% 0 0); }
 }
 @keyframes knx-special-caret-loop {
   0%, 48% { border-right-color: #79e6dc; }
@@ -692,6 +692,8 @@ button{cursor:pointer}
   max-width: 100%;
   border-right: 2px solid #79e6dc;
   padding-right: .09em;
+  -webkit-animation: knx-special-type-loop 7s steps(36, end) infinite,
+                     knx-special-caret-loop .72s step-end infinite;
   animation: knx-special-type-loop 7s steps(36, end) infinite,
              knx-special-caret-loop .72s step-end infinite;
 }
