@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap');
 :root{font-family:'DM Sans',sans-serif;color:#f4f5fa;background:#090c18;font-synthesis:none}
 *{box-sizing:border-box}
 html,body,#root{margin:0;min-height:100%;background:#090c18}
@@ -169,7 +169,6 @@ button{cursor:pointer}
 
 
 /* Design Lab evolution: cinematic typography, adaptive themes and premium plan cards */
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap');
 .knx-app{font-family:'DM Sans',sans-serif;isolation:isolate;transition:background .45s ease,color .35s ease}
 .knx-brand b,.knx-section h2,.knx-page-title-row h1,.knx-hero-copy h2,.knx-plan-feature-info h3,.knx-plan-card h3,.knx-promo-band h2,.knx-cinema-ad h2{font-family:'Space Grotesk','Manrope',sans-serif}
 .knx-section h2 em,.knx-hero-copy h2 em,.knx-promo-band h2 em,.knx-cinema-ad h2 em{font-family:'Playfair Display',serif;font-weight:600}
@@ -258,3 +257,13 @@ button{cursor:pointer}
 @media(max-width:900px){.knx-theme-control>span{display:none}.knx-theme-control button{padding:6px}.knx-ad-orb{right:3%;width:190px;height:190px}}
 @media(max-width:680px){.knx-theme-control{gap:1px}.knx-theme-control button{font-size:7px;padding:6px 5px}.knx-cinema-ad{min-height:350px;padding:30px 23px;margin-bottom:48px;align-items:flex-start}.knx-cinema-copy{max-width:100%}.knx-cinema-ad h2{font-size:39px;max-width:290px}.knx-cinema-ad p{font-size:10px;max-width:260px}.knx-ad-orb{width:120px;height:120px;right:-20px;top:auto;bottom:2%;transform:none;opacity:.65;font-size:58px}.knx-ad-label{right:18px;bottom:10px;font-size:6px}}
 @media(prefers-reduced-motion:reduce){.knx-page-title-row h1,.knx-hero-copy h2,.knx-plan-extra-details{animation:none!important}.knx-cinema-ad:before{animation:none!important}}
+
+@media(max-width:680px){
+  .knx-header-actions{gap:4px}
+  .knx-theme-control{max-width:104px;overflow:hidden}
+  .knx-theme-control button{font-size:6px;padding:5px 4px}
+  .knx-language{gap:4px;padding:7px}
+  .knx-language select{font-size:9px;max-width:35px}
+  .knx-login-btn{padding:8px 9px;font-size:8px;gap:3px}
+  .knx-login-btn svg{width:12px}
+}
