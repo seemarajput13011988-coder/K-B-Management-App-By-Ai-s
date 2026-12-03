@@ -1,5 +1,5 @@
 import express from 'express';
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import cors from 'cors';
 import { apiHandler } from './api-handler.js';
 import { handler as legacyHandler } from './legacy-routes.js';
@@ -39,10 +39,60 @@ async function getLatestOtaRelease() {
   }
   const manifest = await manifestResponse.json();
   if (!isValidOtaManifest(manifest)) throw new Error('The OTA release manifest failed validation.');
-  const bundleUrl = 'https://github.com/seemarajput13011988-coder/K-B-Management-App-By-Ai-s/releases/download/nexus-ota-' + manifest.version + '/nexus-update.zip';
+  // Serve the archive through this API instead of sending Android directly to
+  // GitHub's multi-host release redirect. Some Android networks/WebViews stall
+  // on the redirect even when the update-check API itself is reachable.
+  const bundleUrl = 'https://kandb-management-nexus-api-zv7f.onrender.com/api/app-updates/bundle/' + manifest.version;
   otaReleaseCache = { expiresAt: Date.now() + 300000, manifest, bundleUrl };
   return otaReleaseCache;
 }
+
+app.get('/api/app-updates/bundle/:version', async (req, res) => {
+  const version = String(req.params.version || '');
+  if (!/^\\d+\\.\\d+\\.\\d+$/.test(version)) {
+    res.status(400).json({ message: 'Invalid OTA bundle version.' });
+    return;
+  }
+  try {
+    const release = await getLatestOtaRelease();
+    const manifest = release.manifest;
+    if (!isValidOtaManifest(manifest) || manifest.version !== version) {
+      res.status(404).json({ message: 'This OTA bundle is no longer the current release.' });
+      return;
+    }
+    const sourceUrl = 'https://github.com/seemarajput13011988-coder/K-B-Management-App-By-Ai-s/releases/download/nexus-ota-' + version + '/nexus-update.zip';
+    const upstream = await fetch(sourceUrl, {
+      headers: { Accept: 'application/octet-stream' },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(45000),
+    });
+    if (!upstream.ok) {
+      console.error('Nexus OTA archive source failed:', upstream.status);
+      res.status(502).json({ message: 'The OTA archive source is temporarily unavailable.' });
+      return;
+    }
+    const archive = Buffer.from(await upstream.arrayBuffer());
+    if (!archive.length || archive.length > 25 * 1024 * 1024) {
+      res.status(502).json({ message: 'The OTA archive size is invalid.' });
+      return;
+    }
+    const checksum = createHash('sha256').update(archive).digest('hex');
+    if (checksum !== manifest.checksum.toLowerCase()) {
+      console.error('Nexus OTA archive checksum mismatch for version:', version);
+      res.status(502).json({ message: 'The OTA archive failed checksum verification.' });
+      return;
+    }
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Length', String(archive.length));
+    res.setHeader('Content-Disposition', 'attachment; filename="nexus-update-' + version + '.zip"');
+    res.setHeader('Cache-Control', 'public, max-age=300, immutable');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.status(200).end(archive);
+  } catch (error) {
+    console.error('Nexus OTA archive proxy failed:', error instanceof Error ? error.message : String(error));
+    if (!res.headersSent) res.status(502).json({ message: 'The OTA archive could not be downloaded. Please retry.' });
+  }
+});
 
 app.post('/api/app-updates/check', async (req, res) => {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
