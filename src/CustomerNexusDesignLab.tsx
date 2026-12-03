@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import {
   ArrowRight, ArrowUpRight, Bell, Check, ChevronDown, ChevronRight, CircleHelp,
-  Clock3, CreditCard, FileText, Headphones, Home, Languages, LifeBuoy, Menu,
+  CreditCard, FileText, Headphones, Home, Languages, LifeBuoy, Menu,
   MessageCircle, Phone, Play, Plus, Router, ShieldCheck, Sparkles, Wifi,
-  Zap, X, Camera, Upload, UserRound, Gauge, Signal, Tv, Download, MapPin
+  Zap, X, Upload, UserRound, Gauge, Signal, Tv, Download, MapPin
 } from 'lucide-react';
 import './customer-nexus-lab.css';
 
