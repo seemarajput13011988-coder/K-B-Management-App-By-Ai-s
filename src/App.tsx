@@ -2955,6 +2955,20 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff
   return()=>{active=false;};
  },[role]);
  useEffect(()=>{
+  if(!isAndroidLoginApp())return;
+  let active=true;
+  const reload=()=>{
+   if(document.visibilityState==='hidden')return;
+   SecureLoginPresets.listPresets()
+    .then(result=>{if(active)setPresets(Array.isArray(result?.presets)?result.presets:[]);})
+    .catch(error=>{if(active)setPresetMessage(error instanceof Error?'Could not reload saved logins: '+error.message:'Could not reload saved logins.');});
+  };
+  window.addEventListener('focus',reload);
+  window.addEventListener('pageshow',reload);
+  document.addEventListener('visibilitychange',reload);
+  return()=>{active=false;window.removeEventListener('focus',reload);window.removeEventListener('pageshow',reload);document.removeEventListener('visibilitychange',reload);};
+ },[]);
+ useEffect(()=>{
   if(!role||!presetsEnabled||!isAndroidLoginApp()){setSelectedPresetId('');return;}
   let active=true;
   const savedId=localStorage.getItem('kb-login-preset-active-'+role)||'';
