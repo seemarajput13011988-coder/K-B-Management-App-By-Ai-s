@@ -2,7 +2,7 @@ import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Capacitor } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
-import App from './App';
+import CustomerNexusDesignLab from './CustomerNexusDesignLab';
 import './index.css';
 import './design-lab.css';
 import './nexus-2026.css';
@@ -35,7 +35,7 @@ function mountApp(native = false) {
   loadBrandFonts();
   createRoot(appRoot).render(
     <StrictMode>
-      <App />
+      <CustomerNexusDesignLab />
       {native ? <NativeReadinessSignal /> : null}
     </StrictMode>,
   );
