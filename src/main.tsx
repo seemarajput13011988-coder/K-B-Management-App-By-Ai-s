@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Capacitor } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import CustomerNexusDesignLab from './CustomerNexusDesignLab';
+import StartupIntro from './StartupIntro';
 import './index.css';
 import './design-lab.css';
 import './nexus-2026.css';
@@ -36,6 +37,7 @@ function mountApp(native = false) {
   createRoot(appRoot).render(
     <StrictMode>
       <CustomerNexusDesignLab />
+      <StartupIntro />
       {native ? <NativeReadinessSignal /> : null}
     </StrictMode>,
   );
