@@ -1,3 +1,4 @@
+/* Generated using AppDeploy UI skill */
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap');
 :root{font-family:'DM Sans',sans-serif;color:#f4f5fa;background:#090c18;font-synthesis:none}
 *{box-sizing:border-box}
@@ -671,4 +672,47 @@ button{cursor:pointer}
   .knx-hero-copy h2 em, .knx-page-title-row h1,
   .knx-cinema-ad h2 em, .knx-section-heading h2 em,
   .knx-plan-tag { animation: none !important; }
+}
+
+
+/* Cinematic typewriter reveal for primary page and section headings */
+@keyframes knx-typewriter-reveal {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes knx-typewriter-caret {
+  0%, 48% { border-right-color: #79e6dc; }
+  49%, 100% { border-right-color: transparent; }
+}
+.knx-page-title-row h1,
+.knx-hero-copy h2,
+.knx-section-heading h2,
+.knx-cinema-ad h2,
+.knx-plans-banner h2,
+.knx-contact-panel h2,
+.knx-bill-empty h2,
+.knx-account-panel h2,
+.knx-modal h2 {
+  animation: knx-typewriter-reveal 1.7s steps(36, end) both,
+             knx-typewriter-caret .72s step-end 3;
+  border-right: 2px solid #79e6dc;
+  padding-right: .08em;
+  width: fit-content;
+  max-width: 100%;
+}
+.knx-page-title-row h1 { animation-duration: 1.25s, .72s; }
+@media (prefers-reduced-motion: reduce) {
+  .knx-page-title-row h1,
+  .knx-hero-copy h2,
+  .knx-section-heading h2,
+  .knx-cinema-ad h2,
+  .knx-plans-banner h2,
+  .knx-contact-panel h2,
+  .knx-bill-empty h2,
+  .knx-account-panel h2,
+  .knx-modal h2 {
+    animation: none !important;
+    clip-path: none !important;
+    border-right: 0 !important;
+  }
 }
