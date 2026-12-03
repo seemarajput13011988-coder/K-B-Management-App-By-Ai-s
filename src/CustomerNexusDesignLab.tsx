@@ -120,6 +120,17 @@ export default function CustomerNexusDesignLab() {
 
           <section className="knx-promo-band"><div><span className="knx-overline">YOUR NEXT CHAPTER STARTS HERE</span><h2>One connection.<br/><em>Countless possibilities.</em></h2><p>Discover a plan that keeps up with your world.</p><button className="knx-light-btn" onClick={() => go('Plans')}>Find your plan <ArrowRight size={16}/></button></div><div className="knx-promo-art"><div className="knx-promo-ring"/><div className="knx-promo-ring second"/><span>∞</span><small>CONNECTED<br/>TO MORE</small></div></section>
 
+          <section className="knx-cinema-ad">
+            <div className="knx-cinema-copy">
+              <span>THE NEXT WAVE OF HOME CONNECTIVITY</span>
+              <h2>Less waiting.<br/><em>More living.</em></h2>
+              <p>From the first video call to the final scene, make every online moment feel effortless with a connection built around your everyday.</p>
+              <button className="knx-light-btn" onClick={() => go('Plans')}>Find your connection <ArrowRight size={16}/></button>
+            </div>
+            <div className="knx-ad-orb" aria-hidden="true">∞</div>
+            <span className="knx-ad-label">K&B NET SERVICE · CONNECTED TO MORE</span>
+          </section>
+
           <section className="knx-section knx-faq-section"><div className="knx-section-heading"><div><span className="knx-overline">QUICK ANSWERS</span><h2>Good to <em>know.</em></h2></div><button className="knx-text-link" onClick={() => go('Support')}>All support <ArrowRight size={16}/></button></div>{['How can I check my current plan?','How do I raise a connection complaint?','Where can I find my invoices?'].map((q,i)=><div className="knx-faq" key={q}><button onClick={() => setFaqOpen(faqOpen === i ? -1 : i)}>{q}<Plus size={18}/></button>{faqOpen === i && <p>You’ll be able to manage this directly from your K&B Customer Nexus account. Sign in to see information linked to your connection.</p>}</div>)}</section>
         </>}
 
