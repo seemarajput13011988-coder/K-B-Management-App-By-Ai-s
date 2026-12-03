@@ -2741,3 +2741,6 @@ html, body, #root, .shell { width: 100%; max-width: 100%; min-width: 0; }
 [data-theme="dark"] .login-presets-toggle{color:#e5ebf4}
 [data-theme="dark"] .login-presets-note{color:#a9b8cb}
 [data-theme="dark"] .login-presets-panel .auth-field select{background:#172337;color:#e5ebf4;border-color:#3a4a61}
+
+/* Clear, inline name entry for secure login presets */
+.preset-name-entry{display:grid;gap:7px;padding:12px;margin-top:4px;border:1px solid #d9e1ef;border-radius:10px;background:#fff}.preset-name-entry>label{font-size:11px;font-weight:800;color:#34445c}.preset-name-entry>input{width:100%;min-height:44px;padding:0 12px;border:1.5px solid #9aaac0;border-radius:8px;background:#fff;color:#23354d;font-size:13px;outline-offset:2px}.preset-name-entry>input:focus{border-color:#6658e8;box-shadow:0 0 0 3px #6658e820}.preset-name-entry>small{font-size:10px;line-height:1.5;color:#6d7d92}.preset-name-entry .form-actions{margin-top:4px}.preset-name-entry .form-actions button{min-height:40px;font-size:11px}[data-theme="dark"] .preset-name-entry{background:#172337;border-color:#3a4a61}[data-theme="dark"] .preset-name-entry>label{color:#e5ebf4}[data-theme="dark"] .preset-name-entry>input{background:#101b2b;color:#e5ebf4;border-color:#596b84}[data-theme="dark"] .preset-name-entry>small{color:#a9b8cb}
