@@ -267,3 +267,228 @@ button{cursor:pointer}
   .knx-login-btn{padding:8px 9px;font-size:8px;gap:3px}
   .knx-login-btn svg{width:12px}
 }
+
+
+
+/* Mobile-first stability and interaction polish — shared by web and Android WebView */
+.knx-app,
+.knx-app * {
+  -webkit-tap-highlight-color: transparent;
+}
+.knx-app ::selection {
+  color: #17152c;
+  background: rgba(169, 156, 255, .38);
+}
+.knx-app button,
+.knx-app .knx-brand,
+.knx-app .knx-bottom-nav,
+.knx-app .knx-theme-control {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.knx-app button:focus:not(:focus-visible),
+.knx-app a:focus:not(:focus-visible),
+.knx-app input:focus:not(:focus-visible),
+.knx-app select:focus:not(:focus-visible),
+.knx-app textarea:focus:not(:focus-visible) {
+  outline: none !important;
+  box-shadow: none;
+}
+.knx-app button:focus-visible,
+.knx-app a:focus-visible,
+.knx-app input:focus-visible,
+.knx-app select:focus-visible,
+.knx-app textarea:focus-visible {
+  outline: 2px solid rgba(169, 156, 255, .78) !important;
+  outline-offset: 2px;
+  box-shadow: none !important;
+}
+.knx-app input,
+.knx-app select,
+.knx-app textarea,
+.knx-app .knx-phone-input,
+.knx-app .knx-upload-label {
+  box-shadow: none;
+}
+.knx-app .knx-phone-input { border: 1px solid #ffffff2b; }
+.knx-app .knx-phone-input input {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.knx-app .knx-plan-card,
+.knx-app .knx-service-row > div,
+.knx-app .knx-plan-feature,
+.knx-app .knx-modal,
+.knx-app .knx-cinema-ad {
+  outline: 0;
+}
+.knx-app .knx-modal-backdrop { overflow-y: auto; overscroll-behavior: contain; }
+.knx-app .knx-modal {
+  max-height: min(88dvh, 760px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.knx-app .knx-main,
+.knx-app .knx-footer { min-width: 0; }
+.knx-app .knx-main > *,
+.knx-app .knx-section,
+.knx-app .knx-plan-feature,
+.knx-app .knx-cinema-ad { min-width: 0; }
+.knx-app img,
+.knx-app svg { max-width: 100%; }
+.knx-app .knx-bottom-nav { padding-bottom: max(7px, env(safe-area-inset-bottom)); }
+.knx-app .knx-toast {
+  bottom: calc(82px + env(safe-area-inset-bottom));
+  width: max-content;
+  max-width: calc(100vw - 28px);
+  text-align: center;
+}
+.knx-app .knx-menu-btn { display: none; }
+
+@media (max-width: 680px) {
+  .knx-app { min-height: 100dvh; padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
+  .knx-header {
+    height: auto;
+    min-height: 70px;
+    padding: max(9px, env(safe-area-inset-top)) 14px 10px;
+    gap: 9px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .knx-brand { gap: 8px; min-width: 0; }
+  .knx-brand-mark { width: 34px; height: 34px; flex: 0 0 34px; }
+  .knx-brand b { font-size: 13px; }
+  .knx-brand small { font-size: 7px; letter-spacing: .13em; }
+  .knx-header-actions {
+    width: 100%;
+    min-width: 0;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .knx-icon-btn,
+  .knx-login-btn { display: none; }
+  .knx-theme-control {
+    display: flex;
+    min-width: 0;
+    max-width: none;
+    overflow: visible;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 12px;
+  }
+  .knx-theme-control > span { display: none; }
+  .knx-theme-control button { font-size: 8px; padding: 7px 8px; white-space: nowrap; }
+  .knx-language { min-height: 34px; padding: 7px 9px; gap: 5px; font-size: 9px; }
+  .knx-language select { max-width: 48px; font-size: 10px; }
+  .knx-menu-btn {
+    display: flex !important;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border-radius: 11px;
+  }
+  .knx-mobile-menu {
+    display: grid;
+    position: absolute;
+    top: 100%;
+    left: 12px;
+    right: 12px;
+    z-index: 25;
+    padding: 8px;
+    border: 1px solid #ffffff20;
+    border-radius: 16px;
+    background: rgba(17, 22, 42, .97);
+    box-shadow: 0 18px 45px #0008;
+    backdrop-filter: blur(18px);
+  }
+  .knx-mobile-menu button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 46px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #e8e9f5;
+    text-align: left;
+  }
+  .knx-mobile-menu button svg:last-child { margin-left: auto; opacity: .65; }
+  .knx-main { padding: 21px 14px 34px; }
+  .knx-page-kicker { flex-wrap: wrap; line-height: 1.6; }
+  .knx-page-title-row { gap: 10px; }
+  .knx-page-title-row > div { min-width: 0; }
+  .knx-preview-pill { flex: 0 0 auto; }
+  .knx-hero { min-height: 0; }
+  .knx-hero-copy { padding-left: 22px; padding-right: 22px; }
+  .knx-hero-copy h2 { font-size: clamp(42px, 12vw, 53px); }
+  .knx-hero-ctas { flex-wrap: wrap; }
+  .knx-hero-art { width: 100%; overflow: hidden; }
+  .knx-hero-bottom { gap: 8px; }
+  .knx-hero-bottom span { min-width: 0; }
+  .knx-service-row,
+  .knx-support-grid,
+  .knx-plan-list { grid-template-columns: minmax(0, 1fr); }
+  .knx-section-heading { align-items: flex-start; }
+  .knx-plan-feature-info { min-width: 0; padding: 21px 18px; }
+  .knx-plan-specs { flex-wrap: wrap; gap: 14px 20px; }
+  .knx-plan-price { flex-wrap: wrap; }
+  .knx-plan-price > small { min-width: 100px; }
+  .knx-cinema-ad { min-height: 345px; }
+  .knx-footer { flex-wrap: wrap; padding-bottom: 22px; }
+  .knx-bottom-nav {
+    height: calc(66px + env(safe-area-inset-bottom));
+    padding: 6px 5px max(7px, env(safe-area-inset-bottom));
+    display: flex;
+    gap: 2px;
+    border-top: 1px solid #ffffff20;
+  }
+  .knx-bottom-nav button {
+    min-width: 0;
+    max-width: none;
+    height: 50px;
+    border-radius: 11px;
+    gap: 4px;
+    touch-action: manipulation;
+  }
+  .knx-bottom-nav button.active { background: #a99cff18; }
+  .knx-bottom-nav small { font-size: clamp(7px, 2vw, 9px); }
+  .knx-lab-watermark { display: none; }
+  .knx-modal-backdrop { place-items: center; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
+  .knx-modal { width: 100%; max-width: 440px; padding: 28px 20px 22px; border-radius: 19px; }
+  .knx-modal h2 { font-size: clamp(27px, 8vw, 32px); }
+  .knx-toast { bottom: calc(78px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 380px) {
+  .knx-header { padding-left: 11px; padding-right: 11px; }
+  .knx-theme-control button { font-size: 7px; padding: 7px 6px; }
+  .knx-language { padding: 7px; }
+  .knx-main { padding-left: 11px; padding-right: 11px; }
+  .knx-page-title-row h1 { font-size: 22px; }
+  .knx-preview-pill { font-size: 5px; padding: 6px; }
+  .knx-hero-copy { padding-left: 17px; padding-right: 17px; }
+  .knx-hero-proof { gap: 8px; }
+  .knx-bottom-nav button svg { width: 17px; height: 17px; }
+  .knx-bottom-nav small { font-size: 7px; }
+}
+@media (min-width: 681px) and (max-width: 980px) {
+  .knx-header { gap: 10px; }
+  .knx-header-actions { gap: 7px; }
+  .knx-theme-control button { padding: 6px; }
+  .knx-main { padding-left: 4%; padding-right: 4%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .knx-app *,
+  .knx-app *::before,
+  .knx-app *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
