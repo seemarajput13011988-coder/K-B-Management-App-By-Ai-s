@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   ArrowRight, ArrowUpRight, Bell, Check, ChevronDown, ChevronRight, CircleHelp,
   CreditCard, FileText, Headphones, Home, Languages, LifeBuoy, Menu,
-  MessageCircle, Phone, Play, Plus, Router, ShieldCheck, Sparkles, Wifi,
+  MessageCircle, Phone, Play, Plus, Router, ShieldCheck, Sparkles, Wifi, Laptop, Smartphone,
   Zap, X, Upload, UserRound, Gauge, Signal, Tv, Download, MapPin
 } from 'lucide-react';
 import './customer-nexus-lab.css';
@@ -26,6 +26,7 @@ export default function CustomerNexusDesignLab() {
   };
   const t = (key: string) => copy[language]?.[key] || copy.EN[key] || key;
   const [showLogin, setShowLogin] = useState(false);
+  const [showDiscoverFilm, setShowDiscoverFilm] = useState(false);
   const [phone, setPhone] = useState('');
   const [otpRequested, setOtpRequested] = useState(false);
   const [otpCode, setOtpCode] = useState('');
@@ -122,7 +123,7 @@ export default function CustomerNexusDesignLab() {
               <div className="knx-hero-eyebrow"><Sparkles size={14}/> {t('heroEyebrow')}</div>
               <h2>Make room for<br/><em>more life.</em></h2>
               <p>{t('heroBody')}</p>
-              <div className="knx-hero-ctas"><button className="knx-primary-btn" onClick={() => go('Plans')}>{t('explore')} <ArrowRight size={17}/></button><button className="knx-play-btn" onClick={() => toast('Cinematic service film preview is being prepared.')}><span><Play size={13} fill="currentColor"/></span> {t('discover')}</button></div>
+              <div className="knx-hero-ctas"><button className="knx-primary-btn" onClick={() => go('Plans')}>{t('explore')} <ArrowRight size={17}/></button><button className="knx-play-btn" onClick={() => setShowDiscoverFilm(true)}><span><Play size={13} fill="currentColor"/></span> {t('discover')}</button></div>
               <div className="knx-hero-proof"><span><ShieldCheck size={15}/> {t('local')}</span><span><Zap size={15}/> {t('fibre')}</span><span><Signal size={15}/> {t('everyday')}</span></div>
             </div>
             <div className="knx-hero-art" aria-label="Abstract fibre optic network artwork">
@@ -178,6 +179,22 @@ export default function CustomerNexusDesignLab() {
       <footer className="knx-footer"><div className="knx-footer-brand"><span className="knx-brand-mark"><Wifi size={18}/></span><b>K&B NEXUS</b></div><span>© 2026 K&B NET SERVICE</span><span>CONNECTED TO MORE.</span></footer>
       <nav className="knx-bottom-nav">{nav.map(({label,icon:Icon})=><button key={label} className={tab===label?'active':''} onClick={() => go(label)}><Icon size={19}/><small>{t(label)}</small></button>)}</nav>
 
+      {showDiscoverFilm && <div className="knx-discover-film-backdrop" onClick={() => setShowDiscoverFilm(false)}>
+        <section className="knx-discover-film" role="dialog" aria-modal="true" aria-label="Discover K&B cinematic film" onClick={e=>e.stopPropagation()}>
+          <button className="knx-discover-film-close" aria-label="Close film" onClick={() => setShowDiscoverFilm(false)}><X size={20}/></button>
+          <div className="knx-film-frame">
+            <div className="knx-film-scene scene-one"><span className="film-kicker">K&amp;B NET SERVICE PRESENTS</span><div className="film-signal"><i/><i/><i/><i/><i/></div><h2>Your world.<br/><em>Always connected.</em></h2><small>THE CONNECTION THAT MOVES WITH YOU</small></div>
+            <div className="knx-film-scene scene-two"><div className="film-light-trails"/><span className="film-kicker">MADE FOR YOUR EVERYDAY</span><h2>Work. Learn.<br/><em>Explore.</em></h2><p>One reliable connection for the moments that matter.</p><div className="film-device-row"><span><Wifi/></span><span><Laptop/></span><span><Tv/></span><span><Smartphone/></span></div></div>
+            <div className="knx-film-scene scene-three"><span className="film-kicker">MORE VALUE AT HOME</span><div className="film-plan-orbit"><Router size={46}/></div><h2>Home Fibre <em>30</em></h2><div className="film-plan-stats"><b>30 Mbps</b><b>1.5 TB<small>monthly data</small></b><b>400+<small>channels*</small></b></div><strong className="film-price">₹549 <small>/ month · incl. GST</small></strong></div>
+            <div className="knx-film-scene scene-four"><div className="film-end-mark"><Wifi size={34}/></div><span className="film-kicker">K&amp;B NET SERVICE</span><h2>Connected<br/><em>to more.</em></h2><p>Your next chapter starts here.</p><small className="film-footnote">*Channel availability depends on selected service bundle.</small></div>
+            <div className="knx-film-vignette"/>
+            <div className="knx-film-brand">K&amp;B <span>NEXUS</span></div>
+            <div className="knx-film-progress"><i/></div>
+            <span className="knx-film-duration">00:18 · BRAND FILM</span>
+          </div>
+          <div className="knx-film-controls"><span><Play size={13} fill="currentColor"/> NOW PLAYING</span><button onClick={() => {setShowDiscoverFilm(false);go('Plans');}}>Explore plans <ArrowRight size={16}/></button></div>
+        </section>
+      </div>}
       {notice && <div className="knx-toast"><Check size={16}/>{notice}</div>}
       {showLogin && <div className="knx-modal-backdrop" onClick={() => setShowLogin(false)}><section className="knx-modal" onClick={e=>e.stopPropagation()}><button className="knx-modal-close" onClick={() => setShowLogin(false)}><X/></button><span className="knx-overline">WELCOME TO K&B NEXUS</span><h2>Let’s get you<br/><em>connected.</em></h2><p>Enter your mobile number to test the sign-in experience.</p><label>{t('mobileNumber')}</label><div className="knx-phone-input"><span>+91</span><input value={phone} onChange={e=>{setPhone(e.target.value.replace(/\D/g,'').slice(0,10));setOtpRequested(false);setOtpCode('')}} placeholder="10-digit mobile number" inputMode="numeric"/></div>{otpRequested && <><div className="knx-preview-message"><b>Design Lab test mode</b><br/>No SMS is sent. Enter the test code <strong>246810</strong> below.</div><label>6-digit test OTP</label><input className="knx-otp-input" value={otpCode} onChange={e=>setOtpCode(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="Enter 246810" inputMode="numeric" maxLength={6}/></>}<button className="knx-primary-btn full" disabled={phone.length!==10 || (otpRequested && otpCode.length!==6)} onClick={() => otpRequested ? verifyPreviewOtp() : setOtpRequested(true)}>{otpRequested?'Verify & sign in':'Send test OTP'} <ArrowRight size={16}/></button><small className="knx-modal-foot">Real SMS OTP is not connected yet. This test sign-in does not access live customer accounts.</small></section></div>}
 
