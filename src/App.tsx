@@ -2944,6 +2944,8 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff
  const [selectedPresetId,setSelectedPresetId]=useState('');
  const [presetMessage,setPresetMessage]=useState('');
  const [presetBusy,setPresetBusy]=useState(false);
+ const [presetName,setPresetName]=useState('');
+ const [presetNameOpen,setPresetNameOpen]=useState(false);
  useEffect(()=>{
   if(!isAndroidLoginApp())return;
   let active=true;
@@ -2992,8 +2994,8 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff
  }
  async function saveLoginPreset(){
   if(!role||!id.trim()||!pw||presetBusy)return;
-  const label=window.prompt('Give this saved login a name, such as “My admin account”.');
-  if(!label?.trim())return;
+  const label=presetName.trim();
+  if(!label){setPresetMessage('Enter a preset name in the clearly labelled field above.');setPresetNameOpen(true);return;}
   setPresetBusy(true);setPresetMessage('');
   try{
    const result=await SecureLoginPresets.savePreset({role,label:label.trim().slice(0,48),username:id.trim(),password:pw});
@@ -3003,6 +3005,7 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff
     throw new Error('Android confirmed the save, but the preset was not returned by secure storage. Please try again and report this message.');
    }
    setSelectedPresetId(result.id);
+   setPresetName('');setPresetNameOpen(false);
    setPresetMessage('Login preset saved and verified in secure storage on this device.');
   }catch(error){setPresetMessage(error instanceof Error?error.message:'Could not save this login preset.');}
   finally{setPresetBusy(false);}
@@ -3031,7 +3034,7 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff
  const [registrationError,setRegistrationError]=useState(false);
  const [registrationStatus,setRegistrationStatus]=useState<{status:'pending'|'approved'|'rejected';createdAt:string;reviewedAt?:string|null;reviewedByName?:string|null}|null>(null);
  useEffect(()=>{let stopped=false;let saved:{id:string;trackingCode:string}|null=null;try{const raw=localStorage.getItem('kandb-staff-registration');if(raw)saved=JSON.parse(raw) as {id:string;trackingCode:string};}catch{localStorage.removeItem('kandb-staff-registration');}if(!saved)return;const poll=()=>getStaffRegistrationStatus(saved!.id,saved!.trackingCode).then(result=>{if(!stopped)setRegistrationStatus(result);}).catch(()=>{if(!stopped){localStorage.removeItem('kandb-staff-registration');setRegistrationStatus(null);}});void poll();const timer=window.setInterval(poll,20000);return()=>{stopped=true;window.clearInterval(timer);};},[]);
- function choose(nextRole:'admin'|'staff'){setRole(nextRole);setId('');setPw('');setMsg('');setPresetMessage('');setSelectedPresetId('');}
+ function choose(nextRole:'admin'|'staff'){setRole(nextRole);setId('');setPw('');setMsg('');setPresetMessage('');setSelectedPresetId('');setPresetName('');setPresetNameOpen(false);}
  const [loginBusy,setLoginBusy]=useState(false);
  async function submit(e:FormEvent){e.preventDefault();if(loginBusy)return;setLoginBusy(true);setMsg('');try{if(role)await onLogin(id,pw,role);}catch(err){setMsg(err instanceof Error?err.message:'Sign-in failed.');}finally{setLoginBusy(false);}}
  async function submitRegistration(){setRegistrationBusy(true);setRegistrationMessage('');setRegistrationError(false);try{const result=await submitStaffRegistrationRequest(registration);localStorage.setItem('kandb-staff-registration',JSON.stringify({id:result.id,trackingCode:result.trackingCode}));setRegistrationStatus({status:'pending',createdAt:new Date().toISOString()});setRegistrationMessage(result.message);setRegistrationOpen(false);setRegistration({userId:'',displayName:'',phone:'',reason:''});}catch(err){setRegistrationMessage(err instanceof Error?err.message:'Could not submit your request.');setRegistrationError(true);}finally{setRegistrationBusy(false);}}
@@ -3048,7 +3051,8 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff
   <label className="login-presets-toggle"><input type="checkbox" checked={presetsEnabled} onChange={e=>toggleLoginPresets(e.target.checked)}/> <span>Use saved login presets</span></label>
   <small className="login-presets-note">Optional. Saved logins stay encrypted on this Android device and are excluded from device backup and transfer.</small>
   {presetsEnabled&&<><label className="auth-field"><span>Choose a saved login</span><select value={selectedPresetId} disabled={presetBusy||presetsLoading} onChange={e=>void selectLoginPreset(e.target.value)}><option value="">{presetsLoading?'Loading saved logins…':'Enter credentials manually'}</option>{presets.filter(item=>item.role===role).map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-  <div className="form-actions"><button type="button" className="btn secondary" disabled={presetBusy||!id.trim()||!pw} onClick={()=>void saveLoginPreset()}>{presetBusy?'Please wait…':'Save this login'}</button><button type="button" className="btn secondary" disabled={presetBusy||!selectedPresetId} onClick={()=>void deleteLoginPreset()}>Delete preset</button></div></>}
+  <div className="form-actions"><button type="button" className="btn secondary" disabled={presetBusy||!id.trim()||!pw} onClick={()=>{setPresetName('');setPresetNameOpen(true);setPresetMessage('');}}>{presetBusy?'Please wait…':'Save this login'}</button><button type="button" className="btn secondary" disabled={presetBusy||!selectedPresetId} onClick={()=>void deleteLoginPreset()}>Delete preset</button></div>
+  {presetNameOpen&&<div className="preset-name-entry"><label htmlFor="login-preset-name">Preset Name</label><input id="login-preset-name" type="text" value={presetName} maxLength={48} autoComplete="off" placeholder="Enter a name, e.g. Main Admin Login" onChange={e=>setPresetName(e.target.value)} /><small>Give this saved login a name so you can identify it later.</small><div className="form-actions"><button type="button" className="btn secondary" disabled={presetBusy} onClick={()=>{setPresetNameOpen(false);setPresetName('');}}>Cancel</button><button type="button" className="btn primary" disabled={presetBusy||!presetName.trim()} onClick={()=>void saveLoginPreset()}>{presetBusy?'Saving securely…':'Save preset'}</button></div></div>}</>}
   {presetMessage&&<div className="form-hint" role="status">{presetMessage}</div>}
  </section>}
  <label className="auth-field"><span>{role==='admin'?'Admin username':'Staff user ID'}</span><input value={id} onChange={e=>setId(e.target.value)} required autoComplete="username" placeholder={role==='admin'?'Enter your admin username':'Enter your staff ID'}/></label><label className="auth-field"><span>Password</span><input type="password" value={pw} onChange={e=>setPw(e.target.value)} required autoComplete="current-password"/></label>
