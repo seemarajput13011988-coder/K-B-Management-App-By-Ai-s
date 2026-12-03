@@ -113,7 +113,7 @@ export default function CustomerNexusDesignLab() {
 
       <main className="knx-main">
         <div className="knx-page-kicker"><span className="knx-live-dot"/> K&B NET SERVICE <span className="knx-kicker-sep">/</span> CUSTOMER NEXUS <span className="knx-kicker-sep">/</span> DESIGN LAB PREVIEW</div>
-        <div className="knx-page-title-row"><div><h1>{currentTitle}</h1><p>{t('tagline')}</p></div><span className="knx-preview-pill">INTERACTIVE PREVIEW</span></div>
+        <div className="knx-page-title-row"><div><h1 key={tab}>{currentTitle}</h1><p>{t('tagline')}</p></div><span className="knx-preview-pill">INTERACTIVE PREVIEW</span></div>
 
         {tab === 'Home' && <>
           <section className="knx-hero">
