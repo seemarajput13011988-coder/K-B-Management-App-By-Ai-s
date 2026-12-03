@@ -2939,6 +2939,7 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff
  const [role,setRole]=useState<'admin'|'staff'|null>(null);
  const [id,setId]=useState(''),[pw,setPw]=useState(''),[msg,setMsg]=useState('');
  const [presets,setPresets]=useState<SecureLoginPreset[]>([]);
+ const [presetsLoading,setPresetsLoading]=useState(false);
  const [presetsEnabled,setPresetsEnabled]=useState(()=>localStorage.getItem('kb-login-presets-enabled')!=='false');
  const [selectedPresetId,setSelectedPresetId]=useState('');
  const [presetMessage,setPresetMessage]=useState('');
@@ -2946,9 +2947,13 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff
  useEffect(()=>{
   if(!isAndroidLoginApp())return;
   let active=true;
-  SecureLoginPresets.listPresets().then(result=>{if(active)setPresets(Array.isArray(result.presets)?result.presets:[]);}).catch(()=>{if(active)setPresetMessage('Secure login presets are unavailable on this app version.');});
+  setPresetsLoading(true);
+  SecureLoginPresets.listPresets()
+   .then(result=>{if(active)setPresets(Array.isArray(result?.presets)?result.presets:[]);})
+   .catch(error=>{if(active){setPresets([]);setPresetMessage(error instanceof Error?'Could not load saved logins: '+error.message:'Secure login presets are unavailable on this app version.');}})
+   .finally(()=>{if(active)setPresetsLoading(false);});
   return()=>{active=false;};
- },[]);
+ },[role]);
  useEffect(()=>{
   if(!role||!presetsEnabled||!isAndroidLoginApp()){setSelectedPresetId('');return;}
   let active=true;
@@ -2960,8 +2965,13 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff
   return()=>{active=false;};
  },[role,presetsEnabled]);
  async function refreshLoginPresets(){
-  const result=await SecureLoginPresets.listPresets();
-  setPresets(Array.isArray(result.presets)?result.presets:[]);
+  setPresetsLoading(true);
+  try{
+   const result=await SecureLoginPresets.listPresets();
+   const next=Array.isArray(result?.presets)?result.presets:[];
+   setPresets(next);
+   return next;
+  }finally{setPresetsLoading(false);}
  }
  async function selectLoginPreset(presetId:string){
   setSelectedPresetId(presetId);
@@ -2984,10 +2994,14 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff
   setPresetBusy(true);setPresetMessage('');
   try{
    const result=await SecureLoginPresets.savePreset({role,label:label.trim().slice(0,48),username:id.trim(),password:pw});
-   await refreshLoginPresets();
+   const refreshed=await refreshLoginPresets();
+   if(!refreshed.some(item=>item.id===result.id)){
+    setSelectedPresetId('');
+    throw new Error('Android confirmed the save, but the preset was not returned by secure storage. Please try again and report this message.');
+   }
    setSelectedPresetId(result.id);
    localStorage.setItem('kb-login-preset-active-'+role,result.id);
-   setPresetMessage('Login preset saved securely on this device.');
+   setPresetMessage('Login preset saved and verified in secure storage on this device.');
   }catch(error){setPresetMessage(error instanceof Error?error.message:'Could not save this login preset.');}
   finally{setPresetBusy(false);}
  }
