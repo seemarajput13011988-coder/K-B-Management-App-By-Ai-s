@@ -6,6 +6,7 @@ import {
   Zap, X, Upload, UserRound, Gauge, Signal, Tv, Download, MapPin
 } from 'lucide-react';
 import './customer-nexus-lab.css';
+import './discover-film.css';
 
 type Tab = 'Home' | 'Plans' | 'Support' | 'Bills' | 'Account';
 
