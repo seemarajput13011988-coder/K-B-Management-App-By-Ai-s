@@ -17,6 +17,14 @@ const plans = [
 export default function CustomerNexusDesignLab() {
   const [tab, setTab] = useState<Tab>('Home');
   const [language, setLanguage] = useState('EN');
+  const [theme, setTheme] = useState<'dark' | 'light' | 'mixed'>('dark');
+  const [detailsPlan, setDetailsPlan] = useState(0);
+  const copy: Record<string, Record<string, string>> = {
+    EN: { Home:'Home', Plans:'Plans', Support:'Support', Bills:'Bills', Account:'Account', homeTitle:'Your connection, in control.', plansTitle:'Find your perfect connection.', supportTitle:'We’re here when you need us.', billsTitle:'Everything clear. Everything in one place.', accountTitle:'Your K&B account.', tagline:'Simple controls for a better-connected everyday.', signIn:'Sign in', explore:'Explore plans', discover:'Discover K&B', local:'Local support', fibre:'Fibre-powered', everyday:'Made for every day', viewPlans:'View plans', popular:'POPULAR CHOICE', planName:'Home Fibre 30', planDesc:'Reliable everyday connectivity for work, learning and entertainment.', viewPlan:'View plan', choose:'Choose your kind of connected.', offers:'Offers stay up to date', details:'Plan details', benefits:'What you get', theme:'THEME', light:'Light', dark:'Dark', mixed:'Mixed' },
+    HI: { Home:'होम', Plans:'प्लान', Support:'सहायता', Bills:'बिल', Account:'खाता', homeTitle:'आपका कनेक्शन, अब आपके नियंत्रण में।', plansTitle:'अपने लिए सही कनेक्शन चुनें।', supportTitle:'ज़रूरत पड़ने पर हम साथ हैं।', billsTitle:'सभी बिल, एक ही जगह।', accountTitle:'आपका K&B खाता।', tagline:'हर दिन बेहतर इंटरनेट का आसान अनुभव।', signIn:'साइन इन', explore:'प्लान देखें', discover:'K&B जानें', local:'स्थानीय सहायता', fibre:'फाइबर इंटरनेट', everyday:'हर दिन के लिए', viewPlans:'प्लान देखें', popular:'लोकप्रिय प्लान', planName:'होम फाइबर 30', planDesc:'काम, पढ़ाई और मनोरंजन के लिए भरोसेमंद इंटरनेट।', viewPlan:'प्लान देखें', choose:'अपनी ज़रूरत का प्लान चुनें।', offers:'ऑफ़र की जानकारी', details:'प्लान की जानकारी', benefits:'आपको क्या मिलेगा', theme:'थीम', light:'लाइट', dark:'डार्क', mixed:'मिक्स' },
+    GU: { Home:'હોમ', Plans:'પ્લાન', Support:'સહાય', Bills:'બિલ', Account:'ખાતું', homeTitle:'તમારું કનેક્શન, હવે તમારા નિયંત્રણમાં.', plansTitle:'તમારા માટે યોગ્ય કનેક્શન પસંદ કરો.', supportTitle:'જ્યારે જરૂર હોય ત્યારે અમે સાથે છીએ.', billsTitle:'બધા બિલ, એક જ જગ્યાએ.', accountTitle:'તમારું K&B ખાતું.', tagline:'દરરોજ વધુ સારા ઇન્ટરનેટનો સરળ અનુભવ.', signIn:'સાઇન ઇન', explore:'પ્લાન જુઓ', discover:'K&B વિશે જાણો', local:'સ્થાનિક સહાય', fibre:'ફાઇબર ઇન્ટરનેટ', everyday:'દરરોજ માટે', viewPlans:'પ્લાન જુઓ', popular:'લોકપ્રિય પ્લાન', planName:'હોમ ફાઇબર 30', planDesc:'કામ, અભ્યાસ અને મનોરંજન માટે વિશ્વસનીય ઇન્ટરનેટ.', viewPlan:'પ્લાન જુઓ', choose:'તમારી જરૂરિયાતનો પ્લાન પસંદ કરો.', offers:'ઓફરની માહિતી', details:'પ્લાનની વિગતો', benefits:'તમને શું મળશે', theme:'થીમ', light:'લાઇટ', dark:'ડાર્ક', mixed:'મિક્સ' }
+  };
+  const t = (key: string) => copy[language]?.[key] || copy.EN[key] || key;
   const [showLogin, setShowLogin] = useState(false);
   const [phone, setPhone] = useState('');
   const [otpRequested, setOtpRequested] = useState(false);
@@ -40,12 +48,8 @@ export default function CustomerNexusDesignLab() {
   };
 
   const currentTitle = useMemo(() => ({
-    Home: 'Your connection, in control.',
-    Plans: 'Find your perfect connection.',
-    Support: 'We’re here when you need us.',
-    Bills: 'Everything clear. Everything in one place.',
-    Account: 'Your K&B account.',
-  }[tab]), [tab]);
+    Home: t('homeTitle'), Plans: t('plansTitle'), Support: t('supportTitle'), Bills: t('billsTitle'), Account: t('accountTitle'),
+  }[tab]), [tab, language]);
 
   function go(next: Tab) {
     setTab(next);
@@ -54,7 +58,7 @@ export default function CustomerNexusDesignLab() {
   }
 
   return (
-    <div className="knx-app">
+    <div className="knx-app" data-theme={theme}>
       <div className="knx-ambient knx-ambient-one" />
       <div className="knx-ambient knx-ambient-two" />
       <header className="knx-header">
@@ -63,12 +67,12 @@ export default function CustomerNexusDesignLab() {
           <span><b>K&B <i>NEXUS</i></b><small>YOUR DIGITAL HOME</small></span>
         </button>
         <nav className="knx-desktop-nav" aria-label="Main navigation">
-          {nav.map(({label}) => <button key={label} className={tab === label ? 'is-active' : ''} onClick={() => go(label)}>{label}</button>)}
+          {nav.map(({label}) => <button key={label} className={tab === label ? 'is-active' : ''} onClick={() => go(label)}>{t(label)}</button>)}
         </nav>
         <div className="knx-header-actions">
-          <button className="knx-language" onClick={() => setLanguage(language === 'EN' ? 'HI' : language === 'HI' ? 'GU' : 'EN')}><Languages size={15}/>{language}<ChevronDown size={13}/></button>
+          <label className="knx-language"><Languages size={15}/><select aria-label="Choose language" value={language} onChange={e=>setLanguage(e.target.value)}><option value="EN">EN</option><option value="HI">हिंदी</option><option value="GU">ગુજરાતી</option></select><ChevronDown size={13}/></label>
           <button className="knx-icon-btn" aria-label="Notifications" onClick={() => toast('You’re all caught up.')}><Bell size={18}/><i/></button>
-          <button className="knx-login-btn" onClick={() => setShowLogin(true)}>Sign in <ArrowUpRight size={15}/></button>
+          <div className="knx-theme-control" aria-label="Theme selector"><span>{t('theme')}</span>{(['light','dark','mixed'] as const).map(v=><button key={v} className={theme===v?'chosen':''} onClick={()=>setTheme(v)}>{t(v)}</button>)}</div><button className="knx-login-btn" onClick={() => setShowLogin(true)}>{t('signIn')} <ArrowUpRight size={15}/></button>
           <button className="knx-menu-btn" onClick={() => setMenuOpen(!menuOpen)} aria-label="Open menu">{menuOpen ? <X/> : <Menu/>}</button>
         </div>
       </header>
@@ -77,7 +81,7 @@ export default function CustomerNexusDesignLab() {
 
       <main className="knx-main">
         <div className="knx-page-kicker"><span className="knx-live-dot"/> K&B NET SERVICE <span className="knx-kicker-sep">/</span> CUSTOMER NEXUS <span className="knx-kicker-sep">/</span> DESIGN LAB PREVIEW</div>
-        <div className="knx-page-title-row"><div><h1>{currentTitle}</h1><p>Simple controls for a better-connected everyday.</p></div><span className="knx-preview-pill">INTERACTIVE PREVIEW</span></div>
+        <div className="knx-page-title-row"><div><h1>{currentTitle}</h1><p>{t('tagline')}</p></div><span className="knx-preview-pill">INTERACTIVE PREVIEW</span></div>
 
         {tab === 'Home' && <>
           <section className="knx-hero">
@@ -86,8 +90,8 @@ export default function CustomerNexusDesignLab() {
               <div className="knx-hero-eyebrow"><Sparkles size={14}/> THE INTERNET, REIMAGINED</div>
               <h2>Make room for<br/><em>more life.</em></h2>
               <p>Work without pauses. Stream without waiting. Keep every device in your world connected.</p>
-              <div className="knx-hero-ctas"><button className="knx-primary-btn" onClick={() => go('Plans')}>Explore plans <ArrowRight size={17}/></button><button className="knx-play-btn" onClick={() => toast('Cinematic service film preview is being prepared.')}><span><Play size={13} fill="currentColor"/></span> Discover K&B</button></div>
-              <div className="knx-hero-proof"><span><ShieldCheck size={15}/> Local support</span><span><Zap size={15}/> Fibre-powered</span><span><Signal size={15}/> Made for every day</span></div>
+              <div className="knx-hero-ctas"><button className="knx-primary-btn" onClick={() => go('Plans')}>{t('explore')} <ArrowRight size={17}/></button><button className="knx-play-btn" onClick={() => toast('Cinematic service film preview is being prepared.')}><span><Play size={13} fill="currentColor"/></span> {t('discover')}</button></div>
+              <div className="knx-hero-proof"><span><ShieldCheck size={15}/> {t('local')}</span><span><Zap size={15}/> {t('fibre')}</span><span><Signal size={15}/> {t('everyday')}</span></div>
             </div>
             <div className="knx-hero-art" aria-label="Abstract fibre optic network artwork">
               <div className="knx-orbit orbit-a"/><div className="knx-orbit orbit-b"/><div className="knx-orbit orbit-c"/>
@@ -106,10 +110,10 @@ export default function CustomerNexusDesignLab() {
           </section>
 
           <section className="knx-section">
-            <div className="knx-section-heading"><div><span className="knx-overline">MADE FOR YOUR HOME</span><h2>Good internet. <em>Great days.</em></h2></div><button className="knx-text-link" onClick={() => go('Plans')}>View plans <ArrowRight size={16}/></button></div>
+            <div className="knx-section-heading"><div><span className="knx-overline">MADE FOR YOUR HOME</span><h2>Good internet. <em>Great days.</em></h2></div><button className="knx-text-link" onClick={() => go('Plans')}>{t('viewPlans')} <ArrowRight size={16}/></button></div>
             <div className="knx-plan-feature">
               <div className="knx-plan-feature-art"><div className="knx-plan-glow"/><Router size={76}/><span>HOME<br/>FIBRE</span></div>
-              <div className="knx-plan-feature-info"><span className="knx-plan-tag">POPULAR CHOICE</span><h3>Home Fibre 30</h3><p>Reliable everyday connectivity for work, learning and entertainment.</p><div className="knx-plan-specs"><span><b>30</b> Mbps</span><span><b>1.5 TB</b> monthly data</span><span><b>400+</b> channels*</span></div><div className="knx-plan-price"><strong>₹549</strong><small>/ month <i>incl. GST</i></small><button className="knx-dark-btn" onClick={() => toast('Plan enquiry preview — no order has been placed.')}>View plan <ArrowRight size={16}/></button></div></div>
+              <div className="knx-plan-feature-info"><span className="knx-plan-tag">{t('popular')}</span><h3>{t('planName')}</h3><p>{t('planDesc')}</p><div className="knx-plan-specs"><span><b>30</b> Mbps</span><span><b>1.5 TB</b> monthly data</span><span><b>400+</b> channels*</span></div><div className="knx-plan-price"><strong>₹549</strong><small>/ month <i>incl. GST</i></small><button className="knx-dark-btn" onClick={() => toast('Plan enquiry preview — no order has been placed.')}>{t('viewPlan')} <ArrowRight size={16}/></button></div></div>
             </div>
             <p className="knx-footnote">*Channel availability depends on the selected service bundle. Plan details shown for design preview.</p>
           </section>
@@ -119,7 +123,7 @@ export default function CustomerNexusDesignLab() {
           <section className="knx-section knx-faq-section"><div className="knx-section-heading"><div><span className="knx-overline">QUICK ANSWERS</span><h2>Good to <em>know.</em></h2></div><button className="knx-text-link" onClick={() => go('Support')}>All support <ArrowRight size={16}/></button></div>{['How can I check my current plan?','How do I raise a connection complaint?','Where can I find my invoices?'].map((q,i)=><div className="knx-faq" key={q}><button onClick={() => setFaqOpen(faqOpen === i ? -1 : i)}>{q}<Plus size={18}/></button>{faqOpen === i && <p>You’ll be able to manage this directly from your K&B Customer Nexus account. Sign in to see information linked to your connection.</p>}</div>)}</section>
         </>}
 
-        {tab === 'Plans' && <section className="knx-section knx-inner-page"><div className="knx-plans-banner"><span className="knx-overline">PLANS THAT FIT YOUR WORLD</span><h2>Choose your<br/><em>kind of connected.</em></h2><p>Compare the currently available K&B services and find the right fit.</p><div className="knx-banner-orb"><Wifi size={56}/></div></div><div className="knx-plan-list">{plans.map((plan,i)=><article key={plan.name} className={'knx-plan-card '+(activePlan===i?'selected':'')} onClick={() => setActivePlan(i)}><div className="knx-plan-card-top"><span className="knx-plan-tag">{plan.tag}</span><span className="knx-plan-radio">{activePlan===i && <Check size={13}/>}</span></div><h3>{plan.name}</h3><p>{plan.speed}</p><div className="knx-plan-card-price">{plan.price}<small>{i===0?'/ month':'plans'}</small></div><div className="knx-plan-divider"/><span><Check size={15}/>{plan.data}</span><span><Check size={15}/>{plan.extras}</span><button className={i===0?'knx-dark-btn':'knx-outline-btn'} onClick={(e) => {e.stopPropagation();toast(i===0?'Plan details preview opened.':'Plan availability will be loaded from K&B admin offers.')}}>{i===0?'View plan':'Explore options'} <ArrowRight size={15}/></button></article>)}</div><div className="knx-note-panel"><ShieldCheck/><div><b>Offers stay up to date</b><p>Promotional labels, featured plans and plan availability will be synced from the K&B management system.</p></div></div></section>}
+        {tab === 'Plans' && <section className="knx-section knx-inner-page"><div className="knx-plans-banner"><span className="knx-overline">PLANS THAT FIT YOUR WORLD</span><h2>{t('choose')}</h2><p>Compare the currently available K&B services and find the right fit.</p><div className="knx-banner-orb"><Wifi size={56}/></div></div><div className="knx-plan-list">{plans.map((plan,i)=><article key={plan.name} className={'knx-plan-card '+(activePlan===i?'selected':'')} onClick={() => {setActivePlan(i);setDetailsPlan(i);}}><div className="knx-plan-card-top"><span className="knx-plan-tag">{plan.tag}</span><span className="knx-plan-radio">{activePlan===i && <Check size={13}/>}</span></div><h3>{plan.name}</h3><p>{plan.speed}</p><div className="knx-plan-card-price">{plan.price}<small>{i===0?'/ month':'plans'}</small></div><div className="knx-plan-divider"/><span><Check size={15}/>{plan.data}</span><span><Check size={15}/>{plan.extras}</span><div className="knx-plan-offer-line"><b>{i===0?'VALUE PACK':'PERSONALISED MATCH'}</b><small>{i===0?'Great for everyday streaming, study and work':'Discover plans available at your address'}</small></div>{detailsPlan===i && <div className="knx-plan-extra-details"><b>{t('details')}</b><p>{i===0?'30 Mbps speed · 1.5 TB monthly data · 400+ channels* · ₹549 per month including GST.':'Compare active K&B plans and current promotional offers. Availability and final pricing are confirmed by K&B.'}</p><small>{t('benefits')}: {i===0?'Home browsing, online classes, video calls and entertainment.':'Plan recommendations based on your usage and service area.'}</small></div>}<button className={i===0?'knx-dark-btn':'knx-outline-btn'} onClick={(e) => {e.stopPropagation();setDetailsPlan(detailsPlan===i?-1:i);}}>{detailsPlan===i?'Hide details':t('details')} <ArrowRight size={15}/></button></article>)}</div><div className="knx-note-panel"><ShieldCheck/><div><b>{t('offers')}</b><p>Promotional labels, featured plans and plan availability will be synced from the K&B management system.</p></div></div></section>}
 
         {tab === 'Support' && <section className="knx-section knx-inner-page"><div className="knx-support-grid"><button className="knx-support-card" onClick={() => setShowComplaint(true)}><span className="knx-service-icon coral"><MessageCircle/></span><b>Raise a complaint</b><small>Tell us what’s happening with your connection.</small><ArrowUpRight/></button><button className="knx-support-card" onClick={() => toast('Callback request preview opened.')}><span className="knx-service-icon"><Phone/></span><b>Request a callback</b><small>Ask the K&B team to contact you.</small><ArrowUpRight/></button><button className="knx-support-card" onClick={() => toast('FAQs opened below.')}><span className="knx-service-icon violet"><CircleHelp/></span><b>Help centre</b><small>Quick answers to common questions.</small><ArrowUpRight/></button></div><div className="knx-contact-panel"><div><span className="knx-overline">HERE FOR YOU</span><h2>Real people.<br/><em>Local support.</em></h2><p>Get help with your K&B connection and account.</p></div><div className="knx-contact-number"><Phone size={18}/><b>079-29992999</b><small>Support contact</small></div></div><div className="knx-section-heading"><div><span className="knx-overline">HELP CENTRE</span><h2>Frequently asked <em>questions.</em></h2></div></div>{['How do I report slow internet?','How can I update my contact details?','How do I check payment status?'].map((q,i)=><div className="knx-faq" key={q}><button onClick={() => setFaqOpen(faqOpen===i?-1:i)}>{q}<Plus size={18}/></button>{faqOpen===i && <p>Sign in to your account and use the relevant support or account section. Our team can help if you need more assistance.</p>}</div>)}</section>}
 
@@ -129,7 +133,7 @@ export default function CustomerNexusDesignLab() {
       </main>
 
       <footer className="knx-footer"><div className="knx-footer-brand"><span className="knx-brand-mark"><Wifi size={18}/></span><b>K&B NEXUS</b></div><span>© 2026 K&B NET SERVICE</span><span>CONNECTED TO MORE.</span></footer>
-      <nav className="knx-bottom-nav">{nav.map(({label,icon:Icon})=><button key={label} className={tab===label?'active':''} onClick={() => go(label)}><Icon size={19}/><small>{label}</small></button>)}</nav>
+      <nav className="knx-bottom-nav">{nav.map(({label,icon:Icon})=><button key={label} className={tab===label?'active':''} onClick={() => go(label)}><Icon size={19}/><small>{t(label)}</small></button>)}</nav>
 
       {notice && <div className="knx-toast"><Check size={16}/>{notice}</div>}
       {showLogin && <div className="knx-modal-backdrop" onClick={() => setShowLogin(false)}><section className="knx-modal" onClick={e=>e.stopPropagation()}><button className="knx-modal-close" onClick={() => setShowLogin(false)}><X/></button><span className="knx-overline">WELCOME TO K&B NEXUS</span><h2>Let’s get you<br/><em>connected.</em></h2><p>Enter your registered mobile number to continue.</p><label>Mobile number</label><div className="knx-phone-input"><span>+91</span><input value={phone} onChange={e=>{setPhone(e.target.value.replace(/\D/g,'').slice(0,10));setOtpRequested(false)}} placeholder="10-digit mobile number" inputMode="numeric"/></div>{otpRequested && <div className="knx-preview-message">Preview only: OTP delivery is not connected in Design Lab.</div>}<button className="knx-primary-btn full" disabled={phone.length!==10} onClick={() => setOtpRequested(true)}>Continue with OTP <ArrowRight size={16}/></button><small className="knx-modal-foot">Your account and service data remain protected.</small></section></div>}
