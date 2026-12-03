@@ -675,42 +675,29 @@ button{cursor:pointer}
 }
 
 
-/* Cinematic typewriter reveal for primary page and section headings */
-@keyframes knx-typewriter-reveal {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0 0 0 0); }
+/* Continuous typewriter treatment — reserved for the two cinematic hero headlines only */
+@keyframes knx-special-type-loop {
+  0%, 4% { clip-path: inset(0 100% 0 0); }
+  34%, 72% { clip-path: inset(0 0 0 0); }
+  96%, 100% { clip-path: inset(0 100% 0 0); }
 }
-@keyframes knx-typewriter-caret {
+@keyframes knx-special-caret-loop {
   0%, 48% { border-right-color: #79e6dc; }
   49%, 100% { border-right-color: transparent; }
 }
-.knx-page-title-row h1,
 .knx-hero-copy h2,
-.knx-section-heading h2,
-.knx-cinema-ad h2,
-.knx-plans-banner h2,
-.knx-contact-panel h2,
-.knx-bill-empty h2,
-.knx-account-panel h2,
-.knx-modal h2 {
-  animation: knx-typewriter-reveal 1.7s steps(36, end) both,
-             knx-typewriter-caret .72s step-end 3;
-  border-right: 2px solid #79e6dc;
-  padding-right: .08em;
+.knx-cinema-ad h2 {
+  display: inline-block;
   width: fit-content;
   max-width: 100%;
+  border-right: 2px solid #79e6dc;
+  padding-right: .09em;
+  animation: knx-special-type-loop 7s steps(36, end) infinite,
+             knx-special-caret-loop .72s step-end infinite;
 }
-.knx-page-title-row h1 { animation-duration: 1.25s, .72s; }
 @media (prefers-reduced-motion: reduce) {
-  .knx-page-title-row h1,
   .knx-hero-copy h2,
-  .knx-section-heading h2,
-  .knx-cinema-ad h2,
-  .knx-plans-banner h2,
-  .knx-contact-panel h2,
-  .knx-bill-empty h2,
-  .knx-account-panel h2,
-  .knx-modal h2 {
+  .knx-cinema-ad h2 {
     animation: none !important;
     clip-path: none !important;
     border-right: 0 !important;
