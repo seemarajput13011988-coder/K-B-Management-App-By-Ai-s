@@ -350,7 +350,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     const requestId = ++loadRequestId.current;
     if (!silent) setLoading(true);
     try {
-      const [c, p, t, w, a, planResult] = await Promise.all([
+      const coreResults = await Promise.allSettled([
         api.get('/api/customers'),
         api.get('/api/payments'),
         api.get('/api/complaints'),
@@ -359,12 +359,22 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
         api.get('/api/plans'),
       ]);
       if (requestId !== loadRequestId.current) return;
-      setCustomers((c.data.items || []).map((item: Customer & { active?: boolean }) => ({ ...item, status: customerStatusLabel(item.status, item.active) })));
-      setPlans(planResult.data.items || []);
-      setPayments(p.data.items || []);
-      setAttendanceRecords(a.data.items || []);
-      setComplaints((t.data.items || []).map((item: Complaint) => ({ ...item, status: item.status === 'Open' ? 'Pending' : item.status === 'In progress' ? 'In Progress' : item.status === 'Resolved' ? 'Solved' : item.status })));
-      setTasks(w.data.items || []);
+      const [c, p, t, w, a, planResult] = coreResults;
+      const failedCore: string[] = [];
+      if (c.status === 'fulfilled') setCustomers((c.value.data.items || []).map((item: Customer & { active?: boolean }) => ({ ...item, status: customerStatusLabel(item.status, item.active) })));
+      else failedCore.push('customers');
+      if (p.status === 'fulfilled') setPayments(p.value.data.items || []);
+      else failedCore.push('payments');
+      if (t.status === 'fulfilled') setComplaints((t.value.data.items || []).map((item: Complaint) => ({ ...item, status: item.status === 'Open' ? 'Pending' : item.status === 'In progress' ? 'In Progress' : item.status === 'Resolved' ? 'Solved' : item.status })));
+      else failedCore.push('complaints');
+      if (w.status === 'fulfilled') setTasks(w.value.data.items || []);
+      else failedCore.push('tasks');
+      if (a.status === 'fulfilled') setAttendanceRecords(a.value.data.items || []);
+      else failedCore.push('attendance');
+      if (planResult.status === 'fulfilled') setPlans(planResult.value.data.items || []);
+      else failedCore.push('plans');
+      if (failedCore.length) setNotice('Some records could not be refreshed (' + failedCore.join(', ') + '). Successfully loaded sections remain available; retry refresh for the missing records.');
+      else setNotice('');
       if (isAdmin) {
         const adminResults = await Promise.allSettled([api.get('/api/staff'),api.get('/api/staff-registration-requests'),api.get('/api/inventory'),api.get('/api/installations'),api.get('/api/payroll'),api.get('/api/holidays')]);
         if (requestId !== loadRequestId.current) return;
