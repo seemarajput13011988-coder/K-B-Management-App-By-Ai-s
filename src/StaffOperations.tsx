@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Geolocation } from '@capacitor/geolocation';
-import { Capacitor, registerPlugin } from '@capacitor/core';
-import type { BackgroundGeolocationPlugin } from '@capacitor-community/background-geolocation';
-import { api as client, nativeApiPost, subscribeToApiChanges } from './lib/api';
-
-const BackgroundGeolocation = registerPlugin<BackgroundGeolocationPlugin>('BackgroundGeolocation');
+import { Capacitor } from '@capacitor/core';
+import { api as client, subscribeToApiChanges } from './lib/api';
 
 type Session = { token: string; user: { id: string; displayName: string; role: 'admin' | 'staff'; canManageAdmins?: boolean } };
 type Attendance = { id: string; userId: string; displayName: string; workDate: string; checkInAt: string; checkOutAt?: string; autoCheckoutAt?: string; scheduledEndAt?: string; shiftEndTime?: string; dayType?: 'Full day' | 'Half day' | 'Absent'; correctionReason?: string; gpsRestartRequired?: boolean; gpsCancelled?: boolean; status?: string };
@@ -150,59 +147,7 @@ export default function StaffOperations({ session, customers, flash, compact = f
   const activeShift = !!myActiveShift;
   const waitingForAutoCheckout = !!myPendingCheckout && !myActiveShift;
 
-  // Android uses the native foreground service so location updates continue while
-  // the app is backgrounded. Sharing is active only during a confirmed staff shift.
-  useEffect(() => {
-    if (admin || !activeShift) return;
-    let disposed = false;
-    let watcherId = '';
-    let browserWatchId: number | null = null;
-    const publish = async (point: { latitude: number; longitude: number; accuracy: number; capturedAt: string }) => {
-      if (disposed) return;
-      try {
-        if (Capacitor.isNativePlatform()) await nativeApiPost('/api/staff/live-location', point);
-        else await client.post('/api/staff/live-location', point);
-      } catch {
-        // Keep tracking alive through temporary network loss; the next fresh fix retries.
-      }
-    };
-    const start = async () => {
-      if (Capacitor.isNativePlatform()) {
-        const permission = await Geolocation.checkPermissions();
-        if (permission.location !== 'granted') return;
-        watcherId = await BackgroundGeolocation.addWatcher({
-          backgroundTitle: 'K&B active shift location sharing',
-          backgroundMessage: 'Your location is shared with authorised K&B administrators during this active shift. Tracking stops at checkout.',
-          requestPermissions: false,
-          stale: false,
-          distanceFilter: 25,
-        }, (location, error) => {
-          if (disposed || error || !location) return;
-          void publish({
-            latitude: location.latitude,
-            longitude: location.longitude,
-            accuracy: location.accuracy || 0,
-            capturedAt: new Date(location.time || Date.now()).toISOString(),
-          });
-        });
-      } else if (navigator.geolocation) {
-        browserWatchId = navigator.geolocation.watchPosition(position => {
-          void publish({
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-            accuracy: position.coords.accuracy || 0,
-            capturedAt: new Date(position.timestamp).toISOString(),
-          });
-        }, () => undefined, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
-      }
-    };
-    void start().catch(() => undefined);
-    return () => {
-      disposed = true;
-      if (watcherId) void BackgroundGeolocation.removeWatcher({ id: watcherId }).catch(() => undefined);
-      if (browserWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(browserWatchId);
-    };
-  }, [admin, activeShift, session.user.id]);
+
 
   const request = useCallback((method: 'get' | 'post' | 'put' | 'delete', path: string, data?: Record<string, unknown>) => {
     if (method === 'get') return client.get(path + (path.includes('?') ? '&' : '?') + 'sessionToken=' + encodeURIComponent(session.token));
