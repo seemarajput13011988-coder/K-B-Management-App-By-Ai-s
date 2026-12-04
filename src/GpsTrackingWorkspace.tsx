@@ -90,22 +90,47 @@ export default function GpsTrackingWorkspace({flash}:{flash:(message:string)=>vo
     setLiveLocation(null);
     setLocationFresh(false);
     setLocationAge(null);
+    setLocationStatus('pending');
+    setGpsDeadline(null);
+    setGpsCancelled(false);
     try {
-      const result=await api.get<{item?:LiveLocation|null;isFresh?:boolean;ageSeconds?:number|null;status?:string;deadlineAt?:string;cancelled?:boolean}>('/api/staff/'+encodeURIComponent(member.id)+'/live-location');
-      const status=result.data.status || (result.data.isFresh ? 'live' : 'stale');
-      setLocationStatus(status);
-      setGpsDeadline(result.data.deadlineAt || null);
-      setGpsCancelled(result.data.cancelled === true);
-      setLiveLocation(result.data.item || null);
-      setLocationFresh(result.data.isFresh === true);
-      setLocationAge(result.data.ageSeconds ?? null);
-      if(status==='gps-off') flash('GPS is OFF on '+member.displayName+'’s phone.');
-      else if(status==='shift-not-active') flash(member.displayName+' does not have an active shift.');
-      else if(status==='location-unavailable') flash('Location is not available from '+member.displayName+'’s phone yet.');
-      else flash(result.data.isFresh?'Latest live location loaded for '+member.displayName+'.':'Showing the last shared location for '+member.displayName+'.');
-    }catch(error){
-      flash(error instanceof Error?error.message:'No live location is available. The staff app must be open with location permission enabled.');
-    }finally{setBusyStaffId('');}
+      // View Location is a request/response flow: admin -> server -> this staff
+      // account's app -> fresh GPS fix -> server -> admin map.
+      const created = await api.post<{id:string;expiresAt?:string}>('/api/location-requests',{staffId:member.id});
+      const requestId = created.data.id;
+      if (!requestId) throw new Error('The server did not create a location request.');
+      const deadline = Date.now() + 80000;
+      let lastStatus = 'pending';
+      while (Date.now() < deadline) {
+        const result = await api.get<{item?:LiveLocation|null;isFresh?:boolean;ageSeconds?:number|null;status?:string;requestStatus?:string;deadlineAt?:string}>(
+          '/api/staff/'+encodeURIComponent(member.id)+'/live-location?requestId='+encodeURIComponent(requestId)
+        );
+        const data = result.data;
+        lastStatus = data.requestStatus || data.status || 'pending';
+        if (data.item && data.isFresh === true && data.requestStatus === 'captured') {
+          setLiveLocation(data.item);
+          setLocationFresh(true);
+          setLocationAge(data.ageSeconds ?? 0);
+          setLocationStatus('live');
+          setGpsDeadline(null);
+          flash('Fresh GPS location received from '+member.displayName+'’s phone.');
+          return;
+        }
+        if (lastStatus === 'failed' || lastStatus === 'expired') {
+          setLocationStatus('location-unavailable');
+          flash(lastStatus === 'expired' ? 'The location request expired. Please try again.' : member.displayName+'’s phone could not provide a GPS fix.');
+          return;
+        }
+        setLocationStatus('pending');
+        setGpsDeadline(data.deadlineAt || created.data.expiresAt || null);
+        await new Promise(resolve=>window.setTimeout(resolve,1800));
+      }
+      setLocationStatus('location-unavailable');
+      flash('No fresh response arrived from '+member.displayName+'’s phone. Check that their app is connected and the active shift is running.');
+    } catch(error) {
+      setLocationStatus('location-unavailable');
+      flash(error instanceof Error?error.message:'Could not request a fresh location from this staff phone.');
+    } finally { setBusyStaffId(''); }
   }
 
   // Keep the selected staff member's map data fresh while the admin is viewing it.
@@ -167,13 +192,13 @@ export default function GpsTrackingWorkspace({flash}:{flash:(message:string)=>vo
         {!staff.length&&<p className="ops-empty">No active staff accounts found.</p>}
       </div>}
       {selectedStaff&&<div className="gps-result">
-        <div className="gps-result-head"><div><strong>{selectedStaff.displayName}</strong><small>Latest phone location · {stamp(liveLocation?.capturedAt)}</small></div><span className={'gps-status '+(locationStatus==='gps-off'?'gps-off':locationStatus==='live'&&liveLocation&&locationFresh?'captured':liveLocation?'pending':'unavailable')}>{locationStatus==='gps-off'?'GPS is OFF':locationStatus==='shift-not-active'?'Shift not active':liveLocation?(locationFresh?'Live · Fresh':'Last known · Stale'):'Location unavailable'}</span></div>
+        <div className="gps-result-head"><div><strong>{selectedStaff.displayName}</strong><small>Latest phone location · {stamp(liveLocation?.capturedAt)}</small></div><span className={'gps-status '+(locationStatus==='gps-off'?'gps-off':locationStatus==='live'&&liveLocation&&locationFresh?'captured':liveLocation?'pending':'unavailable')}>{locationStatus==='gps-off'?'GPS is OFF':locationStatus==='shift-not-active'?'Shift not active':locationStatus==='pending'?'Requesting phone GPS…':liveLocation?(locationFresh?'Live · Fresh':'Last known · Stale'):'Location unavailable'}</span></div>
         {liveLocation?<>
           <div className="gps-address"><MapPin size={18}/><div><strong>{locationFresh?'Latest location received':'Showing last known location'}</strong><small>{locationAge===null?'':locationAge<60?locationAge+' seconds ago':Math.floor(locationAge/60)+' minutes ago'} · Accuracy ±{Math.round(liveLocation.accuracy||0)} m</small></div></div>
           {hasValidCoordinates(Number(liveLocation.latitude),Number(liveLocation.longitude))&&<div className="gps-map"><iframe title={'Google Map showing '+selectedStaff.displayName+' location'} src={mapsEmbedUrl(Number(liveLocation.latitude),Number(liveLocation.longitude))} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen/></div>}
           <div className="gps-coordinates"><div><small>Latitude</small><strong>{Number(liveLocation.latitude).toFixed(6)}</strong></div><div><small>Longitude</small><strong>{Number(liveLocation.longitude).toFixed(6)}</strong></div><div><small>Captured</small><strong>{stamp(liveLocation.capturedAt)}</strong></div></div>
           <div className="gps-result-actions"><a className="btn secondary" href={mapsUrl(Number(liveLocation.latitude),Number(liveLocation.longitude))} target="_blank" rel="noreferrer"><ExternalLink size={15}/> Open in Google Maps</a><button className="btn primary" onClick={()=>void saveLocation()}><Save size={15}/> Save Location</button></div>
-        </>:<p className="gps-error">{locationStatus==='gps-off'?(gpsCancelled?'GPS is OFF and the 15-minute grace period expired. The shift was automatically cancelled; an administrator must restart it.':'GPS is OFF on this staff phone. The shift GPS grace period is active. '+(gpsDeadline?'Restore GPS before '+stamp(gpsDeadline)+'.':'')):locationStatus==='shift-not-active'?'This staff member is not currently on an active shift.': 'No location has been received yet. Check device connectivity and location permission.'}</p>}
+        </>:<p className="gps-error">{locationStatus==='gps-off'?(gpsCancelled?'GPS is OFF and the 15-minute grace period expired. The shift was automatically cancelled; an administrator must restart it.':'GPS is OFF on this staff phone. The shift GPS grace period is active. '+(gpsDeadline?'Restore GPS before '+stamp(gpsDeadline)+'.':'')):locationStatus==='shift-not-active'?'This staff member is not currently on an active shift.':locationStatus==='pending'?'The server has sent a request to this staff phone and is waiting for a new GPS fix.': 'No fresh location has been received. Check the staff app connection, location permission and shift status.'}</p>}
       </div>}
     </>:<div className="gps-saved-list">
       {loading?<p className="ops-empty">Loading saved locations…</p>:saved.length?saved.map(item=><article className="gps-saved-card" key={item.id}>
