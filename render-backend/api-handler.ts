@@ -786,7 +786,7 @@ export async function apiHandler(req: any, res: any) {
         }
         const locationSnap = await db.collection('staff_live_locations').doc(staffId).get();
         if (!locationSnap.exists) { send(res, 200, { item: null, isFresh: false, ageSeconds: null, status: 'location-unavailable' }); return; }
-        const item = { id: locationSnap.id, ...locationSnap.data() };
+        const item: Data = { id: locationSnap.id, ...locationSnap.data() };
         const capturedMs = Date.parse(String(item.capturedAt || ''));
         const ageSeconds = Number.isFinite(capturedMs) ? Math.max(0, Math.floor((Date.now() - capturedMs) / 1000)) : null;
         const isFresh = ageSeconds !== null && ageSeconds <= 60;
