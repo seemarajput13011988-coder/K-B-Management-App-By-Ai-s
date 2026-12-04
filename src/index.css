@@ -2744,3 +2744,19 @@ html, body, #root, .shell { width: 100%; max-width: 100%; min-width: 0; }
 
 /* Clear, inline name entry for secure login presets */
 .preset-name-entry{display:grid;gap:7px;padding:12px;margin-top:4px;border:1px solid #d9e1ef;border-radius:10px;background:#fff}.preset-name-entry>label{font-size:11px;font-weight:800;color:#34445c}.preset-name-entry>input{width:100%;min-height:44px;padding:0 12px;border:1.5px solid #9aaac0;border-radius:8px;background:#fff;color:#23354d;font-size:13px;outline-offset:2px}.preset-name-entry>input:focus{border-color:#6658e8;box-shadow:0 0 0 3px #6658e820}.preset-name-entry>small{font-size:10px;line-height:1.5;color:#6d7d92}.preset-name-entry .form-actions{margin-top:4px}.preset-name-entry .form-actions button{min-height:40px;font-size:11px}[data-theme="dark"] .preset-name-entry{background:#172337;border-color:#3a4a61}[data-theme="dark"] .preset-name-entry>label{color:#e5ebf4}[data-theme="dark"] .preset-name-entry>input{background:#101b2b;color:#e5ebf4;border-color:#596b84}[data-theme="dark"] .preset-name-entry>small{color:#a9b8cb}
+
+
+/* Staff history: keep the day/status label and correction note in one wrapping cell. */
+.ops-history-row{grid-template-columns:minmax(120px,1.2fr) minmax(105px,1fr) minmax(105px,1fr) minmax(150px,1.4fr) auto;min-width:0}
+.ops-history-row>*{min-width:0}
+.ops-history-status{display:grid;gap:4px;min-width:0;max-width:100%}
+.ops-history-status strong{white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+.ops-history-correction{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.4;color:#8793a3;font-size:9px}
+.finance-bulk-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;margin:0 0 14px;border:1px solid #e4eaf2;border-radius:12px;background:#f7f9fc}
+.finance-bulk-actions strong{font-size:12px;color:#26374f}
+.finance-bulk-actions span{flex:1;min-width:180px;font-size:10px;color:#77869a}
+.finance-workspace input[type="checkbox"]{width:16px;height:16px;accent-color:#2563eb;cursor:pointer}
+[data-theme="dark"] .finance-bulk-actions{background:#101b2b;border-color:#35455d}
+[data-theme="dark"] .finance-bulk-actions strong{color:#e5ebf4}
+[data-theme="dark"] .finance-bulk-actions span{color:#a9b8cb}
+@media(max-width:700px){.ops-history-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ops-history-status{grid-column:1/-1}.ops-history-row>button{justify-self:start}.ops-history-row strong{text-align:left}}
