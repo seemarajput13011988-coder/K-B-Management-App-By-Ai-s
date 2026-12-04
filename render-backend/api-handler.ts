@@ -707,6 +707,110 @@ export async function apiHandler(req: any, res: any) {
         await audit(user, 'DELETE', 'admin', adminId, 'Removed administrator account ' + String(target.userId || adminId));
         send(res, 200, { deleted: true }); return;
       }
+      // Staff location requests are server-mediated and scoped to one authenticated staff account.
+      if (path === '/api/location-requests' && method === 'POST') {
+        if (!allow(user, ['admin'], res)) return;
+        const staffId = clean(body.staffId, 128);
+        const staff = await getDoc('users', staffId);
+        if (!staff || staff.role !== 'staff' || staff.active !== true) { send(res, 404, { error: 'Active staff account not found.' }); return; }
+        if (!await staffHasActiveShift(staffId)) { send(res, 409, { error: 'A live location can only be requested during an active shift.' }); return; }
+        const createdAt = now();
+        const expiresAt = new Date(Date.now() + 90000).toISOString();
+        const requestRef = db.collection('location_requests').doc();
+        await requestRef.create({
+          staffId, staffName: clean(staff.displayName, 80), requestedBy: user.uid,
+          requestedByName: user.displayName, status: 'pending', createdAt, expiresAt,
+        });
+        await audit(user, 'REQUEST_LOCATION', 'staff', staffId, 'Requested a fresh live GPS point from ' + String(staff.displayName || staffId));
+        send(res, 201, { id: requestRef.id, staffId, status: 'pending', createdAt, expiresAt }); return;
+      }
+      if (path === '/api/location-requests/pending' && method === 'GET') {
+        if (!allow(user, ['staff'], res)) return;
+        const snapshot = await db.collection('location_requests').where('staffId', '==', user.uid).limit(50).get();
+        const items = snapshot.docs.map((document: any) => ({ id: document.id, ...document.data() }))
+          .filter((item: Data) => item.status === 'pending' && Date.parse(String(item.expiresAt || '')) > Date.now())
+          .sort((a: Data, b: Data) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+        send(res, 200, { items }); return;
+      }
+      if (path.startsWith('/api/location-requests/') && path.endsWith('/respond') && method === 'POST') {
+        if (!allow(user, ['staff'], res)) return;
+        const requestId = decodeURIComponent(path.slice('/api/location-requests/'.length, -'/respond'.length).replace(/\/$/, ''));
+        const requestRef = db.collection('location_requests').doc(requestId);
+        const requestSnap = await requestRef.get();
+        if (!requestSnap.exists) { send(res, 404, { error: 'Location request not found.' }); return; }
+        const requestRecord = requestSnap.data() || {};
+        if (String(requestRecord.staffId || '') !== user.uid) { send(res, 403, { error: 'This location request belongs to another staff account.' }); return; }
+        if (requestRecord.status !== 'pending') { send(res, 409, { error: 'This location request has already been answered.' }); return; }
+        if (Date.parse(String(requestRecord.expiresAt || '')) <= Date.now()) {
+          await requestRef.update({ status: 'expired', respondedAt: now() });
+          send(res, 410, { error: 'This location request expired. Ask the administrator to request again.' }); return;
+        }
+        if (!await staffHasActiveShift(user.uid)) { send(res, 409, { error: 'Location sharing is available only during your active shift.' }); return; }
+        const responseStatus = clean(body.status, 20);
+        if (responseStatus === 'failed') {
+          await requestRef.update({ status: 'failed', failureMessage: clean(body.message, 240), respondedAt: now() });
+          send(res, 200, { updated: true, status: 'failed' }); return;
+        }
+        const latitude = Number(body.latitude), longitude = Number(body.longitude), accuracy = Number(body.accuracy);
+        const capturedMs = Date.parse(String(body.capturedAt || ''));
+        if (responseStatus !== 'captured' || !Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+            Math.abs(latitude) > 90 || Math.abs(longitude) > 180 || !Number.isFinite(accuracy) ||
+            accuracy < 0 || accuracy > 100000 || !Number.isFinite(capturedMs) ||
+            Math.abs(Date.now() - capturedMs) > 60000) {
+          send(res, 400, { error: 'A valid, freshly captured GPS position is required.' }); return;
+        }
+        const capturedAt = new Date(capturedMs).toISOString();
+        const point = {
+          staffId: user.uid, staffName: user.displayName, latitude, longitude,
+          accuracy, capturedAt, receivedAt: now(), source: 'server-request', requestId,
+        };
+        await db.collection('staff_live_locations').doc(user.uid).set(point, { merge: true });
+        await requestRef.update({ status: 'captured', respondedAt: now(), capturedAt });
+        send(res, 200, { updated: true, status: 'captured' }); return;
+      }
+      if (path.startsWith('/api/staff/') && path.endsWith('/live-location') && method === 'GET') {
+        if (!allow(user, ['admin'], res)) return;
+        const staffId = decodeURIComponent(path.slice('/api/staff/'.length, -'/live-location'.length).replace(/\/$/, ''));
+        const staff = await getDoc('users', staffId);
+        if (!staff || staff.role !== 'staff') { send(res, 404, { error: 'Staff account not found.' }); return; }
+        if (!await staffHasActiveShift(staffId)) { send(res, 200, { item: null, isFresh: false, ageSeconds: null, status: 'shift-not-active' }); return; }
+        const requestId = clean(req.query?.requestId, 128);
+        if (requestId) {
+          const requestRecord = await getDoc('location_requests', requestId);
+          if (!requestRecord || String(requestRecord.staffId || '') !== staffId) { send(res, 404, { error: 'Location request not found for this staff member.' }); return; }
+          if (requestRecord.status === 'failed') { send(res, 200, { item: null, isFresh: false, ageSeconds: null, status: 'location-unavailable', requestStatus: 'failed' }); return; }
+          if (requestRecord.status !== 'captured') {
+            if (Date.parse(String(requestRecord.expiresAt || '')) <= Date.now()) { send(res, 200, { item: null, isFresh: false, ageSeconds: null, status: 'location-unavailable', requestStatus: 'expired' }); return; }
+            send(res, 200, { item: null, isFresh: false, ageSeconds: null, status: 'pending', requestStatus: 'pending', deadlineAt: requestRecord.expiresAt }); return;
+          }
+        }
+        const locationSnap = await db.collection('staff_live_locations').doc(staffId).get();
+        if (!locationSnap.exists) { send(res, 200, { item: null, isFresh: false, ageSeconds: null, status: 'location-unavailable' }); return; }
+        const item = { id: locationSnap.id, ...locationSnap.data() };
+        const capturedMs = Date.parse(String(item.capturedAt || ''));
+        const ageSeconds = Number.isFinite(capturedMs) ? Math.max(0, Math.floor((Date.now() - capturedMs) / 1000)) : null;
+        const isFresh = ageSeconds !== null && ageSeconds <= 60;
+        if (requestId && String(item.requestId || '') !== requestId) { send(res, 200, { item: null, isFresh: false, ageSeconds: null, status: 'pending', requestStatus: 'captured' }); return; }
+        send(res, 200, { item, isFresh, ageSeconds, status: isFresh ? 'live' : 'stale', requestStatus: requestId ? 'captured' : undefined }); return;
+      }
+      if (path === '/api/staff/live-location' && method === 'POST') {
+        if (!allow(user, ['staff'], res)) return;
+        if (!await staffHasActiveShift(user.uid)) { send(res, 409, { error: 'Live location updates are accepted only during an active shift.' }); return; }
+        const latitude = Number(body.latitude), longitude = Number(body.longitude), accuracy = Number(body.accuracy);
+        const capturedMs = Date.parse(String(body.capturedAt || ''));
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180 ||
+            !Number.isFinite(accuracy) || accuracy < 0 || accuracy > 100000 || !Number.isFinite(capturedMs) ||
+            capturedMs > Date.now() + 10000 || Date.now() - capturedMs > 120000) {
+          send(res, 400, { error: 'A valid recent GPS position is required.' }); return;
+        }
+        const point = {
+          staffId: user.uid, staffName: user.displayName, latitude, longitude, accuracy,
+          capturedAt: new Date(capturedMs).toISOString(), receivedAt: now(), source: 'shift-tracker',
+        };
+        await db.collection('staff_live_locations').doc(user.uid).set(point, { merge: true });
+        send(res, 200, { saved: true, capturedAt: point.capturedAt }); return;
+      }
+
       if (path === '/api/customer-ledger' && method === 'GET') {
         if (!allow(user, ['admin'], res)) return;
         const customerId = clean(req.query.customerId, 128);
