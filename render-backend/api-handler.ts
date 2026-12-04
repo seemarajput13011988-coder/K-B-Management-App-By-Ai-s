@@ -811,6 +811,41 @@ export async function apiHandler(req: any, res: any) {
         send(res, 200, { saved: true, capturedAt: point.capturedAt }); return;
       }
 
+      if (path === '/api/finance/bulk-delete' && method === 'POST') {
+        if (!allow(user, ['admin'], res)) return;
+        const requested = Array.isArray(body.items) ? body.items.slice(0, 100) : [];
+        if (!requested.length || requested.length > 100) { send(res, 400, { error: 'Select between 1 and 100 finance records.' }); return; }
+        const allowed = new Set(['payment', 'expense', 'payroll', 'invoice']);
+        const seen = new Set<string>();
+        const results = { deleted: 0, voided: 0, missing: 0 };
+        for (const raw of requested) {
+          const kind = clean(raw?.type, 20), id = clean(raw?.id, 128);
+          if (!allowed.has(kind) || !id) { send(res, 400, { error: 'A selected finance record is invalid.' }); return; }
+          const key = kind + ':' + id;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const collection = kind === 'payment' ? 'payments' : kind === 'expense' ? 'expenses' : kind === 'payroll' ? 'payroll' : 'invoices';
+          const existing = await getDoc(collection, id);
+          if (!existing) { results.missing++; continue; }
+          if (kind === 'invoice') {
+            if (existing.voidedAt) { results.missing++; continue; }
+            await db.collection('invoices').doc(id).update({ voidedAt: now(), voidedBy: user.uid });
+            results.voided++;
+            await audit(user, 'VOID', 'invoice', id, 'Voided invoice for ' + String(existing.customerName || 'customer') + ' (' + String(existing.period || '') + ')');
+          } else {
+            await db.collection(collection).doc(id).delete();
+            results.deleted++;
+            const description = kind === 'payment'
+              ? 'Deleted payment of ₹' + String(existing.amount || 0) + ' for ' + String(existing.customerName || 'customer')
+              : kind === 'expense'
+                ? 'Deleted expense: ' + String(existing.title || 'Expense')
+                : 'Deleted salary record for ' + String(existing.staffName || 'staff') + ' (' + String(existing.period || '') + ')';
+            await audit(user, 'DELETE', kind, id, description);
+          }
+        }
+        send(res, 200, results); return;
+      }
+
       if (path === '/api/customer-ledger' && method === 'GET') {
         if (!allow(user, ['admin'], res)) return;
         const customerId = clean(req.query.customerId, 128);
