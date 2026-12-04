@@ -116,7 +116,31 @@ export default function FinanceWorkspace({ session, customers, payments, flash, 
   const [method, setMethod] = useState('Cash');
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
+  const [selectedFinanceRecords, setSelectedFinanceRecords] = useState<string[]>([]);
   const tokenQuery = '?sessionToken=' + encodeURIComponent(session.token);
+  const financeRecordKey = (type: 'payment'|'expense'|'payroll'|'invoice', id: string) => type + ':' + id;
+  const toggleFinanceRecord = (type: 'payment'|'expense'|'payroll'|'invoice', id: string, checked: boolean) => {
+    const key = financeRecordKey(type, id);
+    setSelectedFinanceRecords(current => checked ? (current.includes(key) ? current : [...current, key]) : current.filter(item => item !== key));
+  };
+  async function deleteSelectedFinanceRecords() {
+    if (session.user.role !== 'admin' || !selectedFinanceRecords.length) return;
+    const items = selectedFinanceRecords.map(key => {
+      const separator = key.indexOf(':');
+      return { type: key.slice(0, separator), id: key.slice(separator + 1) };
+    });
+    if (!window.confirm('Process ' + items.length + ' selected finance records? Payments, expenses and salary entries will be deleted. Invoices will be voided to preserve billing history. This action is audited.')) return;
+    setBusy(true);
+    try {
+      const result = await client.post('/api/finance/bulk-delete', { items, sessionToken: session.token });
+      setSelectedFinanceRecords([]);
+      await load();
+      const deleted = Number(result.data.deleted || 0), voided = Number(result.data.voided || 0), missing = Number(result.data.missing || 0);
+      flash('Completed: ' + deleted + ' records deleted, ' + voided + ' invoices voided' + (missing ? ', ' + missing + ' unavailable records skipped.' : '.'));
+    } catch (error) {
+      flash(error instanceof Error ? error.message : 'Could not process the selected finance records.');
+    } finally { setBusy(false); }
+  }
   const load = async () => {
     const requestId = ++loadRequestId.current;
     try {
@@ -293,15 +317,16 @@ export default function FinanceWorkspace({ session, customers, payments, flash, 
         <label className="wide">Notes<input maxLength={300} value={salaryNotes} onChange={e => setSalaryNotes(e.target.value)} placeholder="Optional salary reference"/></label>
         <button className="btn primary" disabled={busy || !staff.length || !salaryStaffId || !salaryAmount}>{busy ? 'Saving…' : 'Record salary'}</button>
       </form>
-      <div className="finance-table-wrap"><table><thead><tr><th>STAFF MEMBER</th><th>MONTH</th><th>PAID DATE</th><th>RECORDED AT</th><th>METHOD</th><th>AMOUNT</th>{session.user.role==='admin'&&<th>ACTIONS</th>}</tr></thead><tbody>
-        {selectedPayroll.map(item => <tr key={item.id}><td><b>{item.staffName}</b></td><td>{monthName(item.period)}</td><td>{item.paidAt}</td><td>{item.createdAt?new Date(item.createdAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'—'}</td><td>{item.method}</td><td className="amount">{money(item.amount)}</td>{session.user.role==='admin'&&<td><button className="row-action danger" title="Delete salary record" disabled={busy} onClick={()=>void deleteSalary(item)}><Trash2 size={14}/></button></td>}</tr>)}
-        {!payroll.length && <tr><td colSpan={session.user.role==='admin'?7:6}>No salary payments recorded for this month.</td></tr>}
+      <div className="finance-table-wrap"><table><thead><tr><th>{session.user.role==='admin'?'SELECT':''}</th><th>STAFF MEMBER</th><th>MONTH</th><th>PAID DATE</th><th>RECORDED AT</th><th>METHOD</th><th>AMOUNT</th>{session.user.role==='admin'&&<th>ACTIONS</th>}</tr></thead><tbody>
+        {selectedPayroll.map(item => <tr key={item.id}><td>{session.user.role==='admin'&&<input aria-label={'Select salary record for '+item.staffName} type="checkbox" checked={selectedFinanceRecords.includes(financeRecordKey('payroll',item.id))} onChange={event=>toggleFinanceRecord('payroll',item.id,event.target.checked)}/>}</td><td><b>{item.staffName}</b></td><td>{monthName(item.period)}</td><td>{item.paidAt}</td><td>{item.createdAt?new Date(item.createdAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'—'}</td><td>{item.method}</td><td className="amount">{money(item.amount)}</td>{session.user.role==='admin'&&<td><button className="row-action danger" title="Delete salary record" disabled={busy} onClick={()=>void deleteSalary(item)}><Trash2 size={14}/></button></td>}</tr>)}
+        {!payroll.length && <tr><td colSpan={session.user.role==='admin'?8:6}>No salary payments recorded for this month.</td></tr>}
       </tbody></table></div>
       <div className="finance-foot"><span>{selectedPayroll.length} staff payments · Total salary paid: <b>{money(payrollTotal)}</b></span><button className="btn secondary compact" disabled={!selectedPayroll.length} onClick={() => downloadCsv('kb-payroll-' + period + '.csv', [['Staff member','Staff ID','Month','Paid date','Method','Amount','Notes'], ...selectedPayroll.map(item => [item.staffName, item.staffUserId, monthName(item.period), item.paidAt, item.method, item.amount, item.notes || ''])])}><Download size={14}/> Export payroll</button><button className="btn secondary compact" disabled={!selectedPayroll.length} onClick={() => printReport('Payroll · ' + monthName(period), [['Staff member','Staff ID','Month','Paid date','Method','Amount','Notes'], ...selectedPayroll.map(item => [item.staffName, item.staffUserId, monthName(item.period), item.paidAt, item.method, money(item.amount), item.notes || ''])])}><ReceiptText size={14}/> Export payroll PDF</button></div>
     </section>
   </div>;
 
   return <div className="finance-workspace">
+      {session.user.role === 'admin' && selectedFinanceRecords.length > 0 && <div className="finance-bulk-actions"><strong>{selectedFinanceRecords.length} selected</strong><span>Invoices are voided; other selected records are deleted.</span><button type="button" className="btn danger compact" disabled={busy} onClick={()=>void deleteSelectedFinanceRecords()}><Trash2 size={14}/> Process selected</button><button type="button" className="btn secondary compact" disabled={busy} onClick={()=>setSelectedFinanceRecords([])}>Clear selection</button></div>}
     <section className="finance-metrics">
       <article><span><TrendingUp size={17}/> Collections · {monthName(period)}</span><strong>{money(collected)}</strong><small>{monthPayments.length} payment records</small></article>
       <article><span><TrendingDown size={17}/> Expenses</span><strong>{money(spent)}</strong><small>{monthExpenses.length} expense records + {selectedPayroll.length} salary payments</small></article>
@@ -318,9 +343,9 @@ export default function FinanceWorkspace({ session, customers, payments, flash, 
         <label className="wide">Notes<input maxLength={300} value={salaryNotes} onChange={e => setSalaryNotes(e.target.value)} placeholder="Optional salary reference"/></label>
         <button className="btn primary" disabled={busy || !staff.length || !salaryStaffId || !salaryAmount}>Record salary</button>
       </form>
-      <div className="finance-table-wrap"><table><thead><tr><th>STAFF MEMBER</th><th>MONTH</th><th>PAID DATE</th><th>METHOD</th><th>AMOUNT</th></tr></thead><tbody>
-        {selectedPayroll.map(item => <tr key={item.id}><td><b>{item.staffName}</b></td><td>{monthName(item.period)}</td><td>{item.paidAt}</td><td>{item.method}</td><td className="amount">{money(item.amount)}</td></tr>)}
-        {!selectedPayroll.length && <tr><td colSpan={5}>No salary payments recorded for this month.</td></tr>}
+      <div className="finance-table-wrap"><table><thead><tr><th>SELECT</th><th>STAFF MEMBER</th><th>MONTH</th><th>PAID DATE</th><th>METHOD</th><th>AMOUNT</th></tr></thead><tbody>
+        {selectedPayroll.map(item => <tr key={item.id}><td>{session.user.role==='admin'&&<input aria-label={'Select salary record for '+item.staffName} type="checkbox" checked={selectedFinanceRecords.includes(financeRecordKey('payroll',item.id))} onChange={event=>toggleFinanceRecord('payroll',item.id,event.target.checked)}/>}</td><td><b>{item.staffName}</b></td><td>{monthName(item.period)}</td><td>{item.paidAt}</td><td>{item.method}</td><td className="amount">{money(item.amount)}</td></tr>)}
+        {!selectedPayroll.length && <tr><td colSpan={6}>No salary payments recorded for this month.</td></tr>}
       </tbody></table></div>
       <div className="finance-foot"><span>{selectedPayroll.length} staff payments · Total salary paid: <b>{money(payrollTotal)}</b></span><button className="btn secondary compact" disabled={!selectedPayroll.length} onClick={() => downloadCsv('kb-payroll-' + period + '.csv', [['Staff member','Staff ID','Month','Paid date','Method','Amount','Notes'], ...selectedPayroll.map(item => [item.staffName, item.staffUserId, monthName(item.period), item.paidAt, item.method, item.amount, item.notes || ''])])}><Download size={14}/> Export payroll</button><button className="btn secondary compact" disabled={!selectedPayroll.length} onClick={() => printReport('Payroll · ' + monthName(period), [['Staff member','Staff ID','Month','Paid date','Method','Amount','Notes'], ...selectedPayroll.map(item => [item.staffName, item.staffUserId, monthName(item.period), item.paidAt, item.method, money(item.amount), item.notes || ''])])}><ReceiptText size={14}/> Export payroll PDF</button></div>
     </section>
@@ -338,9 +363,9 @@ export default function FinanceWorkspace({ session, customers, payments, flash, 
     </section>
     <section className="panel finance-panel">
       <div className="finance-head"><div><span className="eyebrow">MONTHLY BILLING</span><h2>Customer invoices</h2><p>Generate a monthly bill for every active customer. Existing invoices for the same customer and month are skipped.</p></div><div className="finance-actions"><input aria-label="Billing month" type="month" value={period} onChange={e => setPeriod(e.target.value)}/><button className="btn primary" disabled={busy || !activeCustomers.length} onClick={generateInvoices}>Generate invoices</button></div></div>
-      <div className="finance-table-wrap"><table><thead><tr><th>CUSTOMER</th><th>PERIOD</th><th>DUE DATE</th><th>AMOUNT</th><th>PAID</th><th>BALANCE</th><th>STATUS</th></tr></thead><tbody>
-        {invoices.map(item => <tr key={item.id}><td><b>{item.customerName}</b></td><td>{monthName(item.period)}</td><td>{item.dueDate}</td><td>{money(item.amount)}</td><td>{money(item.paidAmount)}</td><td className="amount">{money(Math.max(0, item.amount - item.paidAmount))}</td><td><span className={'status ' + (item.status === 'Paid' ? 'active' : 'inactive')}>{item.status}</span></td></tr>)}
-        {!invoices.length && <tr><td colSpan={7}>No invoices for this month. Generate invoices to start monthly billing.</td></tr>}
+      <div className="finance-table-wrap"><table><thead><tr><th>SELECT</th><th>CUSTOMER</th><th>PERIOD</th><th>DUE DATE</th><th>AMOUNT</th><th>PAID</th><th>BALANCE</th><th>STATUS</th></tr></thead><tbody>
+        {invoices.map(item => <tr key={item.id}><td>{session.user.role==='admin'&&item.status!=='Void'&&<input aria-label={'Select invoice for '+item.customerName} type="checkbox" checked={selectedFinanceRecords.includes(financeRecordKey('invoice',item.id))} onChange={event=>toggleFinanceRecord('invoice',item.id,event.target.checked)}/>}</td><td><b>{item.customerName}</b></td><td>{monthName(item.period)}</td><td>{item.dueDate}</td><td>{money(item.amount)}</td><td>{money(item.paidAmount)}</td><td className="amount">{money(Math.max(0, item.amount - item.paidAmount))}</td><td><span className={'status ' + (item.status === 'Paid' ? 'active' : 'inactive')}>{item.status}</span></td></tr>)}
+        {!invoices.length && <tr><td colSpan={8}>No invoices for this month. Generate invoices to start monthly billing.</td></tr>}
       </tbody></table></div>
       <div className="finance-foot"><span>{issuedInvoices.length} issued invoices · {voidedInvoices.length} void · {activeCustomers.length} active customers</span><button className="btn secondary compact" onClick={() => downloadCsv('kb-invoices-' + period + '.csv', [['Customer','Period','Due date','Amount','Paid','Balance','Status'], ...invoices.map(i => [i.customerName, monthName(i.period), i.dueDate, i.amount, i.paidAmount, Math.max(0, i.amount-i.paidAmount), i.status])])}><Download size={14}/> Export invoices</button><button className="btn secondary compact" onClick={() => printReport('Customer invoices · ' + monthName(period), [['Customer','Period','Due date','Amount','Paid','Balance','Status'], ...invoices.map(i => [i.customerName, monthName(i.period), i.dueDate, money(i.amount), money(i.paidAmount), money(Math.max(0,i.amount-i.paidAmount)), i.status])])}><ReceiptText size={14}/> Export PDF</button></div>
     </section>
@@ -373,9 +398,9 @@ export default function FinanceWorkspace({ session, customers, payments, flash, 
         <label className="wide">Notes<input maxLength={300} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Optional reference or details"/></label>
         <button className="btn primary" disabled={busy || !title.trim() || !amount}> <Plus size={15}/> Save expense</button>
       </form>
-      <div className="finance-table-wrap"><table><thead><tr><th>DATE</th><th>EXPENSE</th><th>CATEGORY</th><th>METHOD</th><th>AMOUNT</th><th>RECORDED BY</th><th></th></tr></thead><tbody>
-        {sortedExpenses.map(item => <tr key={item.id}><td>{item.spentAt}</td><td><b>{item.title}</b>{item.notes && <small className="finance-note">{item.notes}</small>}</td><td>{item.category}</td><td>{item.method}</td><td className="amount">{money(item.amount)}</td><td>{item.createdByName}</td><td><button className="btn danger compact" disabled={busy} onClick={() => deleteExpense(item)}>Delete</button></td></tr>)}
-        {!sortedExpenses.length && <tr><td colSpan={7}>No expenses recorded yet.</td></tr>}
+      <div className="finance-table-wrap"><table><thead><tr><th>SELECT</th><th>DATE</th><th>EXPENSE</th><th>CATEGORY</th><th>METHOD</th><th>AMOUNT</th><th>RECORDED BY</th><th></th></tr></thead><tbody>
+        {sortedExpenses.map(item => <tr key={item.id}><td>{session.user.role==='admin'&&<input aria-label={'Select expense '+item.title} type="checkbox" checked={selectedFinanceRecords.includes(financeRecordKey('expense',item.id))} onChange={event=>toggleFinanceRecord('expense',item.id,event.target.checked)}/>}</td><td>{item.spentAt}</td><td><b>{item.title}</b>{item.notes && <small className="finance-note">{item.notes}</small>}</td><td>{item.category}</td><td>{item.method}</td><td className="amount">{money(item.amount)}</td><td>{item.createdByName}</td><td><button className="btn danger compact" disabled={busy} onClick={() => deleteExpense(item)}>Delete</button></td></tr>)}
+        {!sortedExpenses.length && <tr><td colSpan={8}>No expenses recorded yet.</td></tr>}
       </tbody></table></div>
       <div className="finance-foot"><span>{expenses.length} expense records · {payroll.length} salary payments included in exports</span><button className="btn secondary compact" onClick={() => downloadCsv('kb-expenses.csv', [['Date','Title','Category','Method','Amount','Notes','Recorded by'], ...sortedExpenses.map(e => [e.spentAt,e.title,e.category,e.method,e.amount,e.notes,e.createdByName]), ...payroll.map(item => [item.paidAt,'Salary - '+item.staffName,'Salary',item.method,item.amount,item.notes||'',item.recordedByName||''])])}><Download size={14}/> Export expenses</button><button className="btn secondary compact" onClick={() => printReport('Business expenses', [['Date','Title','Category','Method','Amount','Notes','Recorded by'], ...sortedExpenses.map(e => [e.spentAt,e.title,e.category,e.method,money(e.amount),e.notes||'',e.createdByName]), ...payroll.map(item => [item.paidAt,'Salary - '+item.staffName,'Salary',item.method,money(item.amount),item.notes||'',item.recordedByName||''])])}><ReceiptText size={14}/> Export PDF</button></div>
     </section>
