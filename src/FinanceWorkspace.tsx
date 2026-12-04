@@ -303,6 +303,7 @@ export default function FinanceWorkspace({ session, customers, payments, flash, 
   }
 
   if (salaryOnly) return <div className="finance-workspace salary-workspace">
+    {session.user.role === 'admin' && selectedFinanceRecords.length > 0 && <div className="finance-bulk-actions"><strong>{selectedFinanceRecords.length} selected</strong><span>Salary records will be deleted with an audit entry.</span><button type="button" className="btn danger compact" disabled={busy} onClick={()=>void deleteSelectedFinanceRecords()}><Trash2 size={14}/> Delete selected</button><button type="button" className="btn secondary compact" disabled={busy} onClick={()=>setSelectedFinanceRecords([])}>Clear selection</button></div>}
     <section className="panel finance-panel">
       <div className="finance-head"><div><span className="eyebrow">STAFF PAYROLL</span><h2>Monthly salary records</h2><p>Record payments and maintain each staff member's agreed monthly salary.</p></div></div>
       <div className="finance-table-wrap salary-settings-table"><table><thead><tr><th>STAFF MEMBER</th><th>MONTHLY SALARY (₹)</th><th> </th></tr></thead><tbody>
