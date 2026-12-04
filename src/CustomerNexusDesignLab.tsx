@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, ArrowUpRight, Bell, Check, ChevronDown, ChevronRight, CircleHelp,
   CreditCard, FileText, Headphones, Home, Languages, LifeBuoy, Menu,
@@ -51,9 +51,19 @@ export default function CustomerNexusDesignLab() {
     { label: 'Account', icon: UserRound },
   ];
 
+  const toastTimer = useRef<ReturnType<typeof window.setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
+  }, []);
+
   const toast = (message: string) => {
     setNotice(message);
-    window.setTimeout(() => setNotice(''), 2600);
+    if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => {
+      setNotice('');
+      toastTimer.current = null;
+    }, 2600);
   };
 
   function startBooking(planName: string) {
