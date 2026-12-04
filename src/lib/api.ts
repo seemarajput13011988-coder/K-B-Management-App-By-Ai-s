@@ -20,8 +20,30 @@ async function request<T = any>(path: string, method: string, payload?: Record<s
     body = JSON.stringify(safePayload);
   }
   if (token) headers.Authorization = 'Bearer ' + token;
-  const response = await fetch(url.toString(), { method, headers, body, cache: 'no-store' });
-  const responseText = await response.text();
+  let response: Response | null = null;
+  let responseText = '';
+  const retryableStatuses = new Set([408, 429, 500, 502, 503, 504]);
+  const maxAttempts = method === 'GET' ? 3 : 1;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 45000);
+    try {
+      response = await fetch(url.toString(), { method, headers, body, cache: 'no-store', signal: controller.signal });
+      responseText = await response.text();
+      if (response.ok || !retryableStatuses.has(response.status) || attempt === maxAttempts - 1) break;
+    } catch (error) {
+      if (attempt === maxAttempts - 1) {
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          throw new Error('The K&B server took too long to respond. Your records have not been changed; please retry when the connection is stable.');
+        }
+        throw new Error('Could not reach the K&B server. Check your internet connection and try again.');
+      }
+    } finally {
+      window.clearTimeout(timeout);
+    }
+    await new Promise(resolve => window.setTimeout(resolve, 700 * (attempt + 1)));
+  }
+  if (!response) throw new Error('Could not reach the K&B server. Check your internet connection and try again.');
   let data: any = {};
   try { data = responseText ? JSON.parse(responseText) : {}; } catch { data = {}; }
   if (!response.ok) {
