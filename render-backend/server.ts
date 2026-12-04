@@ -49,7 +49,7 @@ async function getLatestOtaRelease() {
 
 app.get('/api/app-updates/bundle/:version', async (req, res) => {
   const version = String(req.params.version || '');
-  if (!/^\\d+\\.\\d+\\.\\d+$/.test(version)) {
+  if (!/^\d+\.\d+\.\d+$/.test(version)) {
     res.status(400).json({ message: 'Invalid OTA bundle version.' });
     return;
   }
