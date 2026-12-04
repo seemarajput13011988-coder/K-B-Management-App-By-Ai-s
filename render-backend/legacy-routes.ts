@@ -1857,10 +1857,21 @@ export const handler = router({
 
     const capturedAt = cleanText(body?.capturedAt, 40) || new Date().toISOString();
     if (!isFreshLocationTimestamp(capturedAt)) return error('The GPS reading is too old or has an invalid device timestamp. Wait for a fresh location update and try again.', 400);
+    // Resolve one pending request for this exact staff member and active shift
+    // using the next fresh point uploaded by the existing native foreground service.
+    const pendingSnapshot = await firestore.collection('location_requests')
+      .where('staffId', '==', user.id).limit(20).get();
+    const pendingRequest = pendingSnapshot.docs.find(document => {
+      const pending = document.data();
+      return pending.status === 'pending' &&
+        String(pending.attendanceId || '') === String(active.id) &&
+        Date.parse(String(pending.expiresAt || '')) > Date.now();
+    });
     const record = {
       id: user.id, staffId: user.id, staffName: user.displayName, attendanceId: String(active.id),
       latitude, longitude, accuracy, capturedAt,
       source: cleanText(body?.source, 80) || 'staff-app-background',
+      ...(pendingRequest ? { requestId: pendingRequest.id } : {}),
     };
     const gpsRestored = Boolean(active.gpsIssueStartedAt);
     const liveLocationRef = firestore.collection('staff_live_locations').doc(user.id);
@@ -1870,6 +1881,21 @@ export const handler = router({
     delete historyRecord.id;
     batch.set(liveLocationRef, record, { merge: true });
     batch.set(historyRef, historyRecord);
+    if (pendingRequest) {
+      batch.update(pendingRequest.ref, {
+        status: 'captured', capturedAt, latitude, longitude, accuracy,
+        address: 'Address not available; open in Google Maps.',
+        responseMessage: '', responseSource: 'active-shift-tracker',
+      });
+      const responseNotificationRef = firestore.collection('staff_notifications').doc();
+      batch.set(responseNotificationRef, {
+        recipientId: String(pendingRequest.data().requestedBy || ''),
+        recipientRole: 'admin', type: 'location-request-response',
+        title: 'Location request completed',
+        message: user.displayName + ' shared a fresh GPS location from the active shift.',
+        relatedId: pendingRequest.id, createdAt: capturedAt, read: false,
+      });
+    }
     if (gpsRestored) {
       const attendanceRef = firestore.collection('attendance').doc(String(active.id));
       const restoredNotificationRef = firestore.collection('staff_notifications').doc(
@@ -1887,6 +1913,10 @@ export const handler = router({
       });
     }
     await batch.commit();
+    if (pendingRequest) {
+      await writeAudit(user, 'SHARE_LOCATION', 'staff_location', pendingRequest.id,
+        'Shared a fresh GPS location in response to an administrator request during an active shift.');
+    }
 
     if (gpsRestored) {
       try {
@@ -2044,7 +2074,11 @@ export const handler = router({
       await db.tx.update('location_requests', [{ id: params.id, record: { status: 'expired' } }], { patch: true });
       item = { ...item, status: 'expired' };
     }
-    return json({ item });
+    const capturedMs = Date.parse(String(item.capturedAt || ''));
+    const ageMs = Number.isFinite(capturedMs) ? Date.now() - capturedMs : Number.POSITIVE_INFINITY;
+    const ageSeconds = Number.isFinite(ageMs) && ageMs >= -60000 ? Math.floor(Math.max(0, ageMs) / 1000) : null;
+    const isFresh = item.status === 'captured' && Number.isFinite(ageMs) && ageMs >= -60000 && ageMs <= 90000;
+    return json({ item, isFresh, ageSeconds });
   }),
 
   'GET /api/saved-locations': protectedRoute(['admin'], async () => {
@@ -2241,6 +2275,43 @@ export const handler = router({
     const [deleted] = await db.delete('group_messages', [params.messageId]);
     if (deleted) await notifySubscribers('groupchat', params.id, { changed: true });
     return deleted ? json({ deleted: true }) : error('Could not delete this group message.', 500);
+  }),
+
+  'POST /api/finance/bulk-delete': protectedRoute(['admin'], async ({ body }, user) => {
+    const requested = Array.isArray(body?.items) ? body.items.slice(0, 100) : [];
+    if (!requested.length) return error('Select between 1 and 100 finance records.', 400);
+    const allowed = new Set(['payment', 'expense', 'payroll', 'invoice']);
+    const seen = new Set<string>();
+    const results = { deleted: 0, voided: 0, missing: 0 };
+    for (const raw of requested) {
+      const kind = cleanText(raw?.type, 20);
+      const id = cleanText(raw?.id, 128);
+      if (!allowed.has(kind) || !id) return error('A selected finance record is invalid.', 400);
+      const key = kind + ':' + id;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const collection = kind === 'payment' ? 'payments' : kind === 'expense' ? 'expenses' : kind === 'payroll' ? 'payroll' : 'invoices';
+      const [existing] = await db.get<Record<string, unknown>>(collection, [id], { consistent: true });
+      if (!existing) { results.missing++; continue; }
+      if (kind === 'invoice') {
+        if (existing.voidedAt) { results.missing++; continue; }
+        const [updated] = await db.tx.update('invoices', [{ id, record: { voidedAt: new Date().toISOString(), voidedBy: user.id } }], { patch: true });
+        if (!updated) return error('Could not void invoice ' + id + '.', 500);
+        results.voided++;
+        await writeAudit(user, 'VOID', 'invoice', id, 'Voided invoice for ' + String(existing.customerName || 'customer') + ' (' + String(existing.period || '') + ')');
+      } else {
+        const [deleted] = await db.delete(collection, [id]);
+        if (!deleted) return error('Could not delete ' + kind + ' record ' + id + '.', 500);
+        results.deleted++;
+        const description = kind === 'payment'
+          ? 'Deleted payment of ₹' + String(existing.amount || 0) + ' for ' + String(existing.customerName || 'customer')
+          : kind === 'expense'
+            ? 'Deleted expense: ' + String(existing.title || 'Expense')
+            : 'Deleted salary record for ' + String(existing.staffName || 'staff') + ' (' + String(existing.period || '') + ')';
+        await writeAudit(user, 'DELETE', kind, id, description);
+      }
+    }
+    return json(results);
   }),
 
   'GET /api/expenses': protectedRoute(['admin'], async () => {
