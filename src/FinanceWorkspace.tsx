@@ -144,7 +144,7 @@ export default function FinanceWorkspace({ session, customers, payments, flash, 
   const load = async () => {
     const requestId = ++loadRequestId.current;
     try {
-      const [e, i, a, st, pr] = await Promise.all([
+      const results = await Promise.allSettled([
         client.get('/api/expenses' + tokenQuery),
         client.get('/api/invoices?period=' + encodeURIComponent(period) + '&sessionToken=' + encodeURIComponent(session.token)),
         client.get('/api/audit' + tokenQuery),
@@ -152,25 +152,30 @@ export default function FinanceWorkspace({ session, customers, payments, flash, 
         client.get('/api/payroll' + tokenQuery)
       ]);
       if (requestId !== loadRequestId.current) return;
-      setExpenses(e.data.items || []);
-      setInvoices(i.data.items || []);
-      setAudit(a.data.items || []);
-      const activeStaff = (st.data.items || []).filter((item: StaffMember) => item.active);
-      setStaff(activeStaff);
-      setSalaryDrafts(current => {
-        const nextDrafts = { ...current };
-        activeStaff.forEach((member: StaffMember) => {
-          if (nextDrafts[member.id] === undefined) nextDrafts[member.id] = String(member.monthlySalary || 0);
+      const [e, i, a, st, pr] = results;
+      const failed: string[] = [];
+      if (e.status === 'fulfilled') setExpenses(e.value.data.items || []); else failed.push('expenses');
+      if (i.status === 'fulfilled') setInvoices(i.value.data.items || []); else failed.push('invoices');
+      if (a.status === 'fulfilled') setAudit(a.value.data.items || []); else failed.push('audit history');
+      if (st.status === 'fulfilled') {
+        const activeStaff = (st.value.data.items || []).filter((item: StaffMember) => item.active === true);
+        setStaff(activeStaff);
+        setSalaryDrafts(current => {
+          const nextDrafts = { ...current };
+          activeStaff.forEach((member: StaffMember) => {
+            if (nextDrafts[member.id] === undefined) nextDrafts[member.id] = String(member.monthlySalary || 0);
+          });
+          return nextDrafts;
         });
-        return nextDrafts;
-      });
-      setPayroll(pr.data.items || []);
+      } else failed.push('staff');
+      if (pr.status === 'fulfilled') setPayroll(pr.value.data.items || []); else failed.push('payroll');
+      if (failed.length) throw new Error('Some finance records could not be refreshed: ' + failed.join(', ') + '. Successfully loaded records remain available.');
     } catch (error) {
       if (requestId === loadRequestId.current) throw error;
     }
   };
-  useEffect(() => { load().catch(() => flash('Could not load finance records.')); }, [period]);
-  useEffect(() => subscribeToApiChanges(() => { void load().catch(() => flash('Could not refresh finance records.')); }), [period]);
+  useEffect(() => { load().catch(error => flash(error instanceof Error ? error.message : 'Could not load finance records.')); }, [period]);
+  useEffect(() => subscribeToApiChanges(() => { void load().catch(error => flash(error instanceof Error ? error.message : 'Could not refresh finance records.')); }), [period]);
   useEffect(() => {
     let stopped = false, inFlight = false;
     const poll = () => {
