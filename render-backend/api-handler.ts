@@ -803,12 +803,20 @@ export async function apiHandler(req: any, res: any) {
             capturedMs > Date.now() + 10000 || Date.now() - capturedMs > 120000) {
           send(res, 400, { error: 'A valid recent GPS position is required.' }); return;
         }
+        const capturedAt = new Date(capturedMs).toISOString();
+        const pendingSnapshot = await db.collection('location_requests').where('staffId', '==', user.uid).limit(50).get();
+        const pendingRequest = pendingSnapshot.docs.find((document: any) => {
+          const record = document.data();
+          return record.status === 'pending' && Date.parse(String(record.expiresAt || '')) > Date.now();
+        });
         const point = {
           staffId: user.uid, staffName: user.displayName, latitude, longitude, accuracy,
-          capturedAt: new Date(capturedMs).toISOString(), receivedAt: now(), source: 'shift-tracker',
+          capturedAt, receivedAt: now(), source: 'shift-tracker',
+          ...(pendingRequest ? { requestId: pendingRequest.id } : {}),
         };
         await db.collection('staff_live_locations').doc(user.uid).set(point, { merge: true });
-        send(res, 200, { saved: true, capturedAt: point.capturedAt }); return;
+        if (pendingRequest) await pendingRequest.ref.update({ status: 'captured', respondedAt: now(), capturedAt, responseSource: 'active-shift-tracker' });
+        send(res, 200, { saved: true, capturedAt: point.capturedAt, requestAnswered: Boolean(pendingRequest) }); return;
       }
 
       if (path === '/api/finance/bulk-delete' && method === 'POST') {
