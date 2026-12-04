@@ -705,3 +705,32 @@ button{cursor:pointer}
     border-right: 0 !important;
   }
 }
+
+
+/* Desktop cinema banner: keep the slogan stack consistently left-aligned. */
+@media (min-width: 761px) {
+  .knx-cinema-ad {
+    justify-content: flex-start;
+  }
+  .knx-cinema-ad .knx-cinema-copy {
+    width: min(590px, 58%);
+    max-width: 590px;
+    margin-right: auto;
+    margin-left: 0;
+    align-self: center;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+  }
+  .knx-cinema-ad .knx-cinema-copy > span,
+  .knx-cinema-ad .knx-cinema-copy > h2,
+  .knx-cinema-ad .knx-cinema-copy > p,
+  .knx-cinema-ad .knx-cinema-copy > button {
+    align-self: flex-start;
+    text-align: left;
+  }
+  .knx-cinema-ad .knx-cinema-copy h2 {
+    width: 100%;
+  }
+}
