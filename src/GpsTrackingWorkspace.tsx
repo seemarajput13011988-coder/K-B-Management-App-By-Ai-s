@@ -18,7 +18,6 @@ const hasValidCoordinates=(lat:number,lng:number)=>Number.isFinite(lat)&&Number.
 
 export default function GpsTrackingWorkspace({flash}:{flash:(message:string)=>void}) {
   const [staff,setStaff]=useState<StaffMember[]>([]);
-  const [onShiftIds,setOnShiftIds]=useState<string[]>([]);
   const [saved,setSaved]=useState<SavedLocation[]>([]);
   const [liveLocation,setLiveLocation]=useState<LiveLocation|null>(null);
   const [selectedStaff,setSelectedStaff]=useState<StaffMember|null>(null);
@@ -34,42 +33,17 @@ export default function GpsTrackingWorkspace({flash}:{flash:(message:string)=>vo
   async function load() {
     setLoading(true);
     try {
-      const [staffResult,savedResult,attendanceResult]=await Promise.all([
+      const [staffResult,savedResult]=await Promise.all([
         api.get<{items:StaffMember[]}>('/api/staff'),
-        api.get<{items:SavedLocation[]}>('/api/saved-locations'),
-        api.get<{items:Array<{userId:string;checkOutAt?:string;autoCheckoutAt?:string;scheduledEndAt?:string;gpsRestartRequired?:boolean;gpsCancelled?:boolean;status?:string}>}>('/api/attendance')
+        api.get<{items:SavedLocation[]}>('/api/saved-locations')
       ]);
       setStaff((staffResult.data.items||[]).filter(item=>item.active));
       setSaved(savedResult.data.items||[]);
-      const activeIds=(attendanceResult.data.items||[]).filter(item=>{
-        const status=String(item.status||'').toLowerCase();
-        const deadline=Date.parse(item.autoCheckoutAt||item.scheduledEndAt||'');
-        return !item.checkOutAt&&!item.gpsRestartRequired&&!item.gpsCancelled&&!status.includes('cancelled')&&!status.includes('completed')&&Number.isFinite(deadline)&&deadline>Date.now();
-      }).map(item=>item.userId);
-      setOnShiftIds(Array.from(new Set(activeIds)));
     } catch(error) {
       flash(error instanceof Error?error.message:'Could not load GPS tracking records.');
     } finally { setLoading(false); }
   }
   useEffect(()=>{void load();},[]);
-  useEffect(()=>{
-    let stopped=false;
-    const refreshShiftStatus=async()=>{
-      try{
-        const result=await api.get<{items:Array<{userId:string;checkOutAt?:string;autoCheckoutAt?:string;scheduledEndAt?:string;gpsRestartRequired?:boolean;gpsCancelled?:boolean;status?:string}>}>('/api/attendance');
-        if(stopped)return;
-        const activeIds=(result.data.items||[]).filter(item=>{
-          const status=String(item.status||'').toLowerCase();
-          const deadline=Date.parse(item.autoCheckoutAt||item.scheduledEndAt||'');
-          return !item.checkOutAt&&!item.gpsRestartRequired&&!item.gpsCancelled&&!status.includes('cancelled')&&!status.includes('completed')&&Number.isFinite(deadline)&&deadline>Date.now();
-        }).map(item=>item.userId);
-        setOnShiftIds(Array.from(new Set(activeIds)));
-      }catch{/* Keep the last server-confirmed active-shift list while offline. */}
-    };
-    void refreshShiftStatus();
-    const timer=window.setInterval(()=>void refreshShiftStatus(),15000);
-    return()=>{stopped=true;window.clearInterval(timer);};
-  },[]);
   useEffect(()=>subscribeToApiChanges(()=>{void load();}),[]);
 
   async function getLiveLocation(member:StaffMember) {
