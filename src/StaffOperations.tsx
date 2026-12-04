@@ -516,7 +516,7 @@ export default function StaffOperations({ session, customers, flash, compact = f
     <div className="ops-home-shift-copy"><span className="eyebrow">TODAY’S ATTENDANCE</span><h2>{activeShift ? 'Your shift is active' : myToday?.dayType === 'Absent' ? 'Marked absent today' : myToday?.checkOutAt ? 'Shift completed' : 'Ready to start work?'}</h2><p>{activeShift ? 'Checked in at ' + stamp(myToday?.checkInAt) + '. Your workday is being recorded.' : myToday?.dayType === 'Absent' ? 'Your attendance was marked absent by an administrator.' : myToday?.checkOutAt ? 'You checked out at ' + stamp(myToday.checkOutAt) + '.' : 'Start your shift directly from the home screen.'}</p></div>
     <div className="ops-home-shift-action">{!myToday ? staffShiftWindowOpen ? <button className="btn primary" disabled={busy || loading} onClick={() => shift('check-in')}>{busy ? 'Starting…' : 'Start shift'}</button> : <span className="ops-complete">Staff shifts are available {displayTime(shiftSettings.shiftStartTime)}–{displayTime(shiftSettings.shiftEndTime)}</span> : activeShift ? staffShiftWindowOpen ? <button className="btn danger" disabled={busy} onClick={() => shift('check-out')}>{busy ? 'Ending…' : 'End shift'}</button> : <span className="ops-complete">Your shift will end automatically at {displayTime(shiftSettings.shiftEndTime)}</span> : <span className="ops-complete">Completed for today · Start again tomorrow from {displayTime(shiftSettings.shiftStartTime)}</span>}</div>
     {loading && <small className="ops-home-loading">Loading attendance status…</small>}
-    {locationRequests.length > 0 && <div className="ops-feed">{locationRequests.map(item => <article className="ops-feed-item" key={item.id}>
+    {false && locationRequests.length > 0 && <div className="ops-feed">{locationRequests.map(item => <article className="ops-feed-item" key={item.id}>
       <div className="ops-message-top"><b>One-time location request</b><span className="ops-pill">ACTIVE SHIFT</span></div>
       <p>{item.requestedByName || 'An administrator'} is asking you to share your current GPS location. Your location is shared only for this request.</p>
       <small>Request expires {stamp(item.expiresAt)}</small>
@@ -532,7 +532,7 @@ export default function StaffOperations({ session, customers, flash, compact = f
       <article className="ops-summary"><span>{admin ? 'Field visits' : 'Messages'}</span><strong>{admin ? visits.length : messages.length}</strong><small>{admin ? 'Service visits submitted by the team' : 'Your conversation with administration'}</small></article>
     </section>
 
-    {!admin && locationRequests.length > 0 && <section className="panel ops-panel">
+    {false && !admin && locationRequests.length > 0 && <section className="panel ops-panel">
       <div className="ops-panel-head"><div><span className="eyebrow">LOCATION REQUEST</span><h2>Administrator requested your current location</h2><p>Share a one-time GPS point while your shift is active. Your location is not shared unless you respond.</p></div><span className="ops-pill">{locationRequests.length} PENDING</span></div>
       <div className="ops-feed">{locationRequests.map(item => <article className="ops-feed-item" key={item.id}>
         <div className="ops-message-top"><b>{item.requestedByName || 'K&B administrator'}</b><span className="ops-pill">Expires {stamp(item.expiresAt)}</span></div>
