@@ -135,11 +135,10 @@ export default function GpsTrackingWorkspace({flash}:{flash:(message:string)=>vo
     } finally { setBusyStaffId(''); }
   }
 
-  // Keep the selected staff member's map data fresh while the admin is viewing it.
-  // The first request returns the latest stored point immediately; later requests
-  // pick up new points uploaded by the staff phone's Android foreground service.
+  // Keep the selected staff member's map data fresh between explicit requests.
+  // Pause this cached-point refresh while a new server-mediated GPS request is pending.
   useEffect(()=>{
-    if(!selectedStaff || section!=='live') return;
+    if(!selectedStaff || section!=='live' || busyStaffId===selectedStaff.id) return;
     let active=true;
     const refresh=async()=>{
       try{
@@ -184,7 +183,7 @@ export default function GpsTrackingWorkspace({flash}:{flash:(message:string)=>vo
       <button className={section==='saved'?'active':''} onClick={()=>setSection('saved')}><Save size={15}/> Saved Locations <span>{saved.length}</span></button>
     </div>
     {section==='live' ? <>
-      <div className="gps-notice"><MapPin size={17}/><span>Background GPS updates are available only during an active shift. You can also request a one-time GPS point; staff must respond in the app, and requests are limited to active shifts.</span></div>
+      <div className="gps-notice"><MapPin size={17}/><span>Live GPS runs only during an active shift with the staff member's location permission and visible Android location-sharing notification. View Location asks the server for a fresh point from that specific phone; the next shift-tracker update completes the request.</span></div>
       {loading?<p className="ops-empty">Loading staff…</p>:<div className="gps-staff-list">
         {staff.map(member=><article className="gps-staff-row" key={member.id}>
           <div className="gps-avatar"><MapPin size={17}/></div>
