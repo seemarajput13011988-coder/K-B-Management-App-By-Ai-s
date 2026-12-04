@@ -2760,3 +2760,9 @@ html, body, #root, .shell { width: 100%; max-width: 100%; min-width: 0; }
 [data-theme="dark"] .finance-bulk-actions strong{color:#e5ebf4}
 [data-theme="dark"] .finance-bulk-actions span{color:#a9b8cb}
 @media(max-width:700px){.ops-history-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ops-history-status{grid-column:1/-1}.ops-history-row>button{justify-self:start}.ops-history-row strong{text-align:left}}
+
+/* Staff profile attendance table: correction notes stay in their own column. */
+.staff-record-attendance-table td.staff-record-status-cell,
+.staff-record-attendance-table td.staff-record-correction-cell{min-width:145px;max-width:260px;white-space:normal;vertical-align:top;overflow-wrap:anywhere;line-height:1.45}
+.staff-record-status-cell .status{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.staff-record-status-cell small,.staff-record-correction-cell small{display:block;margin-top:5px;white-space:normal;overflow-wrap:anywhere;line-height:1.45;color:#8793a3;font-size:10px}
