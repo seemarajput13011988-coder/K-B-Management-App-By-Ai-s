@@ -94,35 +94,37 @@ export default function GpsTrackingWorkspace({flash}:{flash:(message:string)=>vo
     setGpsDeadline(null);
     setGpsCancelled(false);
     try {
-      // View Location is a request/response flow: admin -> server -> this staff
-      // account's app -> fresh GPS fix -> server -> admin map.
+      // The server creates a request for this staff ID. The existing native
+      // shift tracker sends the next fresh phone fix, which completes this request.
       const created = await api.post<{id:string;expiresAt?:string}>('/api/location-requests',{staffId:member.id});
       const requestId = created.data.id;
       if (!requestId) throw new Error('The server did not create a location request.');
       const deadline = Date.now() + 80000;
-      let lastStatus = 'pending';
       while (Date.now() < deadline) {
-        const result = await api.get<{item?:LiveLocation|null;isFresh?:boolean;ageSeconds?:number|null;status?:string;requestStatus?:string;deadlineAt?:string}>(
-          '/api/staff/'+encodeURIComponent(member.id)+'/live-location?requestId='+encodeURIComponent(requestId)
+        const result = await api.get<{item?: (LiveLocation & {status?:string}) | null;isFresh?:boolean;ageSeconds?:number|null}>(
+          '/api/location-requests/'+encodeURIComponent(requestId)
         );
-        const data = result.data;
-        lastStatus = data.requestStatus || data.status || 'pending';
-        if (data.item && data.isFresh === true && data.requestStatus === 'captured') {
-          setLiveLocation(data.item);
-          setLocationFresh(true);
-          setLocationAge(data.ageSeconds ?? 0);
-          setLocationStatus('live');
-          setGpsDeadline(null);
-          flash('Fresh GPS location received from '+member.displayName+'’s phone.');
+        const requestItem = result.data.item;
+        const requestStatus = String(requestItem?.status || 'pending');
+        if (requestStatus === 'captured') {
+          if (requestItem && result.data.isFresh === true && hasValidCoordinates(Number(requestItem.latitude),Number(requestItem.longitude))) {
+            setLiveLocation(requestItem);
+            setLocationFresh(true);
+            setLocationAge(result.data.ageSeconds ?? 0);
+            setLocationStatus('live');
+            flash('Fresh GPS location received from '+member.displayName+'’s phone.');
+            return;
+          }
+          setLocationStatus('location-unavailable');
+          flash('The phone response was not fresh enough. Request a new location and check that the staff app is connected.');
           return;
         }
-        if (lastStatus === 'failed' || lastStatus === 'expired') {
+        if (requestStatus === 'unavailable' || requestStatus === 'expired') {
           setLocationStatus('location-unavailable');
-          flash(lastStatus === 'expired' ? 'The location request expired. Please try again.' : member.displayName+'’s phone could not provide a GPS fix.');
+          flash(requestStatus === 'expired' ? 'The location request expired. Please try again.' : member.displayName+'’s phone could not provide a GPS fix.');
           return;
         }
         setLocationStatus('pending');
-        setGpsDeadline(data.deadlineAt || created.data.expiresAt || null);
         await new Promise(resolve=>window.setTimeout(resolve,1800));
       }
       setLocationStatus('location-unavailable');
@@ -158,7 +160,7 @@ export default function GpsTrackingWorkspace({flash}:{flash:(message:string)=>vo
     void refresh();
     const timer=window.setInterval(()=>void refresh(),10000);
     return()=>{active=false;window.clearInterval(timer);};
-  },[selectedStaff?.id,section]);
+  },[selectedStaff?.id,section,busyStaffId]);
 
   async function saveLocation() {
     if(!liveLocation)return;
