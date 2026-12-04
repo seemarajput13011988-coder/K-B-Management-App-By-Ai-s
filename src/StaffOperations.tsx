@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Geolocation } from '@capacitor/geolocation';
-import { Capacitor } from '@capacitor/core';
-import { api as client, subscribeToApiChanges } from './lib/api';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+import type { BackgroundGeolocationPlugin } from '@capacitor-community/background-geolocation';
+import { api as client, nativeApiPost, subscribeToApiChanges } from './lib/api';
+
+const BackgroundGeolocation = registerPlugin<BackgroundGeolocationPlugin>('BackgroundGeolocation');
 
 type Session = { token: string; user: { id: string; displayName: string; role: 'admin' | 'staff'; canManageAdmins?: boolean } };
 type Attendance = { id: string; userId: string; displayName: string; workDate: string; checkInAt: string; checkOutAt?: string; autoCheckoutAt?: string; scheduledEndAt?: string; shiftEndTime?: string; dayType?: 'Full day' | 'Half day' | 'Absent'; correctionReason?: string; gpsRestartRequired?: boolean; gpsCancelled?: boolean; status?: string };
@@ -132,6 +135,7 @@ export default function StaffOperations({ session, customers, flash, compact = f
   const [visitForm, setVisitForm] = useState({ customerId: customers[0]?.id || '', purpose: 'Installation / service visit', notes: '' });
   const selectedGroupRef = useRef('');
   const refreshRequestId = useRef(0);
+  const locationResponseInFlight = useRef(new Set<string>());
   const [today, setToday] = useState(localDay);
   const [indiaMinutes, setIndiaMinutes] = useState(indiaMinutesNow);
   const [shiftSettings, setShiftSettings] = useState({ shiftStartTime: '08:00', shiftEndTime: '19:00' });
@@ -145,6 +149,60 @@ export default function StaffOperations({ session, customers, flash, compact = f
   const myToday = myActiveShift || myPendingCheckout || myTodayRecord;
   const activeShift = !!myActiveShift;
   const waitingForAutoCheckout = !!myPendingCheckout && !myActiveShift;
+
+  // Android uses the native foreground service so location updates continue while
+  // the app is backgrounded. Sharing is active only during a confirmed staff shift.
+  useEffect(() => {
+    if (admin || !activeShift) return;
+    let disposed = false;
+    let watcherId = '';
+    let browserWatchId: number | null = null;
+    const publish = async (point: { latitude: number; longitude: number; accuracy: number; capturedAt: string }) => {
+      if (disposed) return;
+      try {
+        if (Capacitor.isNativePlatform()) await nativeApiPost('/api/staff/live-location', point);
+        else await client.post('/api/staff/live-location', point);
+      } catch {
+        // Keep tracking alive through temporary network loss; the next fresh fix retries.
+      }
+    };
+    const start = async () => {
+      if (Capacitor.isNativePlatform()) {
+        const permission = await Geolocation.checkPermissions();
+        if (permission.location !== 'granted') return;
+        watcherId = await BackgroundGeolocation.addWatcher({
+          backgroundTitle: 'K&B active shift location sharing',
+          backgroundMessage: 'Your location is shared with authorised K&B administrators during this active shift. Tracking stops at checkout.',
+          requestPermissions: false,
+          stale: false,
+          distanceFilter: 25,
+        }, (location, error) => {
+          if (disposed || error || !location) return;
+          void publish({
+            latitude: location.latitude,
+            longitude: location.longitude,
+            accuracy: location.accuracy || 0,
+            capturedAt: new Date(location.time || Date.now()).toISOString(),
+          });
+        });
+      } else if (navigator.geolocation) {
+        browserWatchId = navigator.geolocation.watchPosition(position => {
+          void publish({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+            accuracy: position.coords.accuracy || 0,
+            capturedAt: new Date(position.timestamp).toISOString(),
+          });
+        }, () => undefined, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+      }
+    };
+    void start().catch(() => undefined);
+    return () => {
+      disposed = true;
+      if (watcherId) void BackgroundGeolocation.removeWatcher({ id: watcherId }).catch(() => undefined);
+      if (browserWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(browserWatchId);
+    };
+  }, [admin, activeShift, session.user.id]);
 
   const request = useCallback((method: 'get' | 'post' | 'put' | 'delete', path: string, data?: Record<string, unknown>) => {
     if (method === 'get') return client.get(path + (path.includes('?') ? '&' : '?') + 'sessionToken=' + encodeURIComponent(session.token));
@@ -245,7 +303,17 @@ export default function StaffOperations({ session, customers, flash, compact = f
     const loadPending = async () => {
       try {
         const result = await request('get', '/api/location-requests/pending');
-        if (!stopped) setLocationRequests(result.data.items || []);
+        if (!stopped) {
+          const pending = (result.data.items || []) as LocationRequest[];
+          setLocationRequests(pending);
+          // A server request targets this signed-in staff account only. During an
+          // active shift, obtain a fresh point and answer it without using an old cache.
+          for (const item of pending) {
+            if (locationResponseInFlight.current.has(item.id)) continue;
+            locationResponseInFlight.current.add(item.id);
+            void respondToLocationRequest(item).finally(() => locationResponseInFlight.current.delete(item.id));
+          }
+        }
       } catch {
         if (!stopped) setLocationRequests([]);
       }
@@ -602,7 +670,7 @@ export default function StaffOperations({ session, customers, flash, compact = f
     </section>
 
     {!admin && <section className="panel ops-panel">
-      <div className="ops-panel-head"><div><span className="eyebrow">ATTENDANCE</span><h2>My workday</h2><p>Record your shift start and finish. Work location is shared with authorised Admins during an active shift. On Android, background tracking continues with a persistent notification and stops at checkout.</p></div><span className={'ops-pill ' + (activeShift ? 'is-live' : 'is-idle')}>{activeShift ? 'ON SHIFT' : waitingForAutoCheckout ? 'ENDING SHIFT' : myToday?.dayType === 'Absent' ? 'ABSENT' : myToday?.checkOutAt ? 'SHIFT COMPLETE' : 'OFF SHIFT'}</span></div>
+      <div className="ops-panel-head"><div><span className="eyebrow">ATTENDANCE</span><h2>My workday</h2><p>Record your shift start and finish. Your live location is shared with authorised administrators only during an active shift. Android shows a persistent location-sharing notification; tracking stops at checkout.</p></div><span className={'ops-pill ' + (activeShift ? 'is-live' : 'is-idle')}>{activeShift ? 'ON SHIFT' : waitingForAutoCheckout ? 'ENDING SHIFT' : myToday?.dayType === 'Absent' ? 'ABSENT' : myToday?.checkOutAt ? 'SHIFT COMPLETE' : 'OFF SHIFT'}</span></div>
       <div className="ops-clock-row"><div><small>CHECK IN</small><strong>{myToday?.dayType === 'Absent' ? 'Absent' : myToday ? stamp(myToday.checkInAt) : 'Not checked in'}</strong></div><div><small>CHECK OUT</small><strong>{myToday?.dayType === 'Absent' ? '—' : myToday?.checkOutAt ? stamp(myToday.checkOutAt) : '—'}</strong></div></div>
       <div className="ops-actions"><label className="ops-day-type">Attendance type <select value={dayType} disabled={!!myToday} onChange={e=>setDayType(e.target.value as 'Full day'|'Half day')}><option>Full day</option><option>Half day</option></select></label>{!myToday ? staffShiftWindowOpen ? <button className="btn primary" disabled={busy} onClick={() => shift('check-in')}>Check in and start shift</button> : <span className="ops-complete">Staff shifts are available from {shiftSettings.shiftStartTime} to {shiftSettings.shiftEndTime} India time.</span> : activeShift ? <button className="btn danger" disabled={busy} onClick={() => shift('check-out')}>Check out and end shift</button> : waitingForAutoCheckout ? <span className="ops-complete">Your scheduled shift end has passed. The system is completing automatic checkout; a new shift can start once it is confirmed.</span> : <span className="ops-complete">{myToday?.dayType === 'Absent' ? 'Today’s attendance is marked absent.' : 'Today’s attendance is complete. A new shift can start during the configured shift window.'}</span>}</div>
       <p className="ops-gps-note">During an active shift, your location is shared with authorised K&B administrators. Keep location permission and phone location services enabled. If GPS becomes unavailable, you receive reminders at 5, 10 and 14 minutes; if it is not restored within 15 minutes, the shift is automatically cancelled and an administrator must restart it. Android shows a persistent tracking notification; tracking stops at checkout.</p>
