@@ -350,7 +350,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     const requestId = ++loadRequestId.current;
     if (!silent) setLoading(true);
     try {
-      const [c, p, t, w, a, planResult] = await Promise.all([
+      const coreResults = await Promise.allSettled([
         api.get('/api/customers'),
         api.get('/api/payments'),
         api.get('/api/complaints'),
@@ -359,12 +359,22 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
         api.get('/api/plans'),
       ]);
       if (requestId !== loadRequestId.current) return;
-      setCustomers((c.data.items || []).map((item: Customer & { active?: boolean }) => ({ ...item, status: customerStatusLabel(item.status, item.active) })));
-      setPlans(planResult.data.items || []);
-      setPayments(p.data.items || []);
-      setAttendanceRecords(a.data.items || []);
-      setComplaints((t.data.items || []).map((item: Complaint) => ({ ...item, status: item.status === 'Open' ? 'Pending' : item.status === 'In progress' ? 'In Progress' : item.status === 'Resolved' ? 'Solved' : item.status })));
-      setTasks(w.data.items || []);
+      const [c, p, t, w, a, planResult] = coreResults;
+      const failedCore: string[] = [];
+      if (c.status === 'fulfilled') setCustomers((c.value.data.items || []).map((item: Customer & { active?: boolean }) => ({ ...item, status: customerStatusLabel(item.status, item.active) })));
+      else failedCore.push('customers');
+      if (p.status === 'fulfilled') setPayments(p.value.data.items || []);
+      else failedCore.push('payments');
+      if (t.status === 'fulfilled') setComplaints((t.value.data.items || []).map((item: Complaint) => ({ ...item, status: item.status === 'Open' ? 'Pending' : item.status === 'In progress' ? 'In Progress' : item.status === 'Resolved' ? 'Solved' : item.status })));
+      else failedCore.push('complaints');
+      if (w.status === 'fulfilled') setTasks(w.value.data.items || []);
+      else failedCore.push('tasks');
+      if (a.status === 'fulfilled') setAttendanceRecords(a.value.data.items || []);
+      else failedCore.push('attendance');
+      if (planResult.status === 'fulfilled') setPlans(planResult.value.data.items || []);
+      else failedCore.push('plans');
+      if (failedCore.length) setNotice('Some records could not be refreshed (' + failedCore.join(', ') + '). Successfully loaded sections remain available; retry refresh for the missing records.');
+      else setNotice('');
       if (isAdmin) {
         const adminResults = await Promise.allSettled([api.get('/api/staff'),api.get('/api/staff-registration-requests'),api.get('/api/inventory'),api.get('/api/installations'),api.get('/api/payroll'),api.get('/api/holidays')]);
         if (requestId !== loadRequestId.current) return;
@@ -1528,7 +1538,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                     {selectedStaffPayments.length ? <div className="table-wrap"><table><thead><tr><th>DATE</th><th>CUSTOMER</th><th>AMOUNT</th><th>METHOD</th><th>MONTH</th></tr></thead><tbody>{selectedStaffPayments.map(payment => <tr key={payment.id}><td>{dateLabel(payment.paidAt)}</td><td>{payment.customerName}</td><td className="amount">{money(payment.amount)}</td><td>{payment.method}</td><td>{payment.month}</td></tr>)}</tbody></table></div> : <p className="staff-record-empty">No payments have been recorded by this staff member yet.</p>}
                   </section>
                   <section className="staff-record-section"><div className="staff-record-section-head"><h3>Attendance history</h3><span>{selectedStaffAttendanceEquivalent.toLocaleString('en-IN')} day equivalents</span></div>
-                    {selectedStaffAttendance.length ? <div className="table-wrap"><table><thead><tr><th>WORK DATE</th><th>SHIFT START</th><th>SHIFT END</th><th>DAY TYPE / STATUS</th><th>LAST CORRECTION</th><th>ACTIONS</th></tr></thead><tbody>{selectedStaffAttendance.map(record => <tr key={record.id}><td>{dateLabel(record.workDate)}</td><td>{record.checkInAt?new Date(record.checkInAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'—'}<small>{record.startedByAdmin?'Started by '+record.startedByAdmin:record.attendanceSource==='Admin'?'Started/marked by Admin':'Staff shift start'}</small></td><td>{record.checkOutAt?new Date(record.checkOutAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'Not checked out'}{record.checkOutAt&&<small>{record.endedByAdminName?'Ended by '+record.endedByAdminName:record.endedByName?'Ended by '+record.endedByName:''}</small>}</td><td><span className={'status ' + (record.checkOutAt||record.dayType==='Absent'?'active':'inactive')}>{record.dayType==='Absent'?'Absent':(record.dayType==='Half day'?'Half day · ':'Full day · ')+(record.checkOutAt?'Completed':'Open shift')}</span>{record.absenceReason&&<small>{record.absenceReason}</small>}{record.correctionReason&&<small>Correction: {record.correctionReason}</small>}</td><td>{record.correctedAt?new Date(record.correctedAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})+' · '+(record.correctedByName||'Admin'):'—'}</td><td><button className="btn secondary compact" onClick={()=>setAttendanceEdit({record,dayType:record.dayType||'Full day',reason:''})}>Correct</button></td></tr>)}</tbody></table></div> : <p className="staff-record-empty">No attendance records are available for this staff member.</p>}
+                    {selectedStaffAttendance.length ? <div className="table-wrap"><table className="staff-record-attendance-table"><thead><tr><th>WORK DATE</th><th>SHIFT START</th><th>SHIFT END</th><th>DAY TYPE / STATUS</th><th>LAST CORRECTION</th><th>ACTIONS</th></tr></thead><tbody>{selectedStaffAttendance.map(record => <tr key={record.id}><td>{dateLabel(record.workDate)}</td><td>{record.checkInAt?new Date(record.checkInAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'—'}<small>{record.startedByAdmin?'Started by '+record.startedByAdmin:record.attendanceSource==='Admin'?'Started/marked by Admin':'Staff shift start'}</small></td><td>{record.checkOutAt?new Date(record.checkOutAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'Not checked out'}{record.checkOutAt&&<small>{record.endedByAdminName?'Ended by '+record.endedByAdminName:record.endedByName?'Ended by '+record.endedByName:''}</small>}</td><td className="staff-record-status-cell"><span className={'status ' + (record.dayType==='Absent'||record.gpsCancelled?'inactive':'active')}>{record.dayType==='Absent'?'Absent':(record.dayType==='Half day'?'Half day · ':'Full day · ')+(record.checkOutAt?'Completed':'Open shift')}</span>{record.absenceReason&&<small>Absence: {record.absenceReason}</small>}</td><td className="staff-record-correction-cell">{record.correctedAt?<><span>{new Date(record.correctedAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})} · {record.correctedByName||'Admin'}</span>{record.correctionReason&&<small>{record.correctionReason}</small>}</>:'—'}</td><td><button className="btn secondary compact" onClick={()=>setAttendanceEdit({record,dayType:record.dayType||'Full day',reason:''})}>Correct</button></td></tr>)}</tbody></table></div> : <p className="staff-record-empty">No attendance records are available for this staff member.</p>}
                   </section>
                 </div>
                 <section className="staff-record-section staff-record-work"><div className="staff-record-section-head"><h3>Assigned customer list</h3><span>{customers.filter(customer => customer.assignedTo === selectedStaffProfile.id).length} customers</span></div>

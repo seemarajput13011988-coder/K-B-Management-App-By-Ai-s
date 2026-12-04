@@ -146,6 +146,8 @@ export default function StaffOperations({ session, customers, flash, compact = f
   const activeShift = !!myActiveShift;
   const waitingForAutoCheckout = !!myPendingCheckout && !myActiveShift;
 
+
+
   const request = useCallback((method: 'get' | 'post' | 'put' | 'delete', path: string, data?: Record<string, unknown>) => {
     if (method === 'get') return client.get(path + (path.includes('?') ? '&' : '?') + 'sessionToken=' + encodeURIComponent(session.token));
     if (method === 'delete') return client.delete(path + '?sessionToken=' + encodeURIComponent(session.token));
@@ -245,7 +247,7 @@ export default function StaffOperations({ session, customers, flash, compact = f
     const loadPending = async () => {
       try {
         const result = await request('get', '/api/location-requests/pending');
-        if (!stopped) setLocationRequests(result.data.items || []);
+        if (!stopped) setLocationRequests((result.data.items || []) as LocationRequest[]);
       } catch {
         if (!stopped) setLocationRequests([]);
       }
@@ -602,7 +604,7 @@ export default function StaffOperations({ session, customers, flash, compact = f
     </section>
 
     {!admin && <section className="panel ops-panel">
-      <div className="ops-panel-head"><div><span className="eyebrow">ATTENDANCE</span><h2>My workday</h2><p>Record your shift start and finish. Work location is shared with authorised Admins during an active shift. On Android, background tracking continues with a persistent notification and stops at checkout.</p></div><span className={'ops-pill ' + (activeShift ? 'is-live' : 'is-idle')}>{activeShift ? 'ON SHIFT' : waitingForAutoCheckout ? 'ENDING SHIFT' : myToday?.dayType === 'Absent' ? 'ABSENT' : myToday?.checkOutAt ? 'SHIFT COMPLETE' : 'OFF SHIFT'}</span></div>
+      <div className="ops-panel-head"><div><span className="eyebrow">ATTENDANCE</span><h2>My workday</h2><p>Record your shift start and finish. Your live location is shared with authorised administrators only during an active shift. Android shows a persistent location-sharing notification; tracking stops at checkout.</p></div><span className={'ops-pill ' + (activeShift ? 'is-live' : 'is-idle')}>{activeShift ? 'ON SHIFT' : waitingForAutoCheckout ? 'ENDING SHIFT' : myToday?.dayType === 'Absent' ? 'ABSENT' : myToday?.checkOutAt ? 'SHIFT COMPLETE' : 'OFF SHIFT'}</span></div>
       <div className="ops-clock-row"><div><small>CHECK IN</small><strong>{myToday?.dayType === 'Absent' ? 'Absent' : myToday ? stamp(myToday.checkInAt) : 'Not checked in'}</strong></div><div><small>CHECK OUT</small><strong>{myToday?.dayType === 'Absent' ? '—' : myToday?.checkOutAt ? stamp(myToday.checkOutAt) : '—'}</strong></div></div>
       <div className="ops-actions"><label className="ops-day-type">Attendance type <select value={dayType} disabled={!!myToday} onChange={e=>setDayType(e.target.value as 'Full day'|'Half day')}><option>Full day</option><option>Half day</option></select></label>{!myToday ? staffShiftWindowOpen ? <button className="btn primary" disabled={busy} onClick={() => shift('check-in')}>Check in and start shift</button> : <span className="ops-complete">Staff shifts are available from {shiftSettings.shiftStartTime} to {shiftSettings.shiftEndTime} India time.</span> : activeShift ? <button className="btn danger" disabled={busy} onClick={() => shift('check-out')}>Check out and end shift</button> : waitingForAutoCheckout ? <span className="ops-complete">Your scheduled shift end has passed. The system is completing automatic checkout; a new shift can start once it is confirmed.</span> : <span className="ops-complete">{myToday?.dayType === 'Absent' ? 'Today’s attendance is marked absent.' : 'Today’s attendance is complete. A new shift can start during the configured shift window.'}</span>}</div>
       <p className="ops-gps-note">During an active shift, your location is shared with authorised K&B administrators. Keep location permission and phone location services enabled. If GPS becomes unavailable, you receive reminders at 5, 10 and 14 minutes; if it is not restored within 15 minutes, the shift is automatically cancelled and an administrator must restart it. Android shows a persistent tracking notification; tracking stops at checkout.</p>
@@ -697,7 +699,7 @@ export default function StaffOperations({ session, customers, flash, compact = f
 
     <section className="panel ops-panel">
       <div className="ops-panel-head"><div><span className="eyebrow">WORK HISTORY</span><h2>{admin ? 'Team attendance history' : 'My attendance history'}</h2><p>Daily attendance records, kept separate by staff member and date.</p></div></div>
-      <div className="ops-history-list">{sortedAttendance.slice(0, 30).map(item => <article className="ops-history-row" key={item.id}><div><b>{item.displayName}</b><small>{item.workDate}</small></div><span>{stamp(item.checkInAt)}</span><span>{item.checkOutAt ? stamp(item.checkOutAt) : 'Still checked in'}</span><strong>{item.dayType === 'Absent' ? 'Absent' : (item.dayType || 'Full day') + ' · ' + (item.checkOutAt ? 'Completed' : 'On shift')}</strong>{admin && <button className="btn secondary compact" onClick={()=>setAttendanceCorrection({id:item.id,dayType:item.dayType||'Full day',reason:''})}>Correct</button>}</article>)}{!attendance.length && <p className="ops-empty">Attendance history will appear here.</p>}</div>
+      <div className="ops-history-list">{sortedAttendance.slice(0, 30).map(item => <article className="ops-history-row" key={item.id}><div><b>{item.displayName}</b><small>{item.workDate}</small></div><span>{stamp(item.checkInAt)}</span><span>{item.checkOutAt ? stamp(item.checkOutAt) : 'Still checked in'}</span><div className="ops-history-status"><strong>{item.dayType === 'Absent' ? 'Absent' : (item.dayType || 'Full day') + ' · ' + (item.checkOutAt ? 'Completed' : 'On shift')}</strong>{item.correctionReason && <small className="ops-history-correction">Last correction: {item.correctionReason}</small>}</div>{admin && <button className="btn secondary compact" onClick={()=>setAttendanceCorrection({id:item.id,dayType:item.dayType||'Full day',reason:''})}>Correct</button>}</article>)}{!attendance.length && <p className="ops-empty">Attendance history will appear here.</p>}</div>
     </section>
     {loading && <div className="ops-loading">Loading team operations…</div>}
   </div>;
