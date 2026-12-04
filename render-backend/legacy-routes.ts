@@ -1917,6 +1917,43 @@ export const handler = router({
     return deleted ? json({ deleted: true }) : error('Could not delete this group message.', 500);
   }),
 
+  'POST /api/finance/bulk-delete': protectedRoute(['admin'], async ({ body }, user) => {
+    const requested = Array.isArray(body?.items) ? body.items.slice(0, 100) : [];
+    if (!requested.length) return error('Select between 1 and 100 finance records.', 400);
+    const allowed = new Set(['payment', 'expense', 'payroll', 'invoice']);
+    const seen = new Set<string>();
+    const results = { deleted: 0, voided: 0, missing: 0 };
+    for (const raw of requested) {
+      const kind = cleanText(raw?.type, 20);
+      const id = cleanText(raw?.id, 128);
+      if (!allowed.has(kind) || !id) return error('A selected finance record is invalid.', 400);
+      const key = kind + ':' + id;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const collection = kind === 'payment' ? 'payments' : kind === 'expense' ? 'expenses' : kind === 'payroll' ? 'payroll' : 'invoices';
+      const [existing] = await db.get<Record<string, unknown>>(collection, [id], { consistent: true });
+      if (!existing) { results.missing++; continue; }
+      if (kind === 'invoice') {
+        if (existing.voidedAt) { results.missing++; continue; }
+        const [updated] = await db.tx.update('invoices', [{ id, record: { voidedAt: new Date().toISOString(), voidedBy: user.id } }], { patch: true });
+        if (!updated) return error('Could not void invoice ' + id + '.', 500);
+        results.voided++;
+        await writeAudit(user, 'VOID', 'invoice', id, 'Voided invoice for ' + String(existing.customerName || 'customer') + ' (' + String(existing.period || '') + ')');
+      } else {
+        const [deleted] = await db.delete(collection, [id]);
+        if (!deleted) return error('Could not delete ' + kind + ' record ' + id + '.', 500);
+        results.deleted++;
+        const description = kind === 'payment'
+          ? 'Deleted payment of ₹' + String(existing.amount || 0) + ' for ' + String(existing.customerName || 'customer')
+          : kind === 'expense'
+            ? 'Deleted expense: ' + String(existing.title || 'Expense')
+            : 'Deleted salary record for ' + String(existing.staffName || 'staff') + ' (' + String(existing.period || '') + ')';
+        await writeAudit(user, 'DELETE', kind, id, description);
+      }
+    }
+    return json(results);
+  }),
+
   'GET /api/expenses': protectedRoute(['admin'], async () => {
     const result = await db.list<Record<string, unknown>>('expenses', { limit: 500 });
     return json({ items: result.items.sort((a, b) => String(b.spentAt || '').localeCompare(String(a.spentAt || ''))) });
