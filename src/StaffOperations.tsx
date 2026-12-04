@@ -132,7 +132,6 @@ export default function StaffOperations({ session, customers, flash, compact = f
   const [visitForm, setVisitForm] = useState({ customerId: customers[0]?.id || '', purpose: 'Installation / service visit', notes: '' });
   const selectedGroupRef = useRef('');
   const refreshRequestId = useRef(0);
-  const locationResponseInFlight = useRef(new Set<string>());
   const [today, setToday] = useState(localDay);
   const [indiaMinutes, setIndiaMinutes] = useState(indiaMinutesNow);
   const [shiftSettings, setShiftSettings] = useState({ shiftStartTime: '08:00', shiftEndTime: '19:00' });
@@ -248,17 +247,7 @@ export default function StaffOperations({ session, customers, flash, compact = f
     const loadPending = async () => {
       try {
         const result = await request('get', '/api/location-requests/pending');
-        if (!stopped) {
-          const pending = (result.data.items || []) as LocationRequest[];
-          setLocationRequests(pending);
-          // A server request targets this signed-in staff account only. During an
-          // active shift, obtain a fresh point and answer it without using an old cache.
-          for (const item of pending) {
-            if (locationResponseInFlight.current.has(item.id)) continue;
-            locationResponseInFlight.current.add(item.id);
-            void respondToLocationRequest(item).finally(() => locationResponseInFlight.current.delete(item.id));
-          }
-        }
+        if (!stopped) setLocationRequests((result.data.items || []) as LocationRequest[]);
       } catch {
         if (!stopped) setLocationRequests([]);
       }
