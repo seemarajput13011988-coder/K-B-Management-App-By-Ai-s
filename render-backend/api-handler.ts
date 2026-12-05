@@ -806,6 +806,7 @@ export async function apiHandler(req: any, res: any) {
         const appointmentRaw = appointmentProvided ? String(body.appointmentAt || '') : null;
         const appointmentAt = appointmentRaw ? new Date(appointmentRaw) : null;
         if (appointmentRaw && (!appointmentAt || !Number.isFinite(appointmentAt.getTime()))) { send(res, 400, { error: 'Choose a valid appointment date and time.' }); return; }
+        if (appointmentAt && appointmentAt.getTime() <= Date.now()) { send(res, 400, { error: 'An installation appointment must be scheduled in the future. Clear the field to remove an existing appointment.' }); return; }
         const appointmentIso = appointmentAt ? appointmentAt.toISOString() : '';
         const allowedStatuses = ['Request Submitted','Under Admin Review','Contact Pending','Customer Contacted','Approved','Installation Scheduled','Technician Assigned','Installation Completed','Connection Activated','Rejected','Cancelled'];
         if (!requestId || (status && !allowedStatuses.includes(status)) || (!status && adminNotes === null && !appointmentProvided)) {
