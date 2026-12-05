@@ -5677,3 +5677,19 @@ width: 56px;
   .kb-admin-savebar { align-items: stretch; flex-direction: column; }
   .kb-admin-savebar .primary-button { width: 100%; }
 }
+
+
+/* Language picker: keep a single accessible focus indicator on the control,
+   not a second outline around the selected language text. */
+.language-picker:focus-within {
+  border-color: #6f91e8;
+  box-shadow: 0 0 0 3px rgba(72, 112, 220, .14);
+}
+.language-picker select:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+.theme-dark .language-picker:focus-within {
+  border-color: #89a9ef;
+  box-shadow: 0 0 0 3px rgba(137, 169, 239, .18);
+}
