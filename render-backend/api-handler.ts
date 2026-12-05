@@ -735,15 +735,23 @@ export async function apiHandler(req: any, res: any) {
         const invoiceId = 'portal-inv-' + stableId;
         const paymentRef = db.collection('payments').doc(paymentId);
         const invoiceRef = db.collection('invoices').doc(invoiceId);
+        const notificationId = 'invoice-ready-' + stableId;
+        const notificationRef = db.collection('customer_notifications').doc(notificationId);
         const customerId = clean(requestData.customerId, 128) || ('portal-request-' + stableId);
         const period = paidAt.slice(0, 7);
         const paymentResult = await db.runTransaction(async transaction => {
-          const [latestRequest, existingPayment, existingInvoice] = await Promise.all([
-            transaction.get(requestRef), transaction.get(paymentRef), transaction.get(invoiceRef)
+          const [latestRequest, existingPayment, existingInvoice, existingNotification] = await Promise.all([
+            transaction.get(requestRef), transaction.get(paymentRef), transaction.get(invoiceRef), transaction.get(notificationRef)
           ]);
           if (!latestRequest.exists) throw new Error('request-not-found');
           const latest = latestRequest.data() || {};
           if (latest.paymentConfirmedAt && existingPayment.exists && existingInvoice.exists) {
+            if (!existingNotification.exists) transaction.create(notificationRef, {
+              id: notificationId, customerId, requestId, invoiceId, type: 'invoice-ready',
+              title: 'Your invoice is ready',
+              message: 'Your payment has been confirmed and your invoice is ready to view in K&B Customer Nexus.',
+              createdAt: now(), read: false
+            });
             return { alreadyConfirmed: true };
           }
           if (existingPayment.exists || existingInvoice.exists) {
@@ -771,15 +779,15 @@ export async function apiHandler(req: any, res: any) {
             paymentConfirmedAt: now(), paymentConfirmedBy: user.uid,
             paymentId, invoiceId, paymentStatus: 'Paid', updatedAt: now()
           });
-          return { alreadyConfirmed: false };
-        });
-        if (!paymentResult.alreadyConfirmed) {
-          await db.collection('customer_notifications').doc('invoice-ready-' + stableId).set({
-            id: 'invoice-ready-' + stableId, customerId: clean(requestData.customerId, 128) || '',
-            requestId, invoiceId, type: 'invoice-ready', title: 'Your invoice is ready',
+          transaction.create(notificationRef, {
+            id: notificationId, customerId, requestId, invoiceId, type: 'invoice-ready',
+            title: 'Your invoice is ready',
             message: 'Your payment has been confirmed and your invoice is ready to view in K&B Customer Nexus.',
             createdAt: now(), read: false
           });
+          return { alreadyConfirmed: false };
+        });
+        if (!paymentResult.alreadyConfirmed) {
           await audit(user, 'CONFIRM_PORTAL_PAYMENT', 'portal_booking_request', requestId,
             'Confirmed ₹' + amount + ' payment and issued invoice ' + invoiceId);
         }
