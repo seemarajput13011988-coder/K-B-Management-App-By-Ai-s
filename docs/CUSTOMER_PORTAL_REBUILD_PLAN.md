@@ -150,3 +150,21 @@ The owner previously supplied exact wording for four policy sections on 2026-11-
 The fact that the exact copy was supplied is confirmed in prior conversation context, but the verbatim paragraphs are not present in this repository. Recover the original wording before embedding it; do not substitute generic or AI-written policy text and label it as owner-approved.
 
 The owner previously specified business WhatsApp number `9879669892`. Use it only through an official, configured WhatsApp Business integration with approved templates and consent. Earlier UPI/payment ideas are superseded by the current instruction that the customer portal must not offer online payment.
+
+
+## Additional design and admin-workflow updates (2026-12-05)
+
+- Management Nexus language selector now suppresses the native tap/focus rectangle around the selected locale while retaining a keyboard-visible focus ring.
+- Added Hindi and Gujarati translations for Customer Portal Control, booking workload summaries, appointment scheduling and mandatory router/modem photo instructions.
+- Complaint submission now requires a router/modem photograph for both admin- and staff-created complaints. The form explains that the photo should clearly show the device and, where possible, its front lights and connections. Video remains optional.
+- Admin booking cards now include at-a-glance counts for new requests, scheduled visits and unpaid requests.
+- Admins can schedule or clear an installation/visit date and time. The Render API stores the appointment, writes an audit event and creates an in-app customer notification when the appointment changes.
+- The user-uploaded Discover promo video is available in the conversation as `Discover-KB-Promo-v2.mp4` (29.6 MB). The static offer artwork and original award photograph are also available. These assets have not yet been copied into the missing Customer Nexus frontend because that frontend source is not in this repository. Do not silently substitute the AI-generated award-wall image for the original certificate photo.
+- A previous validation run exposed a TypeScript inference issue in the portal request list and a workflow setup issue caused by the absence of a root lockfile. Both were corrected; the current revision must pass a fresh CI run before this work is called validated.
+
+## Still required for the full requested customer experience
+
+- Bring the real Customer Nexus React/Vite source into this repository or identify its exact source repository/branch before applying the public-facing visual redesign, 3D router/product presentation, language-complete customer UI, Discover video, original award photo, partner logos and static advertisements.
+- Add and test customer-visible appointment timeline/tracker updates using the portal's authenticated customer identity.
+- Implement new-connection request submission and appointment notification on the customer-facing portal; the current work covers the admin-side request record and admin scheduling endpoint only.
+- Run a complete language audit: all visible text, dynamic messages, validation errors, form labels, accessibility labels, notifications, empty states and date/number formatting must be translated in English, Hindi and Gujarati. The existing Management Nexus translation dictionaries are currently partial.
