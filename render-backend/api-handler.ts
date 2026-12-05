@@ -799,41 +799,48 @@ export async function apiHandler(req: any, res: any) {
       if (path.startsWith('/api/customer-portal/requests/') && method === 'PUT') {
         if (!allow(user, ['admin'], res)) return;
         const requestId = routeId(path, '/api/customer-portal/requests');
-        const status = clean(body.status, 40);
+        const status = body.status === undefined ? '' : clean(body.status, 40);
+        const adminNotes = body.adminNotes === undefined ? null : clean(body.adminNotes, 1000);
         const allowedStatuses = ['Request Submitted','Under Admin Review','Contact Pending','Customer Contacted','Approved','Installation Scheduled','Technician Assigned','Installation Completed','Connection Activated','Rejected','Cancelled'];
-        if (!requestId || !allowedStatuses.includes(status)) { send(res, 400, { error: 'Choose a valid booking request status.' }); return; }
+        if (!requestId || (status && !allowedStatuses.includes(status)) || (!status && adminNotes === null)) {
+          send(res, 400, { error: 'Provide a valid booking status or admin note.' }); return;
+        }
         const requestRef = db.collection('portal_booking_requests').doc(requestId);
         const requestSnap = await requestRef.get();
         if (!requestSnap.exists) { send(res, 404, { error: 'Booking request not found.' }); return; }
         const updatedAt = now();
-        const history = Array.isArray(existing.statusHistory) ? existing.statusHistory.slice(-29) : [];
         const stableId = createHash('sha256').update(requestId).digest('hex').slice(0, 28);
-        const statusEventId = 'request-status-' + stableId + '-' + createHash('sha256').update(status + '|' + updatedAt).digest('hex').slice(0, 12);
+        const statusChanged = Boolean(status);
+        const statusEventId = 'request-status-' + stableId + '-' + createHash('sha256').update((status || 'note') + '|' + updatedAt).digest('hex').slice(0, 12);
         const statusNotificationRef = db.collection('customer_notifications').doc(statusEventId);
         const statusAuditRef = db.collection('audit_logs').doc();
+        let nextStatus = status;
         await db.runTransaction(async transaction => {
           const latest = await transaction.get(requestRef);
           if (!latest.exists) throw new Error('request-not-found');
           const latestData = latest.data() || {};
+          nextStatus = status || clean(latestData.status, 40) || 'Request Submitted';
           const latestHistory = Array.isArray(latestData.statusHistory) ? latestData.statusHistory.slice(-29) : [];
           transaction.update(requestRef, {
-            status, updatedAt,
-            statusHistory: [...latestHistory, { status, at: updatedAt, byId: user.uid, byName: user.displayName }]
+            ...(statusChanged ? { status: nextStatus, statusHistory: [...latestHistory, { status: nextStatus, at: updatedAt, byId: user.uid, byName: user.displayName }] } : {}),
+            ...(adminNotes !== null ? { adminNotes } : {}),
+            updatedAt
           });
-          transaction.create(statusNotificationRef, {
+          if (statusChanged) transaction.create(statusNotificationRef, {
             id: statusEventId, customerId: clean(latestData.customerId, 128), requestId,
             type: 'booking-status', title: 'Booking request updated',
-            message: 'Your booking request status is now: ' + status + '.',
+            message: 'Your booking request status is now: ' + nextStatus + '.',
             createdAt: updatedAt, read: false
           });
           transaction.create(statusAuditRef, {
-            actorId: user.uid, actorName: user.displayName, action: 'UPDATE_PORTAL_REQUEST',
+            actorId: user.uid, actorName: user.displayName,
+            action: statusChanged ? 'UPDATE_PORTAL_REQUEST' : 'UPDATE_PORTAL_REQUEST_NOTE',
             entityType: 'portal_booking_request', entityId: requestId,
-            description: clean('Changed booking request status to ' + status, 240),
+            description: clean(statusChanged ? 'Changed booking request status to ' + nextStatus : 'Updated private admin notes for booking request', 240),
             createdAt: updatedAt, serverCreatedAt: FieldValue.serverTimestamp()
           });
         });
-        send(res, 200, { updated: true, status }); return;
+        send(res, 200, { updated: true, status: nextStatus, notesUpdated: adminNotes !== null }); return;
       }
 
       if (path === '/api/customer-ledger' && method === 'GET') {
