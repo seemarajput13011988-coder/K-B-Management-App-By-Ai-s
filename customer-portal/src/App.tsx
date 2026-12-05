@@ -199,12 +199,12 @@ function App() {
     setAdvisorInput('');
     setAdvisorLoading(true);
     try {
-      const response = await api.post('/api/plan-advisor', {
-        messages: nextMessages.slice(-10),
-        customerName: [firstName.trim(), lastName.trim()].filter(Boolean).join(' ')
+      const response = await api.post('/api/ai/assist', {
+        mode: 'customer',
+        message
       });
-      const reply = typeof response.data?.reply === 'string'
-        ? response.data.reply
+      const reply = typeof response.data?.answer === 'string'
+        ? response.data.answer
         : 'I could not prepare a recommendation just now. Please try again.';
       setAdvisorMessages(current => [...current, { role: 'assistant', content: reply }]);
     } catch {
