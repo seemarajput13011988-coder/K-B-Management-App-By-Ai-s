@@ -243,7 +243,7 @@ function App() {
   });
 
   const submitComplaint = async () => {
-    if (!/^\\d{10}$/.test(complaintPhone)) {
+    if (!/^\d{10}$/.test(complaintPhone)) {
       toast('Enter the registered 10-digit mobile number.');
       return;
     }
@@ -1469,7 +1469,7 @@ function App() {
                   <label>Registered mobile number <span className="required">*</span></label>
                   <div className="phone-input">
                     <span>🇮🇳 +91</span>
-                    <input className="phone-number-field" type="tel" inputMode="numeric" value={complaintPhone} onChange={e => setComplaintPhone(e.target.value.replace(/\\D/g, '').slice(0, 10))} placeholder="10-digit mobile number" />
+                    <input className="phone-number-field" type="tel" inputMode="numeric" value={complaintPhone} onChange={e => setComplaintPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit mobile number" />
                   </div>
                   <label>Issue category</label>
                   <select value={complaintType} onChange={e => setComplaintType(e.target.value)}>
