@@ -23,7 +23,7 @@ async function ensureLocationReadyForShift(): Promise<void> {
     if (permission.location !== 'granted') {
       throw new Error('Location permission is required to start a shift. Allow it in Android permissions, then try again.');
     }
-    await Geolocation.getCurrentPosition({ enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+    await Geolocation.getCurrentPosition({ enableHighAccuracy: true, maximumAge: 10000, timeout: 10000 });
     return;
   }
   if (!navigator.geolocation) throw new Error('This browser does not support location. Open the app on a device with location services.');
