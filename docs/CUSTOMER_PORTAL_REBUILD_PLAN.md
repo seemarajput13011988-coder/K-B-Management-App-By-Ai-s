@@ -248,3 +248,29 @@ Build a branded K&B AI assistant as a shared capability for Customer Nexus and M
 3. Verify request creation end-to-end in staging and confirm requests appear in Customer Portal Control with correct status history.
 4. Configure the AI provider secret in Render and smoke-test customer and admin modes without exposing personal data.
 5. Add a repeatable CI syntax/build check for the standalone customer site before changing its design or booking flow.
+
+
+## Current verified checkpoint (2026-12-05)
+
+- Render customer staging URL: `https://kb-customer-nexus-migration-staging.onrender.com`. The configured static site is live from `customer-portal/` on `full-render-migration-2026-11-24`, latest verified live commit `427baf714cde51beca59cc669cfe78806c798469`.
+- Customer portal CI run #4 passed: root dependency audit, customer dependency audit, TypeScript, and Vite production build. The transitive `tar` high-severity advisory was fixed with a root npm override to `^8.0.2`; both root and customer-portal installs reported zero vulnerabilities in the successful Render build.
+- Render backend branch `render-backend-migration` now contains the shared K&B AI gateway and admin customer-request routes mapped to `portal_connection_requests`. Its dedicated backend validation workflow passed type-check, three test passes, and route-contract checks.
+- The Render API service is configured with automatic deploy disabled and still runs an earlier deployed commit. Do not claim the new API routes are live until a deliberate deployment is approved and Render confirms it.
+- The backend service's direct environment-variable list contains Firebase service-account configuration but no `OPENAI_API_KEY`; the customer static site has no Firebase client configuration variables. Linked Render environment groups are not included in direct key listings. Live AI inference and real customer OTP therefore remain configuration-gated.
+- The current customer login remains explicitly demo-only: no real SMS/WhatsApp OTP is sent and no customer account is created. Do not represent the demo flow as authenticated or expose invoice/request details without verified customer identity.
+- Payment checkout and fabricated demo invoices have been removed from the customer portal. The admin payment-confirmation API creates the invoice and notification idempotently, but secure customer invoice retrieval/download and notification inbox still need OTP-backed account access.
+- Original media files have been recovered from the user's conversation attachments: `3-C3A4_uZ9.zip`, the untouched original award-wall photo `IMG_20230519_174041_942.webp`, and `Discover-KB-Promo-v2.mp4` (48 seconds, 1920×1080). The ZIP contains the supplied BSNL/One Broadband/RailTel/Tikona marks and connection/partner photos. Do not use generated award-wall images or redraw certificate text. These original binaries still need to be placed in the configured repository's public assets before the final media sections can be called complete.
+- The legacy `NEW-Web-Page-K-B` repository was not the configured Render staging source; its temporary AI edit was reverted. Continue only in the configured repository branches listed above.
+
+## Remaining release gates — do not mark complete until verified
+
+1. Configure an approved SMS OTP provider or Firebase Phone Auth for the customer portal, including authorized domains, anti-abuse verification and server-side ID-token validation.
+2. Add customer-authenticated request tracking and notification retrieval; do not expose records by request ID or phone number alone.
+3. Add customer-authenticated invoice list/detail/PDF download, only after an admin-confirmed payment; verify invoice generation is idempotent.
+4. Add the owner-approved AI provider secret in Render, confirm model/provider and data-processing approval, then smoke-test customer and admin modes.
+5. Deploy the backend changes only after owner approval; the current API service is not an isolated staging API.
+6. Integrate the original award photo, supplied partner logos/photos and Discover promo video into `customer-portal/public`; keep award pixels/certificate wording unchanged.
+7. Implement official WhatsApp Business API notifications with approved templates, opt-in and webhook verification; do not use unofficial browser automation.
+8. Recover and verify any additional owner-supplied policy wording before publication; retain the current policy text only as the source already present in the repository.
+9. Complete end-to-end browser/mobile testing for booking creation, admin visibility, appointment/status notifications, payment confirmation, invoice delivery, OTP, request tracking, all languages, both themes and keyboard/touch focus.
+10. Resolve PR #63's non-mergeable base conflict and obtain owner approval before production merge.
