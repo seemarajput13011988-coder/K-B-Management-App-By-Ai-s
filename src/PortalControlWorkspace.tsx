@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api } from './lib/api';
-import { CircleDollarSign, ClipboardList, Download, Edit3, PackagePlus, RefreshCw, Search, ShieldCheck, Trash2, Wifi, X } from 'lucide-react';
+import { CircleDollarSign, ClipboardList, Download, Edit3, PackagePlus, RefreshCw, Search, Send, ShieldCheck, Sparkles, Trash2, Wifi, X } from 'lucide-react';
 
 type Plan = { id:string; name:string; provider:string; speed:string; data:string; price:number; note:string; details?:string; connectionType:string; featured:boolean; active:boolean };
 type Booking = { id:string; requestId?:string; customerId:string; customerName:string; phone:string; email?:string; address:string; planId?:string; planName:string; amount:number; status:string; paymentStatus?:string; paymentConfirmedAt?:string; invoiceId?:string; createdAt:string; updatedAt?:string; adminNotes?:string; appointmentAt?:string; statusHistory?:Array<{status:string;at:string;byName?:string;message?:string}> };
@@ -26,7 +26,7 @@ export default function PortalControlWorkspace({ flash }: { flash:(message:strin
   const [paymentFor,setPaymentFor]=useState<Booking|null>(null);
   const [notesDraft,setNotesDraft]=useState<Record<string,string>>({});
   const [appointmentDraft,setAppointmentDraft]=useState<Record<string,string>>({});
-  const [paymentForm,setPaymentForm]=useState({amount:'',method:'Cash',paidAt:new Date().toISOString().slice(0,10)});
+  const [paymentForm,setPaymentForm]=useState({amount:'',method:'Cash',paidAt:new Date().toISOString().slice(0,10)});\n  const [aiInput,setAiInput]=useState('');\n  const [aiBusy,setAiBusy]=useState(false);\n  const [aiMessages,setAiMessages]=useState<Array<{role:'user'|'assistant';content:string}>>([]);
 
   const load=useCallback(async(silent=false)=>{
     if(!silent)setLoading(true);
@@ -60,6 +60,19 @@ export default function PortalControlWorkspace({ flash }: { flash:(message:strin
     const url=URL.createObjectURL(blob);
     const link=document.createElement('a');link.href=url;link.download='kb-customer-requests-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
     flash('Exported '+visibleRequests.length+' visible booking requests.');
+  }
+  async function askKbAi(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    const message=aiInput.trim();
+    if(!message||aiBusy)return;
+    setAiMessages(previous=>[...previous,{role:'user',content:message}]);
+    setAiInput('');setAiBusy(true);
+    try{
+      const result=await api.post<{answer:string}>('/api/ai/assist',{mode:'admin',message});
+      setAiMessages(previous=>[...previous,{role:'assistant',content:result.data.answer}]);
+    }catch(error){
+      setAiMessages(previous=>[...previous,{role:'assistant',content:error instanceof Error?error.message:'K&B AI is temporarily unavailable.'}]);
+    }finally{setAiBusy(false);}
   }
   async function updateStatus(item:Booking,status:string){
     setBusy(item.id);
@@ -126,6 +139,15 @@ export default function PortalControlWorkspace({ flash }: { flash:(message:strin
 
   return <section className="portal-control-workspace">
     <div className="portal-control-hero"><div><span className="portal-control-kicker"><ShieldCheck size={14}/> ADMIN ONLY · CUSTOMER NEXUS</span><h2>Customer Portal Control</h2><p>Manage public plans, review customer booking requests and confirm payments. Customer payments are handled directly with your office, not through online checkout.</p></div><button className="btn secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button></div>
+    <details className="kb-ai-admin">
+      <summary><span><Sparkles size={17}/> K&B AI Admin Assistant</span><small>Read-only insights · Requests, follow-ups and plans</small></summary>
+      <div className="kb-ai-admin-chat" aria-live="polite">
+        {aiMessages.length===0&&<p className="kb-ai-admin-empty">Ask about request workload, overdue follow-ups, upcoming appointments or active plans. K&B AI cannot change records or confirm payments.</p>}
+        {aiMessages.map((item,index)=><article key={index} className={'kb-ai-admin-message '+item.role}><b>{item.role==='user'?'You':'K&B AI'}</b><p>{item.content}</p></article>)}
+        {aiBusy&&<p className="kb-ai-admin-loading">K&B AI is preparing an answer…</p>}
+      </div>
+      <form className="kb-ai-admin-form" onSubmit={askKbAi}><input value={aiInput} onChange={event=>setAiInput(event.target.value)} maxLength={1600} placeholder="Ask K&B AI about your portal operations…" aria-label="Ask K&B AI" disabled={aiBusy}/><button className="btn primary compact" type="submit" disabled={aiBusy||!aiInput.trim()}><Send size={15}/> Ask</button></form>
+    </details>
     <div className="portal-control-tabs"><button className={tab==='requests'?'active':''} onClick={()=>setTab('requests')}><ClipboardList size={16}/> Booking requests <b>{requests.length}</b></button><button className={tab==='plans'?'active':''} onClick={()=>setTab('plans')}><Wifi size={16}/> Plans & offers <b>{plans.length}</b></button></div>
     {tab==='requests'?<div className="portal-control-panel">
       <div className="portal-control-toolbar"><label><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search customer, phone, request or plan"/></label><select value={filter} onChange={e=>setFilter(e.target.value)}><option>All</option><option>Needs follow-up</option><option>Upcoming appointments</option><option>Payment pending</option>{STATUSES.map(status=><option key={status}>{status}</option>)}</select><button type="button" className="btn secondary compact" onClick={exportRequests} disabled={!visibleRequests.length}><Download size={15}/> Export CSV</button></div>
