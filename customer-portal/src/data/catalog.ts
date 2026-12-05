@@ -13,7 +13,6 @@ export type Plan = {
   active?: boolean;
   featured?: boolean;
   offerLabel?: string;
-  featured?: boolean;
 };
 
 export const plans: Plan[] = [
