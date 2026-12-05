@@ -1239,6 +1239,8 @@ export async function apiHandler(req: any, res: any) {
       console.error('API request failed', { message: error?.message || String(error) });
       if (error?.code === 'inventory/insufficient') { send(res, 409, { error: error.message }); return; }
       if (error?.code === 'subscription/overlap') { send(res, 409, { error: error.message }); return; }
+      if (error?.message === 'request-not-found') { send(res, 404, { error: 'Booking request not found.' }); return; }
+      if (error?.message === 'payment-record-conflict') { send(res, 409, { error: 'A payment or invoice record already exists for this request. Refresh the request before retrying.' }); return; }
       if (error?.code === 'auth/email-already-exists') { send(res,409,{error:'That staff ID is already in use.'}); return; }
       if (error?.code === 'auth/invalid-password') { send(res,400,{error:'Password must contain at least 10 characters.'}); return; }
       send(res,500,{error:'Something went wrong. Please try again.'});
