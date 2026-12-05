@@ -803,9 +803,14 @@ export async function apiHandler(req: any, res: any) {
         if (!/^[A-Za-z0-9_-]{1,128}$/.test(requestId)) { send(res, 400, { error: 'A valid booking request ID is required.' }); return; }
         const status = body.status === undefined ? '' : clean(body.status, 40);
         const adminNotes = body.adminNotes === undefined ? null : clean(body.adminNotes, 1000);
+        const appointmentProvided = Object.prototype.hasOwnProperty.call(body, 'appointmentAt');
+        const appointmentRaw = appointmentProvided ? String(body.appointmentAt || '') : null;
+        const appointmentAt = appointmentRaw ? new Date(appointmentRaw) : null;
+        if (appointmentRaw && (!appointmentAt || !Number.isFinite(appointmentAt.getTime()))) { send(res, 400, { error: 'Choose a valid appointment date and time.' }); return; }
+        const appointmentIso = appointmentAt ? appointmentAt.toISOString() : '';
         const allowedStatuses = ['Request Submitted','Under Admin Review','Contact Pending','Customer Contacted','Approved','Installation Scheduled','Technician Assigned','Installation Completed','Connection Activated','Rejected','Cancelled'];
-        if (!requestId || (status && !allowedStatuses.includes(status)) || (!status && adminNotes === null)) {
-          send(res, 400, { error: 'Provide a valid booking status or admin note.' }); return;
+        if (!requestId || (status && !allowedStatuses.includes(status)) || (!status && adminNotes === null && !appointmentProvided)) {
+          send(res, 400, { error: 'Provide a valid booking status, admin note or appointment.' }); return;
         }
         const requestRef = db.collection('portal_booking_requests').doc(requestId);
         const requestSnap = await requestRef.get();
@@ -816,6 +821,9 @@ export async function apiHandler(req: any, res: any) {
         const statusEventId = 'request-status-' + stableId + '-' + createHash('sha256').update((status || 'note') + '|' + updatedAt).digest('hex').slice(0, 12);
         const statusNotificationRef = db.collection('customer_notifications').doc(statusEventId);
         const statusAuditRef = db.collection('audit_logs').doc();
+        const appointmentEventId = 'request-appointment-' + stableId + '-' + createHash('sha256').update(appointmentIso || 'cleared').digest('hex').slice(0, 12);
+        const appointmentNotificationRef = db.collection('customer_notifications').doc(appointmentEventId);
+        const appointmentAuditRef = db.collection('audit_logs').doc();
         let nextStatus = status;
         await db.runTransaction(async transaction => {
           const latest = await transaction.get(requestRef);
@@ -826,23 +834,38 @@ export async function apiHandler(req: any, res: any) {
           transaction.update(requestRef, {
             ...(statusChanged ? { status: nextStatus, statusHistory: [...latestHistory, { status: nextStatus, at: updatedAt, byId: user.uid, byName: user.displayName }] } : {}),
             ...(adminNotes !== null ? { adminNotes } : {}),
+            ...(appointmentProvided ? { appointmentAt: appointmentIso || null } : {}),
             updatedAt
           });
+          const appointmentChanged = appointmentProvided && String(latestData.appointmentAt || '') !== appointmentIso;
           if (statusChanged) transaction.create(statusNotificationRef, {
             id: statusEventId, customerId: clean(latestData.customerId, 128) || ('portal-request-' + stableId), requestId,
             type: 'booking-status', title: 'Booking request updated',
             message: 'Your booking request status is now: ' + nextStatus + '.',
             createdAt: updatedAt, read: false
           });
+          if (appointmentChanged) transaction.create(appointmentNotificationRef, {
+            id: appointmentEventId, customerId: clean(latestData.customerId, 128) || ('portal-request-' + stableId), requestId,
+            type: 'installation-appointment',
+            title: appointmentIso ? 'Installation appointment scheduled' : 'Installation appointment updated',
+            message: appointmentIso ? 'Your K&B installation / visit appointment is scheduled for ' + new Date(appointmentIso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) + '.' : 'Your previous installation / visit appointment has been cleared. K&B will contact you with an update.',
+            createdAt: updatedAt, read: false
+          });
           transaction.create(statusAuditRef, {
             actorId: user.uid, actorName: user.displayName,
             action: statusChanged ? 'UPDATE_PORTAL_REQUEST' : 'UPDATE_PORTAL_REQUEST_NOTE',
             entityType: 'portal_booking_request', entityId: requestId,
-            description: clean(statusChanged ? 'Changed booking request status to ' + nextStatus : 'Updated private admin notes for booking request', 240),
+            description: clean(statusChanged ? 'Changed booking request status to ' + nextStatus : appointmentProvided ? 'Updated installation appointment for booking request' : 'Updated private admin notes for booking request', 240),
+            createdAt: updatedAt, serverCreatedAt: FieldValue.serverTimestamp()
+          });
+          if (appointmentChanged) transaction.create(appointmentAuditRef, {
+            actorId: user.uid, actorName: user.displayName, action: 'UPDATE_PORTAL_APPOINTMENT',
+            entityType: 'portal_booking_request', entityId: requestId,
+            description: clean(appointmentIso ? 'Scheduled installation / visit for ' + appointmentIso : 'Cleared installation / visit appointment', 240),
             createdAt: updatedAt, serverCreatedAt: FieldValue.serverTimestamp()
           });
         });
-        send(res, 200, { updated: true, status: nextStatus, notesUpdated: adminNotes !== null }); return;
+        send(res, 200, { updated: true, status: nextStatus, notesUpdated: adminNotes !== null, appointmentAt: appointmentIso || null }); return;
       }
 
       if (path === '/api/customer-ledger' && method === 'GET') {
