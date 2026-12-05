@@ -55,8 +55,8 @@ export default function PortalControlWorkspace({ flash }: { flash:(message:strin
   function exportRequests(){
     const columns=['Request ID','Customer','Phone','Email','Address','Plan','Amount','Status','Payment status','Appointment','Invoice','Submitted'];
     const rows=visibleRequests.map(item=>[item.requestId||item.id,item.customerName,item.phone,item.email||'',item.address,item.planName,item.amount,item.status,item.paymentConfirmedAt?'Paid':'Pending',item.appointmentAt||'',item.invoiceId||'',item.createdAt]);
-    const csv=[columns,...rows].map(row=>row.map(value=>'"'+String(value??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
-    const blob=new Blob(['\\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+    const csv=[columns,...rows].map(row=>row.map(value=>'"'+String(value??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+    const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
     const url=URL.createObjectURL(blob);
     const link=document.createElement('a');link.href=url;link.download='kb-customer-requests-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
     flash('Exported '+visibleRequests.length+' visible booking requests.');
