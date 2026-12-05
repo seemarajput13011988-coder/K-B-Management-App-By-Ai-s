@@ -253,7 +253,7 @@ export default function StaffOperations({ session, customers, flash, compact = f
       }
     };
     void loadPending();
-    const timer = window.setInterval(() => { void loadPending(); }, 10000);
+    const timer = window.setInterval(() => { void loadPending(); }, 2500);
     return () => { stopped = true; window.clearInterval(timer); };
   }, [admin, request]);
   useEffect(() => {
@@ -346,7 +346,7 @@ export default function StaffOperations({ session, customers, flash, compact = f
   async function respondToLocationRequest(item: LocationRequest) {
     setBusy(true);
     try {
-      const position = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+      const position = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 12000, maximumAge: 10000 });
       await request('post', '/api/location-requests/' + item.id + '/respond', {
         status: 'captured', latitude: position.coords.latitude, longitude: position.coords.longitude,
         accuracy: position.coords.accuracy, capturedAt: new Date(position.timestamp).toISOString(),
