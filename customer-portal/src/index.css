@@ -5699,3 +5699,74 @@ width: 56px;
 .profile-verify-button svg{width:15px;height:15px}
 .theme-dark .profile-verify-button{background:#213653;border-color:#3b5375;color:#c7d9ff}
 @media(max-width:520px){.profile-verify-button{padding:8px;font-size:10px}}
+
+
+/* Customer-safe empty states and connection request tracking. */
+.invoice-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 22px;
+  border: 1px solid #e2e9f3;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #ffffff, #f7faff);
+  color: #263650;
+}
+.invoice-empty-state h3 { margin: 0; color: #1d2d47; font-size: 17px; }
+.invoice-empty-state p { margin: 0; max-width: 760px; color: #63738d; font-size: 13px; line-height: 1.65; }
+.request-tracker-card {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 22px;
+  border: 1px solid #e0e8f4;
+  border-radius: 19px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(26, 48, 82, .055);
+}
+.request-tracker-heading { display: flex; align-items: center; gap: 12px; }
+.request-tracker-heading h2 { margin: 2px 0 0; color: #1d2d47; font-size: 19px; }
+.request-tracker-card > p { margin: 0; color: #65758e; font-size: 12px; line-height: 1.55; }
+.request-tracker-card > label { margin: 3px 0 -6px; color: #35445e; font-size: 11px; font-weight: 800; }
+.request-tracker-card > input {
+  width: 100%; min-width: 0; box-sizing: border-box; padding: 12px 13px;
+  border: 1px solid #dce4ef; border-radius: 11px; background: #fbfcff; color: #24344e; font: inherit; font-size: 13px;
+}
+.request-tracker-card .phone-input { background: #fbfcff; }
+.request-tracker-card .phone-number-field { color: #24344e; }
+.request-tracker-error { color: #b42318 !important; font-weight: 700; }
+.request-tracker-result { margin-top: 5px; padding: 16px; border: 1px solid #dce7f5; border-radius: 15px; background: #f7faff; }
+.request-tracker-status { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #e1e9f4; }
+.request-tracker-status div { display: flex; flex-direction: column; gap: 4px; }
+.request-tracker-status small { color: #73839b; font-size: 9px; font-weight: 900; letter-spacing: 1px; }
+.request-tracker-status b { color: #1f5ab8; font-size: 16px; }
+.request-tracker-status > span { padding: 6px 8px; border-radius: 8px; background: #eaf1ff; color: #315fae; font-size: 10px; font-weight: 900; letter-spacing: .6px; }
+.request-tracker-result > p { margin: 10px 0 0; color: #50617c; font-size: 12px; }
+.request-tracker-timeline { display: flex; flex-direction: column; gap: 0; margin: 14px 0; padding: 0; list-style: none; }
+.request-tracker-timeline li { position: relative; display: flex; align-items: flex-start; gap: 11px; min-height: 47px; }
+.request-tracker-timeline li:not(:last-child)::after { position: absolute; top: 13px; bottom: -1px; left: 5px; width: 2px; background: #d5e1f3; content: ''; }
+.request-tracker-dot { z-index: 1; flex: 0 0 12px; width: 12px; height: 12px; margin-top: 2px; border: 2px solid #6e91d4; border-radius: 50%; background: #fff; }
+.request-tracker-timeline li div { display: flex; flex-direction: column; gap: 3px; }
+.request-tracker-timeline li b { color: #33445f; font-size: 12px; }
+.request-tracker-timeline li small { color: #8290a5; font-size: 10px; }
+.request-tracker-footer { display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 1px solid #e1e9f4; }
+.request-tracker-footer span { color: #315fae; font-size: 12px; font-weight: 900; }
+.request-tracker-footer small { color: #78879d; font-size: 10px; line-height: 1.45; }
+.theme-dark .invoice-empty-state, .theme-dark .request-tracker-card { background: #17263b; border-color: #2d3e56; color: #eaf0fb; }
+.theme-dark .invoice-empty-state h3, .theme-dark .request-tracker-heading h2 { color: #f0f4fb; }
+.theme-dark .invoice-empty-state p, .theme-dark .request-tracker-card > p { color: #b0bfd6; }
+.theme-dark .request-tracker-card > label { color: #d1dced; }
+.theme-dark .request-tracker-card > input, .theme-dark .request-tracker-card .phone-input { background: #101a2a; border-color: #34435c; color: #edf3ff; }
+.theme-dark .request-tracker-card .phone-number-field { color: #edf3ff; }
+.theme-dark .request-tracker-result { background: #122138; border-color: #354b69; }
+.theme-dark .request-tracker-status { border-color: #354b69; }
+.theme-dark .request-tracker-status b, .theme-dark .request-tracker-footer span { color: #b7ceff; }
+.theme-dark .request-tracker-status > span { background: #263d5d; color: #c7d9ff; }
+.theme-dark .request-tracker-result > p, .theme-dark .request-tracker-timeline li b { color: #d3deee; }
+.theme-dark .request-tracker-timeline li small, .theme-dark .request-tracker-footer small { color: #9aabc4; }
+.theme-dark .request-tracker-footer { border-color: #354b69; }
+@media (max-width: 560px) {
+  .invoice-empty-state, .request-tracker-card { padding: 16px; border-radius: 15px; }
+  .request-tracker-status b { font-size: 14px; }
+}
