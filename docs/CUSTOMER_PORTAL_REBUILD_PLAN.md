@@ -1,0 +1,107 @@
+# Customer Nexus integration — implementation and release plan
+
+Target branch: `nexus-design-test`
+
+This document is the engineering checklist for the Customer Nexus work. It is deliberately staged: do not ship a partial integration or change production hosting while a stage is failing.
+
+## Non-negotiable constraints
+
+- Work in this repository and the existing `nexus-design-test` branch. Do not use AppDeploy.
+- Keep the active architecture: React/Vite/Capacitor frontend, Render Express API, Firestore through Firebase Admin SDK. Do not introduce a second database or a second backend.
+- Never clear, reseed, or overwrite existing customer, payment, invoice, plan, or staff records.
+- No customer online payment gateway or payment collection in the booking-request flow.
+- A booking request is not a payment. Only an authorised admin may mark payment received.
+- Generate an invoice only after an admin confirms the corresponding payment. Make invoice creation idempotent so retries cannot create duplicates.
+- Keep customer-facing and admin-facing permissions enforced by the API, not merely by hiding controls.
+- Never commit credentials, OTPs, tokens, private service-account JSON, or WhatsApp secrets.
+
+## Stage 0 — baseline and evidence
+
+- Record the branch head and working tree before edits.
+- Inspect all portal entry points, authentication flows, API routes, Firestore collections/rules, invoice generation, notification delivery, and plan CRUD.
+- Identify the real Firebase Hosting domain and Render service URL from checked-in configuration; do not guess or silently retain AppDeploy URLs.
+- Capture baseline build/test results and existing failing tests.
+- Back up/reconcile existing Firestore records before any schema migration.
+
+## Stage 1 — customer portal UI and accessibility
+
+- Fix focus/pressed styling so tap targets do not leave permanent text boxes or browser-default focus outlines; retain visible keyboard focus indicators.
+- Verify readable contrast in both light and dark themes for text, icons, inputs, placeholders, disabled controls, alerts, and cards.
+- Standardise button/icon sizing, typography, spacing, wrapping, card alignment, mobile navigation, safe areas, and scroll behaviour.
+- Correct authentication-dependent actions: signed-in customers must not continue to see sign-in CTAs in places where account actions should appear.
+- Keep all existing portal capabilities unless explicitly removed by the owner.
+- Add About K&B, partner logos, top-connection imagery, awards, office/contact details, and static ad placements only with verified assets and factual copy.
+- Do not alter the content of real awards/certificates. Any temporary AI-created awards-wall mockup must be visibly treated as a test-only decorative placeholder, never represented as an authentic award photo.
+
+## Stage 2 — booking request lifecycle
+
+Recommended request record (adapt to existing schema rather than creating a duplicate collection):
+
+- `requestId`: immutable unique reference
+- `customerId`, customer name and contact snapshot
+- `planId` and plan-name/price snapshot at submission time
+- service address and customer notes
+- `status`, `createdAt`, `updatedAt`
+- status history entries with actor, timestamp, and customer-safe message
+- admin assignment/contact notes in admin-only fields
+
+Customer request submission must not create a payment, invoke a payment gateway, or require a payment preference.
+
+Suggested customer-visible statuses:
+1. Request submitted
+2. Under admin review
+3. Contact pending
+4. Customer contacted
+5. Approved
+6. Installation scheduled
+7. Technician assigned
+8. Installation completed
+9. Connection activated
+
+Allow authorised admins to make valid status transitions with server-side validation and audit events. Customer clients must not write their own status, payment state, admin notes, or invoice records.
+
+## Stage 3 — payment confirmation and invoice
+
+- Admin records payment received against the correct customer/request, including amount, date and method according to existing finance validation.
+- Use a Firestore transaction or equivalent idempotent server operation to confirm payment and create/link exactly one invoice for the relevant request/payment.
+- Store invoice reference, immutable line/plan snapshot, GST/tax calculation source, totals, issue date and payment reference.
+- Notify the customer that the invoice is ready only after the invoice record is committed successfully.
+- Provide an authenticated in-app invoice view/download. Do not expose public predictable invoice URLs.
+- Failed notification delivery must not roll back a confirmed payment or duplicate an invoice; retries must be safe.
+- Keep existing monthly invoice and finance workflows compatible.
+
+## Stage 4 — admin-only Customer Portal Control
+
+- Add a dedicated Customer Portal Control workspace in Management Nexus navigation, visible only to authorised admins.
+- Enforce admin authorization again on every backend read/write; staff and customers must receive 403 for admin configuration endpoints.
+- Provide straightforward plan create/edit/disable/archive actions, with validation and confirmation before destructive actions.
+- Show booking requests with search, filters, status, customer details, plan snapshot, contact actions, payment confirmation and invoice state.
+- Add a customer-preview/read-only view where possible; never expose admin-only notes or credentials in the customer preview.
+- Keep a clear audit trail for plan edits, request status changes, payment confirmation, invoice issue/void, and admin actions.
+
+## Stage 5 — WhatsApp and notifications
+
+- Use the official WhatsApp Business Platform only after the owner supplies/configures the business account, phone-number ID, access token, approved templates and webhook verification.
+- Obtain appropriate customer opt-in and honour opt-out.
+- Use template-approved transactional messages and separate opt-in marketing messages.
+- Queue messages after committed state changes, deduplicate by event/template/customer, retry safely, and log delivery status without storing secrets.
+- In-app notifications remain the primary guaranteed record of booking and invoice updates.
+
+## Stage 6 — verification gates
+
+Run and record all of the following before a release:
+- TypeScript typecheck and production frontend build.
+- Backend unit/integration tests and lint where configured.
+- Authentication tests: signed-out, signed-in, expired session, role escalation attempt, admin-only endpoints.
+- Booking tests: valid request, invalid plan, unauthenticated submission, duplicate submission, concurrent submission, no payment record created.
+- Tracker tests: status transition rules, history order, customer cannot mutate status, staff cannot access admin controls.
+- Payment/invoice tests: unpaid request creates no invoice; admin-confirmed payment creates exactly one invoice; retry/concurrent confirmation creates no duplicate; wrong customer/request rejected.
+- Notification tests: notification only after committed invoice; retry/deduplication; delivery failure does not duplicate invoice.
+- Plan CRUD tests: admin create/edit/disable; staff/customer forbidden; existing plan references remain valid.
+- Visual regression checks at narrow Android width, common phone width, and desktop; light and dark themes; long names, long addresses, translated labels, keyboard focus and touch states.
+- Verify Firebase and Render staging/production configuration without printing secrets.
+- Real-device Android acceptance and a read-only production smoke test after deliberate deployment.
+
+## Release policy
+
+Do not deploy automatically from this branch. Do not claim “bug-free” based only on a successful build. Publish a release only after the relevant gates above pass, the owner approves the staging result, and a rollback point is recorded.
