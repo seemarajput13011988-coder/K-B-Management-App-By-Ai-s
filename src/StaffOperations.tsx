@@ -23,7 +23,7 @@ async function ensureLocationReadyForShift(): Promise<void> {
     if (permission.location !== 'granted') {
       throw new Error('Location permission is required to start a shift. Allow it in Android permissions, then try again.');
     }
-    await Geolocation.getCurrentPosition({ enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+    await Geolocation.getCurrentPosition({ enableHighAccuracy: true, maximumAge: 10000, timeout: 10000 });
     return;
   }
   if (!navigator.geolocation) throw new Error('This browser does not support location. Open the app on a device with location services.');
@@ -113,6 +113,7 @@ export default function StaffOperations({ session, customers, flash, compact = f
   const [adminForm, setAdminForm] = useState({userId:'',displayName:'',password:''});
   const [registrationRequests, setRegistrationRequests] = useState<StaffRegistrationRequest[]>([]);
   const [locationRequests, setLocationRequests] = useState<LocationRequest[]>([]);
+  const [gpsDeviceStatus, setGpsDeviceStatus] = useState<{ status: string; message: string } | null>(null);
   const [registrationPasswords, setRegistrationPasswords] = useState<Record<string,string>>({});
   const [dayType, setDayType] = useState<'Full day'|'Half day'>('Full day');
   const [staffDayTypes, setStaffDayTypes] = useState<Record<string, 'Full day'|'Half day'|'Absent'>>({});
@@ -239,6 +240,22 @@ export default function StaffOperations({ session, customers, flash, compact = f
   }, [admin, superAdmin, request, flash]);
 
 
+  useEffect(() => {
+    const readSaved = () => {
+      try {
+        const saved = localStorage.getItem('kb-gps-device-status-v1');
+        setGpsDeviceStatus(saved ? JSON.parse(saved) as { status: string; message: string } : null);
+      } catch { setGpsDeviceStatus(null); }
+    };
+    const onGpsStatus = (event: Event) => {
+      const detail = (event as CustomEvent<{ status: string; message: string }>).detail;
+      if (detail?.status === 'ready') setGpsDeviceStatus(null);
+      else if (detail) setGpsDeviceStatus({ status: detail.status, message: detail.message });
+    };
+    readSaved();
+    window.addEventListener('kb-gps-device-status', onGpsStatus);
+    return () => window.removeEventListener('kb-gps-device-status', onGpsStatus);
+  }, []);
   useEffect(() => { refresh(); }, [refresh, today]);
   useEffect(() => subscribeToApiChanges(() => { void refresh(); }), [refresh]);
   useEffect(() => {
@@ -253,7 +270,7 @@ export default function StaffOperations({ session, customers, flash, compact = f
       }
     };
     void loadPending();
-    const timer = window.setInterval(() => { void loadPending(); }, 10000);
+    const timer = window.setInterval(() => { void loadPending(); }, 2500);
     return () => { stopped = true; window.clearInterval(timer); };
   }, [admin, request]);
   useEffect(() => {
@@ -346,7 +363,7 @@ export default function StaffOperations({ session, customers, flash, compact = f
   async function respondToLocationRequest(item: LocationRequest) {
     setBusy(true);
     try {
-      const position = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+      const position = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 12000, maximumAge: 10000 });
       await request('post', '/api/location-requests/' + item.id + '/respond', {
         status: 'captured', latitude: position.coords.latitude, longitude: position.coords.longitude,
         accuracy: position.coords.accuracy, capturedAt: new Date(position.timestamp).toISOString(),
@@ -516,6 +533,10 @@ export default function StaffOperations({ session, customers, flash, compact = f
     <div className="ops-home-shift-copy"><span className="eyebrow">TODAY’S ATTENDANCE</span><h2>{activeShift ? 'Your shift is active' : myToday?.dayType === 'Absent' ? 'Marked absent today' : myToday?.checkOutAt ? 'Shift completed' : 'Ready to start work?'}</h2><p>{activeShift ? 'Checked in at ' + stamp(myToday?.checkInAt) + '. Your workday is being recorded.' : myToday?.dayType === 'Absent' ? 'Your attendance was marked absent by an administrator.' : myToday?.checkOutAt ? 'You checked out at ' + stamp(myToday.checkOutAt) + '.' : 'Start your shift directly from the home screen.'}</p></div>
     <div className="ops-home-shift-action">{!myToday ? staffShiftWindowOpen ? <button className="btn primary" disabled={busy || loading} onClick={() => shift('check-in')}>{busy ? 'Starting…' : 'Start shift'}</button> : <span className="ops-complete">Staff shifts are available {displayTime(shiftSettings.shiftStartTime)}–{displayTime(shiftSettings.shiftEndTime)}</span> : activeShift ? staffShiftWindowOpen ? <button className="btn danger" disabled={busy} onClick={() => shift('check-out')}>{busy ? 'Ending…' : 'End shift'}</button> : <span className="ops-complete">Your shift will end automatically at {displayTime(shiftSettings.shiftEndTime)}</span> : <span className="ops-complete">Completed for today · Start again tomorrow from {displayTime(shiftSettings.shiftStartTime)}</span>}</div>
     {loading && <small className="ops-home-loading">Loading attendance status…</small>}
+    {!admin && gpsDeviceStatus && <div className="form-hint" role="alert" style={{border:'1px solid #dc8b37',background:'#fff7e8',color:'#7a4310',padding:'12px 14px',borderRadius:12,marginTop:10}}>
+      <strong>{gpsDeviceStatus.status === 'location-off' ? 'Phone Location is OFF' : gpsDeviceStatus.status === 'permission-denied' ? 'Location permission is disabled' : 'GPS unavailable'}</strong>
+      <p style={{margin:'5px 0 0'}}>{gpsDeviceStatus.message}</p>
+    </div>}
     {locationRequests.length > 0 && <div className="ops-feed">{locationRequests.map(item => <article className="ops-feed-item" key={item.id}>
       <div className="ops-message-top"><b>One-time location request</b><span className="ops-pill">ACTIVE SHIFT</span></div>
       <p>{item.requestedByName || 'An administrator'} is asking you to share your current GPS location. Your location is shared only for this request.</p>
