@@ -274,3 +274,26 @@ Build a branded K&B AI assistant as a shared capability for Customer Nexus and M
 8. Recover and verify any additional owner-supplied policy wording before publication; retain the current policy text only as the source already present in the repository.
 9. Complete end-to-end browser/mobile testing for booking creation, admin visibility, appointment/status notifications, payment confirmation, invoice delivery, OTP, request tracking, all languages, both themes and keyboard/touch focus.
 10. Resolve PR #63's non-mergeable base conflict and obtain owner approval before production merge.
+
+
+## Netlify Design Lab source-of-truth correction — 2026-12-05
+
+- The user's intended site is `https://kb-nexus-design-test-rl0d.netlify.app`, Netlify project `kb-nexus-design-test-rl0d` (site ID `4bf34b65-0d9a-4885-a6ad-7288aeafb495`).
+- Netlify confirms its published deploy is from GitHub branch `nexus-design-test`, commit `30ac045048fe25432ea920af5482f9f5da001929`. Use this branch for the Design Lab work. Do not use the similarly named `nexus-design-lab-ci-check`, `nexus-bright-premium-redesign`, or the unrelated AppDeploy/Render static portal URL.
+- The actual customer-facing Design Lab entry point is `src/main.tsx` -> `src/CustomerNexusDesignLab.tsx`, with styling in `src/customer-nexus-lab.css`, `src/discover-film.css`, `src/design-lab.css`, and `src/nexus-2026.css`. Do not confuse it with the management app's `src/App.tsx`.
+- The current `CustomerNexusDesignLab.tsx` is explicitly a local prototype: no API or fetch calls; OTP is hard-coded to `246810`; booking requests are held in React state only; complaint submission only shows a preview toast; account and invoice sections are preview placeholders. Do not describe these as live Firebase/Render features.
+- Root `netlify.toml` currently sets `VITE_DEMO_MODE=true` and `VITE_API_BASE_URL=https://design-test-api.invalid`. This is intentionally a Design Lab demo configuration and must not be silently flipped to production API until customer OTP, public request creation, identity-bound tracking/invoice access, and the matching backend contracts are implemented and tested.
+- The Render API service `kandb-management-nexus-api-zv7f` is on branch `render-backend-migration`, with automatic deploy disabled; its last live deploy is commit `22d6925f4b9310b7ddd12faab0de6f922e7fcd49`. API deploys must be reviewed separately; editing the Netlify branch does not deploy backend code.
+- Added `.github/workflows/customer-nexus-design-lab-validation.yml` on `nexus-design-test` to run TypeScript validation and a production Vite build for changes to the actual Netlify site source.
+
+### Next implementation gates for this exact site
+
+1. Replace the hard-coded OTP preview with a real provider-backed customer verification flow; do not allow demo OTPs in a live customer experience.
+2. Implement public, abuse-protected booking-request creation in the Render API, storing into the same Firestore collection consumed by the admin Customer Portal Control workspace.
+3. Add customer-bound request tracking and notifications; never expose another customer's request by an unguessable-looking ID alone.
+4. Add authenticated invoice list/PDF retrieval, and only show an invoice after an admin confirms payment.
+5. Implement complaint submission with required router/modem photo upload and server-side validation.
+6. Load active plans from the admin-managed catalogue rather than the hard-coded local array.
+7. Keep no online checkout; booking requests are followed up by K&B staff directly.
+8. Complete visual and responsive checks for language selection, light/dark/mixed themes, focus/tap states, mobile nav, Discover video, and supplied media.
+9. Do not claim the site is fully integrated until end-to-end requests are visible in the management app and invoice/notification flows are verified.
