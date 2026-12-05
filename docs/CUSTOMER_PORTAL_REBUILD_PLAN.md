@@ -190,3 +190,42 @@ The owner previously specified business WhatsApp number `9879669892`. Use it onl
 8. Recover the owner's exact previously supplied Privacy, Refund & Cancellation, Terms of Use and Data Security wording before publication.
 9. Integrate official WhatsApp Business notifications only after approved templates, credentials, webhook verification and customer opt-in are configured; no unofficial automation.
 10. Run the full security, data-integrity, mobile, browser, accessibility and staging acceptance gates before owner approval. Do not claim complete or bug-free solely from CI success.
+
+
+## New owner requirement: K&B AI for both customer and admin (2026-12-05)
+
+Build a branded K&B AI assistant as a shared capability for Customer Nexus and Management Nexus. This means our own K&B assistant experience, system instructions, knowledge base, access controls, and workflows—not a claim that we are training a foundation model from scratch.
+
+### Customer AI
+- Explain available K&B plans using only the current published plan catalogue; compare speed, data, price and connection type.
+- Guide new-connection requests, explain required details and router/modem complaint-photo requirements, and explain request-tracker states.
+- Answer service FAQs and approved policy questions using owner-approved content only.
+- English, Hindi and Gujarati; clear handoff to the office when uncertain.
+- No payment collection, invented coverage/availability, installation-date promises, or access to another customer's records, invoices or request status.
+- Use OTP-authenticated customer identity for future account-specific answers; unauthenticated AI remains general-information only.
+
+### Admin AI
+- Admin-only assistant inside Management Nexus and Customer Portal Control.
+- Summarise request workload, overdue follow-ups and upcoming appointments; explain statuses and suggest next steps.
+- Help draft customer replies and explain plans/policies from approved K&B sources.
+- Read-only by default. Changes, appointments, payment confirmation, invoices, plan edits and customer messaging require explicit admin action and existing audited API permission checks.
+- Never expose passwords, OTPs, session tokens, payment credentials or unnecessary personal data to the model.
+
+### Architecture, privacy and rollout
+- Shared server-side K&B AI gateway; provider keys only in Render secrets, never in either frontend.
+- Configurable model/provider, request limits, timeout, per-IP/user rate limits, output validation and logs that do not store chat contents by default.
+- Separate customer/admin instructions and server-side role enforcement.
+- Ground answers in active plans and owner-approved FAQs/policies; say when information is unavailable.
+- K&B owns the assistant layer, prompts, retrieval corpus, tools, UI and governance; this is not a claim of training a foundation model from scratch.
+- Evaluate accuracy, privacy leakage, prompt injection, multilingual quality, latency and cost before release.
+- Customer UI integration is blocked until its actual source repository/branch is identified; do not use AppDeploy.
+- Add enable/disable, usage/cost visibility and admin-managed knowledge sources.
+- Obtain owner approval for provider, data processing terms and any external inference involving customer data.
+
+### Delivery order
+1. Identify Customer Nexus source and inspect the existing plan-advisor implementation.
+2. Build server-side K&B AI gateway with general customer and authenticated admin modes.
+3. Add admin assistant UI to Management Nexus.
+4. Add customer assistant UI after Customer Nexus source recovery.
+5. Add grounded retrieval, three-language responses, approved policies and safe handoff.
+6. Complete security/privacy and quality evaluations; staging only until owner sign-off.
