@@ -1,0 +1,36 @@
+name: Customer Nexus staging validation
+on:
+  push:
+    branches: [full-render-migration-2026-11-24]
+    paths:
+      - "customer-portal/**"
+      - "package.json"
+      - ".github/workflows/customer-portal-validation.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  customer-portal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Audit root Management Nexus dependencies
+        run: |
+          npm install
+          npm audit --json > root-audit.json || true
+          node -e "const a=require('./root-audit.json'); const v=a.vulnerabilities||{}; for(const [name,item] of Object.entries(v)) console.log(name+' | '+item.severity+' | fixAvailable='+JSON.stringify(item.fixAvailable)); console.log('Root vulnerability counts:',JSON.stringify(a.metadata?.vulnerabilities||{}));"
+      - name: Install customer portal dependencies
+        working-directory: customer-portal
+        run: npm install
+      - name: Audit customer portal dependencies
+        working-directory: customer-portal
+        run: npm audit --audit-level=high
+      - name: Type-check customer portal
+        working-directory: customer-portal
+        run: npm run typecheck
+      - name: Build customer portal
+        working-directory: customer-portal
+        run: npm run build
