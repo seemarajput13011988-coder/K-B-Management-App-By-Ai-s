@@ -168,3 +168,25 @@ The owner previously specified business WhatsApp number `9879669892`. Use it onl
 - Add and test customer-visible appointment timeline/tracker updates using the portal's authenticated customer identity.
 - Implement new-connection request submission and appointment notification on the customer-facing portal; the current work covers the admin-side request record and admin scheduling endpoint only.
 - Run a complete language audit: all visible text, dynamic messages, validation errors, form labels, accessibility labels, notifications, empty states and date/number formatting must be translated in English, Hindi and Gujarati. The existing Management Nexus translation dictionaries are currently partial.
+
+
+## Admin efficiency and appointment safety follow-up (2026-12-05)
+
+- Added admin request filters for items needing follow-up (open contact/review states older than 24 hours) and upcoming appointments.
+- Added CSV export of the currently visible/filtered booking requests, including customer contact details, address, plan snapshot, amount, request status, payment state, appointment, invoice reference and submission date. The export runs locally in the signed-in admin workspace and does not add a new public endpoint.
+- Added defensive date formatting so malformed dates display as an em dash instead of "Invalid Date".
+- Appointment API now rejects past dates server-side; clearing an appointment remains supported. The client-side minimum date is a usability aid, not the security boundary.
+- Added Hindi and Gujarati translations for the new admin filters and export action.
+
+## Work sequence carried forward
+
+1. Complete Customer Nexus public frontend source identification/integration without using AppDeploy or changing production.
+2. Build the customer-facing booking request flow with OTP, full address fields, no checkout/payment option, request reference and authenticated request tracker.
+3. Connect request submission and tracking securely to the existing Firebase/Render backend; prevent customer writes to status/payment/admin-only data.
+4. Complete admin appointment lifecycle, follow-up queue, request filters, CSV export, plan CRUD, admin audit, payment confirmation and exactly-once invoice generation.
+5. Finish customer-facing invoice view/download and in-app notification after admin confirms payment.
+6. Apply the complete premium public visual redesign with the owner's original media, real partner marks, static ad creatives, responsive 3D-inspired visuals and no duplicate sections.
+7. Finish English/Hindi/Gujarati translations, accessibility, light/dark contrast, auth CTA state, and touch/focus fixes.
+8. Recover the owner's exact previously supplied Privacy, Refund & Cancellation, Terms of Use and Data Security wording before publication.
+9. Integrate official WhatsApp Business notifications only after approved templates, credentials, webhook verification and customer opt-in are configured; no unofficial automation.
+10. Run the full security, data-integrity, mobile, browser, accessibility and staging acceptance gates before owner approval. Do not claim complete or bug-free solely from CI success.
