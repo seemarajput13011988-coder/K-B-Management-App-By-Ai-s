@@ -105,3 +105,33 @@ Run and record all of the following before a release:
 ## Release policy
 
 Do not deploy automatically from this branch. Do not claim “bug-free” based only on a successful build. Publish a release only after the relevant gates above pass, the owner approves the staging result, and a rollback point is recorded.
+
+
+## Owner-approved business profile and presentation content
+
+Use the following owner-provided facts verbatim unless the owner changes them:
+
+- Business name: K&B NET SERVICE.
+- Office address: 168/A Pratapnagar, Rameshwar Cross, Meghaninagar, Ahmedabad - 380016, Gujarat.
+- Contact email: brajrajsinghchauhan3517@gmail.com.
+- Trusted partners: BSNL, One Broadband, RailTel, Tikona.
+- Top connections / institutional relationships to showcase by place name only, with Ahmedabad, Gujarat as the shared location: NIOH; EPFO; Railway Station; Bullet Train Project; BOI Bank; Canara Bank; Bank of Baroda (BOB); Union Bank; Airport; UGVCL; IPR Ahmedabad.
+- The customer-facing About Us section should explain K&B NET SERVICE's local connectivity experience, service support, plan choice, installation coordination and partner network. Do not invent years in business, coverage counts, uptime percentages, awards, or customer totals.
+- Show a train photograph for Railway Station, a suitable bullet-train image for Bullet Train Project, official bank marks for BOI / Canara / BOB / Union Bank, airport imagery for Airport, and appropriate institutional/place imagery for NIOH, EPFO, UGVCL and IPR Ahmedabad. Keep the location label as “Ahmedabad, Gujarat”; do not infer street addresses for these institutions.
+- Use authentic partner logos from the partners' official media/brand sources. Do not redraw logos or imply that a partner has approved a specific advertisement.
+- Use bright, readable, premium telecom visuals and static image ads (not video ads). Plan prices, speeds, data limits and channel counts must come from the live admin-managed plan catalogue, not hard-coded marketing copy. The historical ₹549 / 30 Mbps / 1.5 TB / 400+ channel offer must be verified as currently active before being advertised.
+- The original award photograph is the source of truth. The owner has allowed the generated awards-wall mockup as a temporary testing-only image; it must be clearly treated as a temporary mockup and must never replace or be presented as the authentic certificates. Do not use AI-generated certificate details as evidence of awards.
+
+## Integration gaps that remain before the customer-facing release
+
+The current branch contains Management Nexus and its Render API, but code search and branch inspection did not find the customer-facing Customer Nexus frontend source. The existing Management Nexus Customers page contained an AppDeploy SSO deep link; that link has been removed from the new admin navigation path. Do not call the customer portal integrated until its actual frontend is brought into this repository or a reviewed source location is identified.
+
+The new Portal Control workspace expects Firestore documents in `portal_booking_requests`. The customer-facing booking submission and secure tracking endpoints still need to be implemented against the chosen OTP provider. Do not expose customer requests or invoices through unauthenticated collection reads.
+
+Required owner configuration before live OTP / WhatsApp:
+- Choose the OTP provider and configure its server-side credentials and sender/template approval.
+- Configure official WhatsApp Business Platform account credentials, phone-number ID, approved templates and webhook verification.
+- Confirm the invoice tax calculation and invoice numbering policy for portal bookings, including whether the GST invoice should use the existing invoice maker's line-item/tax model.
+- Confirm whether a booking request should automatically create a CRM customer record or remain a prospect until admin approval. Avoid creating duplicate customer records.
+
+The payment confirmation API added in this branch creates payment, invoice, customer notification and audit records in one Firestore transaction using deterministic request-based IDs. This must be validated against staging Firestore and the customer-facing invoice view before release. The API does not itself deliver WhatsApp messages or produce a customer-downloadable PDF; those are separate integration steps.
