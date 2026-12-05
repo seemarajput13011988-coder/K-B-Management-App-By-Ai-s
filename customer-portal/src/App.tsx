@@ -968,7 +968,6 @@ function App() {
       if (modal !== 'login') {
         if (modal === 'booking') {
           setBookingTermsAccepted(false);
-          setBookingPaymentChoice('');
         }
         setModal(null);
       }
