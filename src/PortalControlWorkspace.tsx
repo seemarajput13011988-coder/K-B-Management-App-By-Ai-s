@@ -1,0 +1,104 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { api } from './lib/api';
+import { CheckCircle2, CircleDollarSign, ClipboardList, Edit3, PackagePlus, RefreshCw, Search, ShieldCheck, Wifi, X } from 'lucide-react';
+
+type Plan = { id:string; name:string; provider:string; speed:string; data:string; price:number; note:string; details?:string; connectionType:string; featured:boolean; active:boolean };
+type Booking = { id:string; requestId?:string; customerId:string; customerName:string; phone:string; email?:string; address:string; planId?:string; planName:string; amount:number; status:string; paymentStatus?:string; paymentConfirmedAt?:string; invoiceId?:string; createdAt:string; updatedAt?:string; adminNotes?:string; statusHistory?:Array<{status:string;at:string;byName?:string;message?:string}> };
+const STATUSES = ['Request Submitted','Under Admin Review','Contact Pending','Customer Contacted','Approved','Installation Scheduled','Technician Assigned','Installation Completed','Connection Activated','Rejected','Cancelled'];
+const money = (value:number) => '₹' + Number(value || 0).toLocaleString('en-IN');
+const dateTime = (value:string) => value ? new Date(value).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}) : '—';
+
+export default function PortalControlWorkspace({ flash }: { flash:(message:string)=>void }) {
+  const [tab,setTab]=useState<'requests'|'plans'>('requests');
+  const [requests,setRequests]=useState<Booking[]>([]);
+  const [plans,setPlans]=useState<Plan[]>([]);
+  const [loading,setLoading]=useState(true);
+  const [busy,setBusy]=useState('');
+  const [search,setSearch]=useState('');
+  const [filter,setFilter]=useState('All');
+  const [editing,setEditing]=useState<Plan|null>(null);
+  const [showPlan,setShowPlan]=useState(false);
+  const [planForm,setPlanForm]=useState({name:'',provider:'K&B NET SERVICE',speed:'',data:'',price:'',note:'',details:'',connectionType:'Fibre',featured:false,active:true});
+  const [paymentFor,setPaymentFor]=useState<Booking|null>(null);
+  const [paymentForm,setPaymentForm]=useState({amount:'',method:'Cash',paidAt:new Date().toISOString().slice(0,10)});
+
+  const load=useCallback(async(silent=false)=>{
+    if(!silent)setLoading(true);
+    try {
+      const [requestResult,planResult]=await Promise.all([
+        api.get<{items:Booking[]}>('/api/customer-portal/requests'),
+        api.get<{items:Plan[]}>('/api/plans')
+      ]);
+      setRequests(requestResult.data.items||[]);
+      setPlans(planResult.data.items||[]);
+    } catch(error) {
+      flash(error instanceof Error?error.message:'Could not load Customer Portal Control.');
+    } finally { setLoading(false); }
+  },[flash]);
+  useEffect(()=>{void load();},[load]);
+
+  const visibleRequests=useMemo(()=>requests.filter(item=>{
+    const matches=[item.requestId,item.customerName,item.phone,item.address,item.planName,item.id].join(' ').toLowerCase().includes(search.toLowerCase());
+    return matches&&(filter==='All'||(filter==='Payment pending'?!item.paymentConfirmedAt:item.status===filter));
+  }).sort((a,b)=>Date.parse(b.createdAt||'')-Date.parse(a.createdAt||'')),[requests,search,filter]);
+
+  async function updateStatus(item:Booking,status:string){
+    setBusy(item.id);
+    try { await api.put('/api/customer-portal/requests/'+encodeURIComponent(item.id),{status}); await load(true); flash('Request status updated.'); }
+    catch(error){flash(error instanceof Error?error.message:'Could not update request.');}
+    finally{setBusy('');}
+  }
+  async function confirmPayment(){
+    if(!paymentFor)return;
+    const amount=Number(paymentForm.amount);
+    if(!Number.isFinite(amount)||amount<=0||amount>1000000){flash('Enter a valid payment amount.');return;}
+    setBusy(paymentFor.id);
+    try {
+      const result=await api.post<{invoiceId:string;alreadyConfirmed?:boolean}>('/api/customer-portal/requests/'+encodeURIComponent(paymentFor.id)+'/confirm-payment',{amount,method:paymentForm.method,paidAt:paymentForm.paidAt});
+      setPaymentFor(null);await load(true);
+      flash(result.data.alreadyConfirmed?'Payment was already confirmed; the existing invoice is unchanged.':'Payment confirmed. Invoice '+result.data.invoiceId+' is ready for the customer.');
+    } catch(error){flash(error instanceof Error?error.message:'Could not confirm payment.');}
+    finally{setBusy('');}
+  }
+  function startPlan(plan?:Plan){
+    setEditing(plan||null);
+    setPlanForm(plan?{name:plan.name,provider:plan.provider,speed:plan.speed,data:plan.data,price:String(plan.price),note:plan.note||'',details:plan.details||'',connectionType:plan.connectionType||'Fibre',featured:!!plan.featured,active:!!plan.active}:{name:'',provider:'K&B NET SERVICE',speed:'',data:'',price:'',note:'',details:'',connectionType:'Fibre',featured:false,active:true});
+    setShowPlan(true);
+  }
+  async function savePlan(event:React.FormEvent){
+    event.preventDefault();
+    const price=Number(planForm.price);
+    if(!planForm.name.trim()||!planForm.speed.trim()||!Number.isFinite(price)||price<0||price>1000000){flash('Enter a plan name, speed and valid price.');return;}
+    setBusy('plan');
+    const payload={...planForm,price,name:planForm.name.trim(),speed:planForm.speed.trim(),data:planForm.data.trim(),provider:planForm.provider.trim(),note:planForm.note.trim(),details:planForm.details.trim()};
+    try { if(editing)await api.put('/api/plans/'+encodeURIComponent(editing.id),payload);else await api.post('/api/plans',payload);setShowPlan(false);await load(true);flash(editing?'Plan updated.':'Plan added.'); }
+    catch(error){flash(error instanceof Error?error.message:'Could not save plan.');}
+    finally{setBusy('');}
+  }
+  async function archivePlan(plan:Plan){
+    if(!window.confirm((plan.active?'Archive ':'Restore ')+plan.name+'? Existing customer records will remain unchanged.'))return;
+    setBusy(plan.id);
+    try{await api.put('/api/plans/'+encodeURIComponent(plan.id),{...plan,active:!plan.active});await load(true);flash(plan.active?'Plan archived.':'Plan restored.');}
+    catch(error){flash(error instanceof Error?error.message:'Could not update plan.');}
+    finally{setBusy('');}
+  }
+
+  return <section className="portal-control-workspace">
+    <div className="portal-control-hero"><div><span className="portal-control-kicker"><ShieldCheck size={14}/> ADMIN ONLY · CUSTOMER NEXUS</span><h2>Customer Portal Control</h2><p>Manage public plans, review customer booking requests and confirm payments. Customer payments are handled directly with your office, not through online checkout.</p></div><button className="btn secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button></div>
+    <div className="portal-control-tabs"><button className={tab==='requests'?'active':''} onClick={()=>setTab('requests')}><ClipboardList size={16}/> Booking requests <b>{requests.length}</b></button><button className={tab==='plans'?'active':''} onClick={()=>setTab('plans')}><Wifi size={16}/> Plans & offers <b>{plans.length}</b></button></div>
+    {tab==='requests'?<div className="portal-control-panel">
+      <div className="portal-control-toolbar"><label><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search customer, phone, request or plan"/></label><select value={filter} onChange={e=>setFilter(e.target.value)}><option>All</option><option>Payment pending</option>{STATUSES.map(status=><option key={status}>{status}</option>)}</select></div>
+      {loading?<p className="portal-control-empty">Loading booking requests…</p>:visibleRequests.length===0?<p className="portal-control-empty">No booking requests match this filter. New requests will appear here after the customer portal is connected to this API.</p>:<div className="portal-request-list">{visibleRequests.map(item=><article className="portal-request-card" key={item.id}>
+        <div className="portal-request-top"><div><span className="portal-request-ref">{item.requestId||item.id}</span><h3>{item.customerName||'Customer'}</h3><p>{item.phone} · {item.address||'Address not provided'}</p></div><span className={'portal-request-status '+(item.paymentConfirmedAt?'paid':'pending')}>{item.paymentConfirmedAt?'Payment confirmed':item.status}</span></div>
+        <div className="portal-request-meta"><span><b>Plan</b>{item.planName||'—'}</span><span><b>Request amount</b>{money(item.amount||0)}</span><span><b>Submitted</b>{dateTime(item.createdAt)}</span><span><b>Invoice</b>{item.invoiceId||'Not generated'}</span></div>
+        <div className="portal-request-actions"><label>Status <select disabled={busy===item.id} value={item.status||'Request Submitted'} onChange={e=>void updateStatus(item,e.target.value)}>{STATUSES.map(status=><option key={status}>{status}</option>)}</select></label><button className="btn secondary compact" disabled={!!item.paymentConfirmedAt||busy===item.id} onClick={()=>{setPaymentFor(item);setPaymentForm({amount:String(item.amount||''),method:'Cash',paidAt:new Date().toISOString().slice(0,10)});}}><CircleDollarSign size={15}/>{item.paymentConfirmedAt?'Paid':'Confirm payment & invoice'}</button></div>
+        {item.adminNotes?<p className="portal-request-note">Admin note: {item.adminNotes}</p>:null}
+      </article>)}</div>}
+    </div>:<div className="portal-control-panel">
+      <div className="portal-control-toolbar"><div><h3>Public plan catalogue</h3><p>Changes here should be reflected in Customer Nexus once its frontend reads the shared plans API.</p></div><button className="btn primary" onClick={()=>startPlan()}><PackagePlus size={16}/> Add plan</button></div>
+      <div className="portal-plan-list">{plans.map(plan=><article className="portal-plan-row" key={plan.id}><div className="portal-plan-icon"><Wifi size={20}/></div><div className="portal-plan-copy"><b>{plan.name}</b><span>{plan.speed} · {plan.data} · {plan.connectionType}</span><small>{plan.provider} · {money(plan.price)} / month {plan.featured?'· Featured':''}</small></div><span className={'portal-plan-state '+(plan.active?'active':'archived')}>{plan.active?'Published':'Archived'}</span><button className="row-action" title="Edit plan" onClick={()=>startPlan(plan)}><Edit3 size={15}/></button><button className="btn secondary compact" disabled={busy===plan.id} onClick={()=>void archivePlan(plan)}>{plan.active?'Archive':'Restore'}</button></article>)}</div>
+    </div>}
+    {showPlan&&<div className="modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setShowPlan(false);}}><form className="modal portal-plan-modal" onSubmit={savePlan}><div className="modal-head"><div><h2>{editing?'Edit plan':'Add plan'}</h2><p>Plan changes are saved to the shared K&B plans catalogue.</p></div><button type="button" className="row-action" onClick={()=>setShowPlan(false)} aria-label="Close"><X size={18}/></button></div><div className="portal-plan-form"><label>Plan name<input required maxLength={80} value={planForm.name} onChange={e=>setPlanForm({...planForm,name:e.target.value})}/></label><label>Provider<input required maxLength={80} value={planForm.provider} onChange={e=>setPlanForm({...planForm,provider:e.target.value})}/></label><label>Speed<input required maxLength={40} value={planForm.speed} onChange={e=>setPlanForm({...planForm,speed:e.target.value})}/></label><label>Monthly data<input maxLength={60} value={planForm.data} onChange={e=>setPlanForm({...planForm,data:e.target.value})}/></label><label>Monthly price (₹)<input required type="number" min="0" max="1000000" step="0.01" value={planForm.price} onChange={e=>setPlanForm({...planForm,price:e.target.value})}/></label><label>Connection type<select value={planForm.connectionType} onChange={e=>setPlanForm({...planForm,connectionType:e.target.value})}><option>Fibre</option><option>Air Fibre</option><option>Wireless</option><option>Cable</option></select></label><label className="portal-plan-wide">Offer details<textarea rows={3} value={planForm.details} onChange={e=>setPlanForm({...planForm,details:e.target.value})}/></label><label className="portal-plan-wide">Short note<input maxLength={180} value={planForm.note} onChange={e=>setPlanForm({...planForm,note:e.target.value})}/></label><label className="portal-plan-check"><input type="checkbox" checked={planForm.featured} onChange={e=>setPlanForm({...planForm,featured:e.target.checked})}/> Featured plan</label><label className="portal-plan-check"><input type="checkbox" checked={planForm.active} onChange={e=>setPlanForm({...planForm,active:e.target.checked})}/> Published to portal</label></div><div className="modal-actions"><button type="button" className="btn secondary" onClick={()=>setShowPlan(false)}>Cancel</button><button type="submit" className="btn primary" disabled={busy==='plan'}>{busy==='plan'?'Saving…':'Save plan'}</button></div></form></div>}
+    {paymentFor&&<div className="modal-backdrop" role="presentation"><form className="modal portal-payment-modal" onSubmit={e=>{e.preventDefault();void confirmPayment();}}><div className="modal-head"><div><h2>Confirm customer payment</h2><p>{paymentFor.customerName} · {paymentFor.requestId||paymentFor.id}</p></div><button type="button" className="row-action" onClick={()=>setPaymentFor(null)} aria-label="Close"><X size={18}/></button></div><div className="portal-plan-form"><label>Amount received (₹)<input required type="number" min="0.01" max="1000000" step="0.01" value={paymentForm.amount} onChange={e=>setPaymentForm({...paymentForm,amount:e.target.value})}/></label><label>Payment method<select value={paymentForm.method} onChange={e=>setPaymentForm({...paymentForm,method:e.target.value})}><option>Cash</option><option>UPI</option><option>Bank transfer</option><option>Cheque</option><option>Other</option></select></label><label>Payment date<input required type="date" value={paymentForm.paidAt} onChange={e=>setPaymentForm({...paymentForm,paidAt:e.target.value})}/></label></div><p className="portal-payment-warning">This records payment received by your office. It does not charge the customer. An invoice is created only after this confirmation.</p><div className="modal-actions"><button type="button" className="btn secondary" onClick={()=>setPaymentFor(null)}>Cancel</button><button type="submit" className="btn primary" disabled={!!busy}>Confirm payment & generate invoice</button></div></form></div>}
+  </section>;
+}
