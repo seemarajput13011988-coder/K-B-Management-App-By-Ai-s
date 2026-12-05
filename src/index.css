@@ -2601,3 +2601,23 @@ th, td, .finance-table-wrap th, .finance-table-wrap td,
 button, a, .row-action, .btn{-webkit-tap-highlight-color:transparent}
 button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 button:focus-visible,a:focus-visible{outline:2px solid #5b9be8;outline-offset:2px}
+
+
+/* Customer Portal Control: clear, responsive admin workload and appointment cards. */
+.portal-request-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.portal-request-summary article{position:relative;overflow:hidden;display:grid;gap:5px;min-width:0;padding:15px 16px;border:1px solid #dce8f5;border-radius:14px;background:linear-gradient(145deg,#fff 0%,#f2f8ff 100%);box-shadow:0 8px 22px rgba(28,72,120,.07)}
+.portal-request-summary article:after{content:"";position:absolute;width:84px;height:84px;right:-30px;top:-36px;border-radius:50%;background:radial-gradient(circle,rgba(78,158,236,.18),rgba(78,158,236,0) 70%);pointer-events:none}
+.portal-request-summary span{font-size:11px;font-weight:750;color:#647b98}
+.portal-request-summary strong{font-size:27px;line-height:1.05;letter-spacing:-.7px;color:#163b66}
+.portal-request-summary small{font-size:10px;color:#8293a8}
+.portal-request-appointment{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px 12px;margin-top:12px;padding:12px;border:1px solid #dce9f5;border-radius:11px;background:linear-gradient(135deg,#f6fbff,#fff)}
+.portal-request-appointment label{display:grid;gap:5px;min-width:0;color:#647b94;font-size:10px;font-weight:750}
+.portal-request-appointment input{width:100%;min-width:0;min-height:38px;padding:0 9px;border:1px solid #d4e1ef;border-radius:8px;background:#fff;color:#253e5c;font-size:12px}
+.portal-request-appointment small{grid-column:1/-1;color:#788ba3;font-size:10px}
+[data-theme="dark"] .portal-request-summary article{background:linear-gradient(145deg,#1b2c43,#14253a);border-color:#344c68;box-shadow:0 8px 22px rgba(0,0,0,.16)}
+[data-theme="dark"] .portal-request-summary span,[data-theme="dark"] .portal-request-summary small{color:#a9bdd4}
+[data-theme="dark"] .portal-request-summary strong{color:#e5f2ff}
+[data-theme="dark"] .portal-request-appointment{background:linear-gradient(135deg,#172a40,#142337);border-color:#344c68}
+[data-theme="dark"] .portal-request-appointment label,[data-theme="dark"] .portal-request-appointment small{color:#b4c6da}
+[data-theme="dark"] .portal-request-appointment input{background:#101b2b;border-color:#3b526d;color:#e5edf7}
+@media(max-width:620px){.portal-request-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.portal-request-summary article{padding:11px 9px;border-radius:11px}.portal-request-summary strong{font-size:22px}.portal-request-summary span{font-size:9px}.portal-request-summary small{font-size:9px;line-height:1.35}.portal-request-appointment{grid-template-columns:1fr}.portal-request-appointment small{grid-column:auto}.portal-request-appointment .btn{justify-self:start}}
