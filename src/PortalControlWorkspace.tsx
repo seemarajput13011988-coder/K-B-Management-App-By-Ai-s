@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api } from './lib/api';
-import { CheckCircle2, CircleDollarSign, ClipboardList, Edit3, PackagePlus, RefreshCw, Search, ShieldCheck, Wifi, X } from 'lucide-react';
+import { CircleDollarSign, ClipboardList, Edit3, PackagePlus, RefreshCw, Search, ShieldCheck, Wifi, X } from 'lucide-react';
 
 type Plan = { id:string; name:string; provider:string; speed:string; data:string; price:number; note:string; details?:string; connectionType:string; featured:boolean; active:boolean };
 type Booking = { id:string; requestId?:string; customerId:string; customerName:string; phone:string; email?:string; address:string; planId?:string; planName:string; amount:number; status:string; paymentStatus?:string; paymentConfirmedAt?:string; invoiceId?:string; createdAt:string; updatedAt?:string; adminNotes?:string; statusHistory?:Array<{status:string;at:string;byName?:string;message?:string}> };
@@ -10,6 +10,8 @@ const money = (value:number) => '₹' + Number(value || 0).toLocaleString('en-IN
 const dateTime = (value:string) => value ? new Date(value).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}) : '—';
 
 export default function PortalControlWorkspace({ flash }: { flash:(message:string)=>void }) {
+  const flashRef=useRef(flash);
+  flashRef.current=flash;
   const [tab,setTab]=useState<'requests'|'plans'>('requests');
   const [requests,setRequests]=useState<Booking[]>([]);
   const [plans,setPlans]=useState<Plan[]>([]);
@@ -33,9 +35,9 @@ export default function PortalControlWorkspace({ flash }: { flash:(message:strin
       setRequests(requestResult.data.items||[]);
       setPlans(planResult.data.items||[]);
     } catch(error) {
-      flash(error instanceof Error?error.message:'Could not load Customer Portal Control.');
+      flashRef.current(error instanceof Error?error.message:'Could not load Customer Portal Control.');
     } finally { setLoading(false); }
-  },[flash]);
+  },[]);
   useEffect(()=>{void load();},[load]);
 
   const visibleRequests=useMemo(()=>requests.filter(item=>{
