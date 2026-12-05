@@ -715,6 +715,7 @@ export async function apiHandler(req: any, res: any) {
       if (path.startsWith('/api/customer-portal/requests/') && path.endsWith('/confirm-payment') && method === 'POST') {
         if (!allow(user, ['admin'], res)) return;
         const requestId = decodeURIComponent(path.slice('/api/customer-portal/requests/'.length, -'/confirm-payment'.length));
+        if (!/^[A-Za-z0-9_-]{1,128}$/.test(requestId)) { send(res, 400, { error: 'A valid booking request ID is required.' }); return; }
         const amount = Number(body.amount);
         const methodName = clean(body.method, 40);
         const paidAt = clean(body.paidAt, 10);
@@ -799,6 +800,7 @@ export async function apiHandler(req: any, res: any) {
       if (path.startsWith('/api/customer-portal/requests/') && method === 'PUT') {
         if (!allow(user, ['admin'], res)) return;
         const requestId = routeId(path, '/api/customer-portal/requests');
+        if (!/^[A-Za-z0-9_-]{1,128}$/.test(requestId)) { send(res, 400, { error: 'A valid booking request ID is required.' }); return; }
         const status = body.status === undefined ? '' : clean(body.status, 40);
         const adminNotes = body.adminNotes === undefined ? null : clean(body.adminNotes, 1000);
         const allowedStatuses = ['Request Submitted','Under Admin Review','Contact Pending','Customer Contacted','Approved','Installation Scheduled','Technician Assigned','Installation Completed','Connection Activated','Rejected','Cancelled'];
