@@ -1,0 +1,41 @@
+name: Render backend branch validation
+on:
+  push:
+    branches: [render-backend-migration]
+    paths:
+      - "render-backend/**"
+      - ".github/workflows/render-backend-validation.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install backend dependencies
+        working-directory: render-backend
+        run: npm install
+      - name: Type-check backend
+        working-directory: render-backend
+        run: npm run typecheck
+      - name: Repeat backend tests
+        working-directory: render-backend
+        run: |
+          set -euo pipefail
+          for pass in 1 2 3; do
+            echo "Backend test pass $pass of 3"
+            npm test
+          done
+      - name: Verify K&B AI and customer request workspace contracts
+        run: |
+          set -euo pipefail
+          grep -Fq "path === '/api/ai/assist'" render-backend/api-handler.ts
+          grep -Fq "db.collection('portal_connection_requests')" render-backend/api-handler.ts
+          grep -Fq "path === '/api/customer-portal/requests' && method === 'GET'" render-backend/api-handler.ts
+          grep -Fq "path.startsWith('/api/customer-portal/requests/') && path.endsWith('/confirm-payment') && method === 'POST'" render-backend/api-handler.ts
+          grep -Fq "transaction.create(invoiceRef" render-backend/api-handler.ts
+          echo "K&B AI and Customer Nexus admin request contracts found."
