@@ -2355,7 +2355,8 @@ function StaffLocationResponder({ activeShift, userId }: { activeShift: boolean;
         setGpsStatus('ready', '');
         lastNativeGpsReason = '';
         if (nativeServiceStarted) return;
-        await Geolocation.getCurrentPosition({ enableHighAccuracy: true, maximumAge: 10000, timeout: 10000 });
+        // Start the native tracker immediately; it obtains and uploads fixes asynchronously.
+        // Waiting for a separate WebView GPS fix here delayed every shift start and admin request.
         const token = getToken();
         if (!token) return;
         const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'https://kandb-management-nexus-api-zv7f.onrender.com';
