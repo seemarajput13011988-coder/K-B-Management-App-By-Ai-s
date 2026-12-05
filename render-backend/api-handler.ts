@@ -696,9 +696,8 @@ export async function apiHandler(req: any, res: any) {
       if (path === '/api/customer-portal/requests' && method === 'GET') {
         if (!allow(user, ['admin'], res)) return;
         const requestSnapshot = await db.collection('portal_booking_requests').orderBy('createdAt', 'desc').limit(500).get();
-        const items = requestSnapshot.docs
-          .map(doc => ({ id: doc.id, ...doc.data() }))
-          .map(item => ({
+        const requestData: Data[] = requestSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        const items = requestData.map(item => ({
             id: item.id, requestId: item.requestId || item.id,
             customerId: item.customerId || '', customerName: clean(item.customerName, 100),
             phone: clean(item.phone, 30), email: clean(item.email, 120),
@@ -707,7 +706,7 @@ export async function apiHandler(req: any, res: any) {
             status: clean(item.status, 40) || 'Request Submitted',
             paymentConfirmedAt: clean(item.paymentConfirmedAt, 40),
             invoiceId: clean(item.invoiceId, 128), createdAt: clean(item.createdAt, 40),
-            updatedAt: clean(item.updatedAt, 40), adminNotes: clean(item.adminNotes, 1000),
+            updatedAt: clean(item.updatedAt, 40), adminNotes: clean(item.adminNotes, 1000), appointmentAt: clean(item.appointmentAt, 40),
             statusHistory: Array.isArray(item.statusHistory) ? item.statusHistory.slice(-30) : []
           }));
         send(res, 200, { items }); return;
