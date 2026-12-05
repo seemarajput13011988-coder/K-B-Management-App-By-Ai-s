@@ -2332,7 +2332,7 @@ function StaffLocationResponder({ activeShift, userId }: { activeShift: boolean;
         }
         // Verify the phone can obtain a fresh fix before asking Android to
         // keep its foreground location service running in the background.
-        await Geolocation.getCurrentPosition({ enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+        await Geolocation.getCurrentPosition({ enableHighAccuracy: true, maximumAge: 10000, timeout: 10000 });
         const token = getToken();
         if (!token) return;
         const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'https://kandb-management-nexus-api-zv7f.onrender.com';
