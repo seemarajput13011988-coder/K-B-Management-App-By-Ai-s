@@ -147,18 +147,6 @@ function App() {
     const timer = window.setInterval(() => setClockNow(new Date()), 60000);
     return () => window.clearInterval(timer);
   }, []);
-  const [demoInvoice, setDemoInvoice] = useState<{
-    invoiceNo: string;
-    paidAt: string;
-    customerName: string;
-    mobile: string;
-    planName: string;
-    base: number;
-    gst: number;
-    total: number;
-    paymentStatus: 'PAID' | 'UNPAID';
-    paymentMethod: string;
-  } | null>(null);
   const activeFestival = festival === 'auto' ? getSeasonalFestival(clockNow) : festival;
   const customerGreeting = getCustomerGreeting(clockNow, [firstName, lastName].filter(Boolean).join(' '));
   const todayLabel = new Intl.DateTimeFormat('en-IN', {
@@ -167,12 +155,6 @@ function App() {
     month: 'long',
     timeZone: 'Asia/Kolkata'
   }).format(clockNow).toUpperCase();
-  const demoBaseAmount = 499;
-  const demoCgstAmount = Number((demoBaseAmount * 0.09).toFixed(2));
-  const demoSgstAmount = Number((demoBaseAmount * 0.09).toFixed(2));
-  const demoGstAmount = Number((demoCgstAmount + demoSgstAmount).toFixed(2));
-  const demoTotalAmount = Number((demoBaseAmount + demoGstAmount).toFixed(2));
-
   const visiblePlans = useMemo(() => {
     const filtered = portalPlans.filter(p =>
       p.name.toLowerCase().includes(search.toLowerCase())
@@ -219,7 +201,6 @@ function App() {
     setBookingTermsAccepted(false);
     setBookingRequestSubmitted(false);
     setBookingRequestId('');
-    setDemoInvoice(null);
     setModal('booking');
   };
 
@@ -406,10 +387,10 @@ function App() {
         </button>
         <button className="quick-card" onClick={() => setModal('payments')}>
           <span className="quick-icon green">
-            <CreditCard />
+            <ReceiptText />
           </span>
-          <b>Payments</b>
-          <small>View bills & receipts</small>
+          <b>Invoices</b>
+          <small>After K&amp;B confirms payment</small>
           <ChevronRight size={17} />
         </button>
         <button className="quick-card" onClick={() => setModal('booking')}>
@@ -1561,70 +1542,15 @@ function App() {
             </div>
           )}
           {modal === 'payments' && (
-            <div className="modal-content">
-              {demoInvoice ? (
-                <>
-                  <div className="invoice-print">
-                    <div className="invoice-brand">
-                      <div><b>K&B NET SERVICE</b><small>Internet service invoice · DEMO</small></div>
-                      <span className={'invoice-stamp ' + (demoInvoice.paymentStatus === 'PAID' ? 'paid' : 'unpaid')}>{demoInvoice.paymentStatus}</span>
-                    </div>
-                    <h3>TAX INVOICE PREVIEW</h3>
-                    <div className="invoice-seller">
-                      <b>K&B Net Service</b>
-                      <span>B-8/10 Gokul Galaxy Residency, Kathwada, Ahmedabad, Gujarat - 382430</span>
-                      <span>GSTIN: 24AHHPC7437K1ZA</span>
-                      <span>Customer support: 079-29992999</span>
-                      <span>Bank IFSC: VCOB0000018</span>
-                    </div>
-                    <div className="invoice-meta">
-                      <span>Invoice number<strong>{demoInvoice.invoiceNo}</strong></span>
-                      <span>Invoice date<strong>{demoInvoice.paidAt}</strong></span>
-                      <span>Payment method<strong>{demoInvoice.paymentMethod}</strong></span>
-                      <span>Place of supply<strong>{bookingState || 'Not provided'}</strong></span>
-                    </div>
-                    <div className="invoice-customer">
-                      <small>BILL TO</small>
-                      <b>{demoInvoice.customerName}</b>
-                      <span>Mobile: {demoInvoice.mobile || 'Not provided'}</span>
-                      <span>Billing address: {[bookingAddress, bookingCity, bookingState, bookingPincode].filter(Boolean).join(', ') || 'Not provided in demo profile'}</span>
-                      <span>Customer ID: KB-20481 (sample)</span>
-                    </div>
-                    <div className="invoice-line invoice-base-row"><span>{demoInvoice.planName} · 30 days (taxable value)</span><b>{money(demoInvoice.base)}</b></div>
-                    <div className="invoice-tax-breakdown" aria-label="Separate GST breakdown">
-                      <div className="invoice-line"><span>CGST · 9%</span><b>{money(demoInvoice.base * 0.09)}</b></div>
-                      <div className="invoice-line"><span>SGST · 9%</span><b>{money(demoInvoice.base * 0.09)}</b></div>
-                    </div>
-                    <div className="invoice-total"><span>Total amount</span><strong>{money(demoInvoice.total)}</strong></div>
-                    <p className="invoice-note">{demoInvoice.paymentStatus === 'UNPAID' ? 'UNPAID: Cash is due after installation. This invoice must remain unpaid until an authorised K&B admin records and confirms the cash receipt in Management Nexus. This preview is not synced to the admin portal and is not proof of payment.' : 'PAID status requires verified payment confirmation from the live billing system.'} This is a preview invoice, not a valid GST tax invoice. Final invoice numbering, tax treatment, customer billing data and payment confirmation must come from the live Management Nexus billing system.</p>
-                  </div>
-                  <button className="primary-button full" onClick={() => window.print()}><ReceiptText /> Print / Save invoice</button>
-                  <button className="appearance-toggle" onClick={() => setDemoInvoice(null)}>Back to payment demo</button>
-                </>
-              ) : (
-                <>
-                  <div className="payment-demo-banner">
-                    <CreditCard />
-                    <div><b>Fixed payment preview</b><small>Amount is calculated by the portal and cannot be edited by the customer.</small></div>
-                  </div>
-                  <div className="payment-timing-card"><b>Payment timing</b><p>Pay after K&B confirms coverage, the final plan price and installation schedule.</p><small>Your payment request will appear in My Payments / Billing.</small></div>
-                  <div className="bill-summary">
-                    <span>Plan amount</span><b>K&B Fiber 499 · 50 Mbps</b>
-                    <span>Taxable value</span><strong>{money(demoBaseAmount)}</strong>
-                    <div className="bill-tax-lines">
-                      <div><span>CGST · 9%</span><strong>{money(demoCgstAmount)}</strong></div>
-                      <div><span>SGST · 9%</span><strong>{money(demoSgstAmount)}</strong></div>
-                    </div>
-                    <span className="payable-label">Fixed total payable</span><strong className="payable-amount">{money(demoTotalAmount)}</strong>
-                  </div>
-                  <div className="payment-recipient">
-                    <span>Invoice issuer</span>
-                    <b>K&amp;B Net Service · GSTIN 24AHHPC7437K1ZA</b>
-                    <small>B-8/10 Gokul Galaxy Residency, Kathwada, Ahmedabad, Gujarat - 382430 · Support: 079-29992999. Demo payment only; no UPI ID or bank account number is configured here.</small>
-                  </div>
-                  <div className="payment-setup-note"><AlertCircle size={17} /><p><b>Online UPI is not active yet.</b> The merchant UPI ID and server-side payment verification still need to be configured. This preview will not mark an invoice PAID without verified payment confirmation.</p></div>
-                </>
-              )}
+            <div className="modal-content invoice-empty-state">
+              <span className="quick-icon green"><ReceiptText size={24} /></span>
+              <h3>Your invoices</h3>
+              <p>K&amp;B does not collect payment in this portal. After you submit a connection request, an authorised K&amp;B administrator will contact you directly to discuss the final charges and payment.</p>
+              <div className="payment-timing-card">
+                <b>When will my invoice be ready?</b>
+                <p>Your invoice is created only after an administrator records and confirms that your payment has been received in Management Nexus.</p>
+                <small>Secure customer sign-in and invoice delivery are being connected. No sample or unpaid invoice is shown as a real bill.</small>
+              </div>
             </div>
           )}
           {modal === 'faq' && (
