@@ -44,6 +44,17 @@ import {
 } from 'lucide-react';
 
 type Tab = 'Home' | 'My Connection' | 'Explore' | 'Support' | 'Account';
+type RequestTrackResult = {
+  requestId: string;
+  plan: string;
+  status: string;
+  createdAt: string;
+  appointmentAt: string | null;
+  paymentStatus: string;
+  invoiceReady: boolean;
+  timeline: { status: string; at: string }[];
+};
+
 type Modal =
   | null
   | 'login'
@@ -113,6 +124,11 @@ function App() {
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const [bookingRequestSubmitted, setBookingRequestSubmitted] = useState(false);
   const [bookingRequestId, setBookingRequestId] = useState('');
+  const [trackRequestId, setTrackRequestId] = useState('');
+  const [trackPhone, setTrackPhone] = useState('');
+  const [trackingRequest, setTrackingRequest] = useState(false);
+  const [trackedRequest, setTrackedRequest] = useState<RequestTrackResult | null>(null);
+  const [trackError, setTrackError] = useState('');
   const portalImages = portalContent.heroImages.length ? portalContent.heroImages : defaultPortalContent.heroImages;
   const portalPlans = portalContent.plans.filter(plan => plan.active !== false);
   const featuredPlan = portalPlans.find(plan => plan.featured) || portalPlans[0];
@@ -219,7 +235,14 @@ function App() {
         planId: selectedPlan.id,
         notes: bookingMessage.trim(),
       });
-      setBookingRequestId(String(response.data?.requestId || ''));
+      const submittedRequestId = String(response.data?.requestId || '');
+      setBookingRequestId(submittedRequestId);
+      if (submittedRequestId) {
+        setTrackRequestId(submittedRequestId);
+        setTrackPhone(bookingPhone);
+        setTrackedRequest(null);
+        setTrackError('');
+      }
       setBookingRequestSubmitted(true);
       setBookingTermsAccepted(false);
       toast('Your request has been sent to K&B for review.');
@@ -227,6 +250,29 @@ function App() {
       toast(error instanceof Error ? error.message : 'Could not submit your request. Please try again.');
     } finally {
       setBookingSubmitting(false);
+    }
+  };
+
+  const trackConnectionRequest = async () => {
+    const requestId = trackRequestId.trim();
+    const mobile = trackPhone.replace(/\\D/g, '').slice(0, 10);
+    if (!/^[A-Za-z0-9_-]{15,128}$/.test(requestId) || !/^\\d{10}$/.test(mobile)) {
+      setTrackError('Enter the request reference and the same 10-digit mobile number used when booking.');
+      setTrackedRequest(null);
+      return;
+    }
+    setTrackingRequest(true);
+    setTrackError('');
+    setTrackedRequest(null);
+    try {
+      const response = await api.post('/api/portal/connection-requests/track', { requestId, phone: mobile });
+      const data = response.data as RequestTrackResult;
+      if (!data?.requestId || !Array.isArray(data.timeline)) throw new Error('The tracking response was incomplete.');
+      setTrackedRequest(data);
+    } catch (error) {
+      setTrackError(error instanceof Error ? error.message : 'We could not verify this request. Check the details and try again.');
+    } finally {
+      setTrackingRequest(false);
     }
   };
 
@@ -474,6 +520,49 @@ function App() {
         <p>Customer sign-in is not active in this deployment. We will show your real plan, installation address, router information, data usage and subscription history only after a secure account connection is available.</p>
         <button className="primary-button" onClick={() => setModal('login')}>Verify mobile <ChevronRight size={16} /></button>
       </div>
+      <section className="request-tracker-card" aria-labelledby="request-tracker-title">
+        <div className="request-tracker-heading">
+          <span className="quick-icon violet"><Ticket size={22} /></span>
+          <div>
+            <span className="eyebrow">CONNECTION REQUEST</span>
+            <h2 id="request-tracker-title">Track your request</h2>
+          </div>
+        </div>
+        <p>Enter the request reference shown after submission and the same mobile number used in your request.</p>
+        <label htmlFor="track-request-id">Request reference</label>
+        <input id="track-request-id" value={trackRequestId} onChange={event => { setTrackRequestId(event.target.value.trim().slice(0, 128)); setTrackError(''); }} placeholder="Paste your request reference" autoComplete="off" />
+        <label htmlFor="track-request-phone">Registered mobile number</label>
+        <div className="phone-input">
+          <span>🇮🇳 +91</span>
+          <input id="track-request-phone" className="phone-number-field" type="tel" inputMode="numeric" autoComplete="tel-national" value={trackPhone} onChange={event => { setTrackPhone(event.target.value.replace(/\\D/g, '').slice(0, 10)); setTrackError(''); }} placeholder="10-digit mobile number" />
+        </div>
+        <button className="primary-button full" type="button" disabled={trackingRequest} onClick={() => void trackConnectionRequest()}>
+          {trackingRequest ? 'Checking request…' : 'Track request'} <ChevronRight size={16} />
+        </button>
+        {trackError && <p className="request-tracker-error" role="alert">{trackError}</p>}
+        {trackedRequest && (
+          <div className="request-tracker-result" aria-live="polite">
+            <div className="request-tracker-status">
+              <div><small>REQUEST STATUS</small><b>{trackedRequest.status}</b></div>
+              <span>{trackedRequest.requestId.slice(-8).toUpperCase()}</span>
+            </div>
+            {trackedRequest.plan && <p><b>Selected plan:</b> {trackedRequest.plan}</p>}
+            {trackedRequest.appointmentAt && <p><b>Appointment:</b> {new Date(trackedRequest.appointmentAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</p>}
+            <ol className="request-tracker-timeline">
+              {trackedRequest.timeline.map((event, index) => (
+                <li key={event.status + event.at + index}>
+                  <span className="request-tracker-dot" />
+                  <div><b>{event.status}</b><small>{new Date(event.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</small></div>
+                </li>
+              ))}
+            </ol>
+            <div className="request-tracker-footer">
+              <span>{trackedRequest.invoiceReady ? 'Invoice ready' : trackedRequest.paymentStatus === 'Paid' ? 'Payment confirmed' : 'No invoice yet'}</span>
+              <small>An invoice appears only after K&amp;B confirms receipt of payment.</small>
+            </div>
+          </div>
+        )}
+      </section>
       <section className="section-block">
         <div className="section-heading">
           <div>
