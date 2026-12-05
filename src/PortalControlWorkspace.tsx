@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
 import { api } from './lib/api';
 import { CheckCircle2, CircleDollarSign, ClipboardList, Edit3, PackagePlus, RefreshCw, Search, ShieldCheck, Wifi, X } from 'lucide-react';
 
@@ -65,7 +66,7 @@ export default function PortalControlWorkspace({ flash }: { flash:(message:strin
     setPlanForm(plan?{name:plan.name,provider:plan.provider,speed:plan.speed,data:plan.data,price:String(plan.price),note:plan.note||'',details:plan.details||'',connectionType:plan.connectionType||'Fibre',featured:!!plan.featured,active:!!plan.active}:{name:'',provider:'K&B NET SERVICE',speed:'',data:'',price:'',note:'',details:'',connectionType:'Fibre',featured:false,active:true});
     setShowPlan(true);
   }
-  async function savePlan(event:React.FormEvent){
+  async function savePlan(event:FormEvent){
     event.preventDefault();
     const price=Number(planForm.price);
     if(!planForm.name.trim()||!planForm.speed.trim()||!Number.isFinite(price)||price<0||price>1000000){flash('Enter a plan name, speed and valid price.');return;}
