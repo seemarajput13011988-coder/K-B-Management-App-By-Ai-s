@@ -13,6 +13,7 @@ const InvoiceWorkspace = lazy(() => import('./InvoiceWorkspace'));
 const InventoryWorkspace = lazy(() => import('./InventoryWorkspace'));
 const GpsTrackingWorkspace = lazy(() => import('./GpsTrackingWorkspace'));
 const InstallationsWorkspace = lazy(() => import('./InstallationsWorkspace'));
+const PortalControlWorkspace = lazy(() => import('./PortalControlWorkspace'));
 const CalendarWorkspace = lazy(() => import('./CalendarWorkspace'));
 import { useAppPreferences } from './appPreferences';
 import WelcomeIntro from './ShubhUtsav';
@@ -875,6 +876,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     ...(isAdmin ? [{ label: 'Staff', icon: UserRound, count: staff.length }] : []),
     ...(canManageAdmins ? [{ label: 'Admin Accounts', icon: ShieldCheck, count: adminAccounts.length || undefined }] : []),
     ...(isAdmin ? [{ label: 'Invoices', icon: ReceiptText }] : []),
+    ...(isAdmin ? [{ label: 'Portal Control', icon: Globe }] : []),
     ...(isAdmin ? [{ label: 'Finance & Billing', icon: IndianRupee }] : []),
     { label: 'Payments', icon: CreditCard },
     {
@@ -887,7 +889,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   const navGroups = [
     { label: 'HOME', items: nav.filter(item => ['Overview', 'Calendar', taskPage, 'My Day', 'Salary'].includes(item.label)) },
     { label: 'CUSTOMERS & FIELD', items: nav.filter(item => ['Customers', 'Subscriptions', 'Inventory', 'Installations', 'Payments', 'Complaints', 'Plans & Pricing'].includes(item.label)) },
-    { label: 'MANAGEMENT', items: nav.filter(item => ['Team Operations', 'GPS Tracking', 'Staff', 'Admin Accounts', 'Invoices', 'Finance & Billing'].includes(item.label)) },
+    { label: 'MANAGEMENT', items: nav.filter(item => ['Team Operations', 'GPS Tracking', 'Staff', 'Admin Accounts', 'Invoices', 'Portal Control', 'Finance & Billing'].includes(item.label)) },
   ].filter(group => group.items.length);
   return (
     <div className="shell nexus-shell-2026">
@@ -995,6 +997,8 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                         ? 'Manage staff shifts, attendance, holiday requests and team communication.'
                       : page === 'Inventory'
                         ? 'Track equipment, stock levels, supplies and stock movements.'
+                      : page === 'Portal Control'
+                        ? 'Manage customer booking requests, plans, payment confirmation and invoice issuance.'
                       : page === 'Invoices'
                         ? 'Create professional GST invoices and customer-ready PDF documents.'
                       : page === 'Payments'
@@ -1024,7 +1028,6 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
               )}
               {page === 'Customers' && isAdmin && (
                 <>
-                  <button type="button" className="btn secondary" onClick={() => window.open('https://k-b-customer-portal-gvzmcs.v2.appdeploy.ai/#admin-sso=' + encodeURIComponent(session.token), '_blank', 'noopener,noreferrer')}><Globe size={16}/> Portal Control</button>
                   <button className="btn primary" onClick={() => { setEditing(null); setShowCustomer(true); }}><Plus size={17} /> Add customer</button>
                 </>
               )}
@@ -1053,6 +1056,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
           {page === 'Salary' && isAdmin && <FinanceWorkspace salaryOnly session={session} customers={customers} payments={payments} flash={flash} />}
           {page === 'My Day' && !isAdmin && <StaffOperations session={session} customers={customers} flash={flash} onDataChanged={() => { void load(true); }} />}
           {page === 'Invoices' && isAdmin && <InvoiceWorkspace customers={customers} plans={plans} flash={flash} />}
+          {page === 'Portal Control' && isAdmin && <PortalControlWorkspace flash={flash} />}
           {page === 'Finance & Billing' && isAdmin && <FinanceWorkspace session={session} customers={customers} payments={payments} flash={flash} />}
           {page === 'Subscriptions' && <SubscriptionWorkspace customers={customers} plans={plans} isAdmin={isAdmin} flash={flash} />}
           {page === 'Inventory' && <InventoryWorkspace isAdmin={isAdmin} flash={flash} />}
