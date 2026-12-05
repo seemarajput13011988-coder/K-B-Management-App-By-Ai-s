@@ -29,7 +29,6 @@ import {
   CheckCircle2,
   Signal,
   X,
-  Smartphone,
   LockKeyhole,
   Sparkles,
   MapPin,
