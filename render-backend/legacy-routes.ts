@@ -1628,7 +1628,6 @@ export const handler = router({
     const record = { staffId: member.id, staffName: member.displayName, attendanceId: String(active.id), requestedBy: admin.id, requestedByName: admin.displayName, status: 'pending', createdAt, expiresAt: new Date(Date.now() + 2 * 60 * 1000).toISOString() };
     const [id] = await db.add('location_requests', [record]);
     if (!id) return error('Could not send the location request.', 500);
-    await db.add('staff_notifications', [{ recipientId: member.id, recipientRole: 'staff', type: 'location-request', title: 'Admin requested your location', message: admin.displayName + ' requested a one-time current GPS location during your active shift. Open the app to respond.', relatedId: id, createdAt, read: false }]);
     await writeAudit(admin, 'REQUEST_LOCATION', 'staff_location', id, 'Requested a one-time location from ' + member.displayName);
     return json({ id, ...record }, 201);
   }),
