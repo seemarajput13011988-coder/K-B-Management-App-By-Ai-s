@@ -27,7 +27,6 @@ import {
   Camera,
   Upload,
   CheckCircle2,
-  AlertCircle,
   Signal,
   X,
   Smartphone,
