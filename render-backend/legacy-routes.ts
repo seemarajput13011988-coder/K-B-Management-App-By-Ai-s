@@ -603,6 +603,57 @@ export const handler = router({
     return json({ accepted: true, requestId: result.requestId, status: 'Pending', message: 'Your connection request has been sent to K&B for review.' }, 201);
   }],
 
+  // Customers can check a request only when they have both the unguessable request ID
+  // returned at submission and the same mobile number used for that request.
+  // Return a deliberately small, customer-safe projection; never expose admin notes,
+  // addresses, internal IDs, or other customers' records.
+  'POST /api/portal/connection-requests/track': [async ({ body }) => {
+    const input = (body || {}) as Record<string, unknown>;
+    const requestId = cleanText(input.requestId, 128);
+    const phone = cleanText(input.phone, 10);
+    if (!/^[A-Za-z0-9_-]{15,128}$/.test(requestId) || !/^[0-9]{10}$/.test(phone)) {
+      return error('Enter the request reference and the same 10-digit mobile number used when booking.', 400);
+    }
+    const snapshot = await firestore.collection('portal_connection_requests').doc(requestId).get();
+    if (!snapshot.exists) return error('The request reference or mobile number could not be verified.', 404);
+    const request = snapshot.data() || {};
+    if (cleanText(request.phone, 10) !== phone) {
+      return error('The request reference or mobile number could not be verified.', 404);
+    }
+    const rawStatus = cleanText(request.status, 40) || 'Request Submitted';
+    const status = rawStatus === 'Pending' ? 'Request Submitted' : rawStatus;
+    const history = Array.isArray(request.statusHistory)
+      ? request.statusHistory.slice(-30).flatMap((item: Record<string, unknown>) => {
+          const itemStatus = cleanText(item?.status, 40);
+          const at = cleanText(item?.at, 40);
+          if (!itemStatus || !Number.isFinite(Date.parse(at))) return [];
+          return [{ status: itemStatus, at }];
+        })
+      : [];
+    if (!history.length) {
+      const createdAt = cleanText(request.createdAt, 40);
+      if (createdAt && Number.isFinite(Date.parse(createdAt))) history.push({ status: 'Request Submitted', at: createdAt });
+    }
+    const appointmentAt = cleanText(request.appointmentAt, 40);
+    const paymentStatus = cleanText(request.paymentStatus, 20);
+    if (request.paymentConfirmedAt && paymentStatus === 'Paid') {
+      const paidAt = cleanText(request.paymentConfirmedAt, 40);
+      if (paidAt && !history.some(item => item.status === 'Payment Confirmed')) {
+        history.push({ status: 'Payment Confirmed', at: paidAt });
+      }
+    }
+    return json({
+      requestId,
+      plan: cleanText(request.plan, 100),
+      status,
+      createdAt: cleanText(request.createdAt, 40),
+      appointmentAt: appointmentAt || null,
+      paymentStatus: paymentStatus || 'Pending',
+      invoiceReady: Boolean(request.invoiceId && request.paymentConfirmedAt),
+      timeline: history,
+    });
+  }],
+
   'GET /api/portal/connection-requests': protectedRoute(['admin'], async () => {
     const result = await db.list<Record<string, unknown>>('portal_connection_requests', { limit: 500 });
     const items = result.items.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
