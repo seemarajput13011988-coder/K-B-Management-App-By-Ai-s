@@ -135,3 +135,18 @@ Required owner configuration before live OTP / WhatsApp:
 - Confirm whether a booking request should automatically create a CRM customer record or remain a prospect until admin approval. Avoid creating duplicate customer records.
 
 The payment confirmation API added in this branch creates payment, invoice, customer notification and audit records in one Firestore transaction using deterministic request-based IDs. This must be validated against staging Firestore and the customer-facing invoice view before release. The API does not itself deliver WhatsApp messages or produce a customer-downloadable PDF; those are separate integration steps.
+
+
+## Recovered earlier booking and policy requirements
+
+Earlier portal requirements specified these booking fields: full name, phone OTP verification, state, city, PIN code, full address, and an optional requirements/message field. Keep these fields in the customer booking flow. The current owner instruction supersedes the earlier payment design: **do not show online payment or checkout**. A customer submits a request; the admin contacts the customer and handles payment directly.
+
+The owner previously supplied exact wording for four policy sections on 2026-11-10:
+- Privacy Policy
+- Refund & Cancellation
+- Terms of Use
+- Data Security
+
+The fact that the exact copy was supplied is confirmed in prior conversation context, but the verbatim paragraphs are not present in this repository. Recover the original wording before embedding it; do not substitute generic or AI-written policy text and label it as owner-approved.
+
+The owner previously specified business WhatsApp number `9879669892`. Use it only through an official, configured WhatsApp Business integration with approved templates and consent. Earlier UPI/payment ideas are superseded by the current instruction that the customer portal must not offer online payment.
