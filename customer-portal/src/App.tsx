@@ -103,7 +103,6 @@ function App() {
   const [bookingAddress, setBookingAddress] = useState('');
   const [bookingMessage, setBookingMessage] = useState('');
   const [bookingTermsAccepted, setBookingTermsAccepted] = useState(false);
-  const [bookingPaymentChoice, setBookingPaymentChoice] = useState<'upi' | 'cash' | ''>('');
   const [faqOpen, setFaqOpen] = useState(0);
   const [advisorMessages, setAdvisorMessages] = useState<{ role: 'user' | 'assistant'; content: string }[]>([
     { role: 'assistant', content: 'Hi! I can help find a suitable K&B plan. First, how many people and devices usually use your internet at the same time?' }
@@ -225,7 +224,6 @@ function App() {
   const openPlan = (plan: Plan) => {
     setSelectedPlan(plan);
     setBookingStep(1);
-    setBookingPaymentChoice('');
     setBookingTermsAccepted(false);
     setBookingRequestSubmitted(false);
     setBookingRequestId('');
@@ -236,10 +234,6 @@ function App() {
   const submitConnectionRequest = async () => {
     if (!bookingTermsAccepted) {
       toast('Please review and acknowledge the K&B terms first.');
-      return;
-    }
-    if (!bookingPaymentChoice) {
-      toast('Please choose a payment preference.');
       return;
     }
     setBookingSubmitting(true);
@@ -253,7 +247,6 @@ function App() {
         address: bookingAddress.trim(),
         planId: selectedPlan.id,
         notes: bookingMessage.trim(),
-        paymentPreference: bookingPaymentChoice === 'cash' ? 'Cash after installation' : 'To be discussed with K&B'
       });
       setBookingRequestId(String(response.data?.requestId || ''));
       setBookingRequestSubmitted(true);
@@ -1441,12 +1434,12 @@ function App() {
                       return;
                     }
                     setBookingStep(3);
-                  }}>Continue to payment options <ChevronRight /></button>
+                  }}>Continue to review request <ChevronRight /></button>
                 </>
               ) : (
                 <>
                   <div className="success-note">
-                    <CheckCircle2 /> Review your selected plan and choose a payment method.
+                    <CheckCircle2 /> Review your connection request before sending it to K&amp;B.
                   </div>
                   <div className="booking-review-card">
                     <span>CUSTOMER</span>
@@ -1469,26 +1462,10 @@ function App() {
                   <button type="button" className="terms-inline-link" onClick={() => setModal('terms')}>
                     Read K&B privacy, refund, terms & data security policies <ArrowUpRight size={14} />
                   </button>
-                  <div className="booking-payment-choice">
-                    <b>Choose how you want to pay</b>
-                    <p>Payment choice is collected after your booking details. The amount below is a preview and must be confirmed by K&amp;B.</p>
-                    <div className="payment-choice-grid">
-                      <button type="button" className="payment-choice-card unavailable" disabled>
-                        <CreditCard size={20} />
-                        <span><b>Online payment · UPI</b><small>Open Google Pay, PhonePe, Paytm or another installed UPI app</small><em>Merchant UPI ID setup pending</em></span>
-                      </button>
-                      <button type="button" className={'payment-choice-card' + (bookingPaymentChoice === 'cash' ? ' selected' : '')} onClick={() => setBookingPaymentChoice('cash')}>
-                        <ReceiptText size={20} />
-                        <span><b>Cash after installation</b><small>Pay the technician / K&amp;B team after installation</small><em>Invoice will show UNPAID until K&amp;B confirms receipt</em></span>
-                      </button>
-                    </div>
-                    <div className="booking-payable-preview">
-                      <span>Selected plan · {selectedPlan.name}</span>
-                      <span>Plan amount <b>{money(selectedPlan.price)}</b></span>
-                      <span>CGST · 9% <b>{money(bookingCgstAmount)}</b></span>
-                      <span>SGST · 9% <b>{money(bookingSgstAmount)}</b></span>
-                      <strong>Total shown for review <b>{money(bookingTotalAmount)}</b></strong>
-                    </div>
+                  <div className="booking-office-followup">
+                    <b>No online payment or checkout</b>
+                    <p>Your request will be sent to K&amp;B for review. An administrator will call you directly to confirm coverage, final charges, installation details and payment arrangements. No payment is collected in this portal.</p>
+                    <div className="booking-plan-reference"><span>Selected plan</span><b>{selectedPlan.name} · {selectedPlan.speed}</b><strong>{money(selectedPlan.price)} / {selectedPlan.validity}</strong></div>
                   </div>
                   <button
                     className="primary-button full"
@@ -1498,20 +1475,12 @@ function App() {
                         toast('Please review and acknowledge the K&B terms first.');
                         return;
                       }
-                      if (!bookingPaymentChoice) {
-                        toast('Please choose a payment method.');
-                        return;
-                      }
-                      if (bookingPaymentChoice === 'upi') {
-                        toast('Online UPI will be enabled after the verified merchant UPI ID and payment verification are configured.');
-                        return;
-                      }
                       void submitConnectionRequest();
                     }}
                   >
                     {bookingSubmitting ? 'Sending request…' : 'Submit connection request'} <ChevronRight />
                   </button>
-                  <p className="fine-print">Submitting sends a pending connection request to K&amp;B Management Nexus. The selected cash-after-installation preference is not a payment. An authorised K&amp;B administrator must review the request and create the customer and installation records. Online UPI remains disabled until verified merchant payment processing is configured.</p>
+                  <p className="fine-print">Submitting sends a pending connection request to K&amp;B Management Nexus. An authorised K&amp;B administrator will call you directly to discuss payment after reviewing your request. No payment is collected in this portal.</p>
                 </>
               )}
                 </>
