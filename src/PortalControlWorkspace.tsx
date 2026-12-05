@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api } from './lib/api';
-import { CircleDollarSign, ClipboardList, Edit3, PackagePlus, RefreshCw, Search, ShieldCheck, Trash2, Wifi, X } from 'lucide-react';
+import { CircleDollarSign, ClipboardList, Download, Edit3, PackagePlus, RefreshCw, Search, ShieldCheck, Trash2, Wifi, X } from 'lucide-react';
 
 type Plan = { id:string; name:string; provider:string; speed:string; data:string; price:number; note:string; details?:string; connectionType:string; featured:boolean; active:boolean };
 type Booking = { id:string; requestId?:string; customerId:string; customerName:string; phone:string; email?:string; address:string; planId?:string; planName:string; amount:number; status:string; paymentStatus?:string; paymentConfirmedAt?:string; invoiceId?:string; createdAt:string; updatedAt?:string; adminNotes?:string; appointmentAt?:string; statusHistory?:Array<{status:string;at:string;byName?:string;message?:string}> };
 const STATUSES = ['Request Submitted','Under Admin Review','Contact Pending','Customer Contacted','Approved','Installation Scheduled','Technician Assigned','Installation Completed','Connection Activated','Rejected','Cancelled'];
 const money = (value:number) => '₹' + Number(value || 0).toLocaleString('en-IN');
-const dateTime = (value:string) => value ? new Date(value).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}) : '—';
+const dateTime = (value:string) => { if(!value)return '—'; const date=new Date(value); return Number.isFinite(date.getTime())?date.toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'—'; };
 const localDateTime = (value?:string) => { if(!value)return ''; const date=new Date(value); if(!Number.isFinite(date.getTime()))return ''; const pad=(n:number)=>String(n).padStart(2,'0'); return date.getFullYear()+'-'+pad(date.getMonth()+1)+'-'+pad(date.getDate())+'T'+pad(date.getHours())+':'+pad(date.getMinutes()); };
 
 export default function PortalControlWorkspace({ flash }: { flash:(message:string)=>void }) {
@@ -44,10 +44,23 @@ export default function PortalControlWorkspace({ flash }: { flash:(message:strin
   useEffect(()=>{void load();},[load]);
 
   const visibleRequests=useMemo(()=>requests.filter(item=>{
-    const matches=[item.requestId,item.customerName,item.phone,item.address,item.planName,item.id].join(' ').toLowerCase().includes(search.toLowerCase());
-    return matches&&(filter==='All'||(filter==='Payment pending'?!item.paymentConfirmedAt:item.status===filter));
-  }).sort((a,b)=>Date.parse(b.createdAt||'')-Date.parse(a.createdAt||'')),[requests,search,filter]);
+    const matches=[item.requestId,item.customerName,item.phone,item.address,item.planName,item.id].join(' ').toLowerCase().includes(search.trim().toLowerCase());
+    const age=Date.now()-Date.parse(item.createdAt||'');
+    const needsFollowUp=['Request Submitted','Under Admin Review','Contact Pending','Customer Contacted'].includes(item.status)&&Number.isFinite(age)&&age>24*60*60*1000;
+    const appointmentTime=item.appointmentAt?Date.parse(item.appointmentAt):NaN;
+    const upcomingAppointment=Number.isFinite(appointmentTime)&&appointmentTime>=Date.now();
+    return matches&&(filter==='All'||(filter==='Payment pending'?!item.paymentConfirmedAt:filter==='Needs follow-up'?needsFollowUp:filter==='Upcoming appointments'?upcomingAppointment:item.status===filter));
+  }).sort((a,b)=>(Date.parse(b.createdAt||'')||0)-(Date.parse(a.createdAt||'')||0)),[requests,search,filter]);
 
+  function exportRequests(){
+    const columns=['Request ID','Customer','Phone','Email','Address','Plan','Amount','Status','Payment status','Appointment','Invoice','Submitted'];
+    const rows=visibleRequests.map(item=>[item.requestId||item.id,item.customerName,item.phone,item.email||'',item.address,item.planName,item.amount,item.status,item.paymentConfirmedAt?'Paid':'Pending',item.appointmentAt||'',item.invoiceId||'',item.createdAt]);
+    const csv=[columns,...rows].map(row=>row.map(value=>'"'+String(value??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
+    const blob=new Blob(['\\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement('a');link.href=url;link.download='kb-customer-requests-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+    flash('Exported '+visibleRequests.length+' visible booking requests.');
+  }
   async function updateStatus(item:Booking,status:string){
     setBusy(item.id);
     try { await api.put('/api/customer-portal/requests/'+encodeURIComponent(item.id),{status}); await load(true); flash('Request status updated.'); }
@@ -115,7 +128,7 @@ export default function PortalControlWorkspace({ flash }: { flash:(message:strin
     <div className="portal-control-hero"><div><span className="portal-control-kicker"><ShieldCheck size={14}/> ADMIN ONLY · CUSTOMER NEXUS</span><h2>Customer Portal Control</h2><p>Manage public plans, review customer booking requests and confirm payments. Customer payments are handled directly with your office, not through online checkout.</p></div><button className="btn secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button></div>
     <div className="portal-control-tabs"><button className={tab==='requests'?'active':''} onClick={()=>setTab('requests')}><ClipboardList size={16}/> Booking requests <b>{requests.length}</b></button><button className={tab==='plans'?'active':''} onClick={()=>setTab('plans')}><Wifi size={16}/> Plans & offers <b>{plans.length}</b></button></div>
     {tab==='requests'?<div className="portal-control-panel">
-      <div className="portal-control-toolbar"><label><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search customer, phone, request or plan"/></label><select value={filter} onChange={e=>setFilter(e.target.value)}><option>All</option><option>Payment pending</option>{STATUSES.map(status=><option key={status}>{status}</option>)}</select></div>
+      <div className="portal-control-toolbar"><label><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search customer, phone, request or plan"/></label><select value={filter} onChange={e=>setFilter(e.target.value)}><option>All</option><option>Needs follow-up</option><option>Upcoming appointments</option><option>Payment pending</option>{STATUSES.map(status=><option key={status}>{status}</option>)}</select><button type="button" className="btn secondary compact" onClick={exportRequests} disabled={!visibleRequests.length}><Download size={15}/> Export CSV</button></div>
       <div className="portal-request-summary"><article><span>New requests</span><strong>{requests.filter(item=>['Request Submitted','Under Admin Review','Contact Pending'].includes(item.status)).length}</strong><small>Need review or contact</small></article><article><span>Appointments</span><strong>{requests.filter(item=>!!item.appointmentAt).length}</strong><small>Visits scheduled</small></article><article><span>Payment pending</span><strong>{requests.filter(item=>!item.paymentConfirmedAt).length}</strong><small>Awaiting office confirmation</small></article></div>
       {loading?<p className="portal-control-empty">Loading booking requests…</p>:visibleRequests.length===0?<p className="portal-control-empty">No booking requests match this filter. New requests will appear here after the customer portal is connected to this API.</p>:<div className="portal-request-list">{visibleRequests.map(item=><article className="portal-request-card" key={item.id}>
         <div className="portal-request-top"><div><span className="portal-request-ref">{item.requestId||item.id}</span><h3>{item.customerName||'Customer'}</h3><p>{item.phone} · {item.address||'Address not provided'}</p><div className="portal-request-contact"><a href={'tel:'+item.phone}>Call customer</a><a href={'https://wa.me/91'+String(item.phone||'').replace(/\D/g,'').replace(/^91/,'')} target="_blank" rel="noreferrer">Open WhatsApp</a></div></div><span className={'portal-request-status '+(item.paymentConfirmedAt?'paid':'pending')}>{item.paymentConfirmedAt?'Payment confirmed':item.status}</span></div>
