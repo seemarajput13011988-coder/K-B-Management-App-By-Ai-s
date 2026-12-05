@@ -229,3 +229,22 @@ Build a branded K&B AI assistant as a shared capability for Customer Nexus and M
 4. Add customer assistant UI after Customer Nexus source recovery.
 5. Add grounded retrieval, three-language responses, approved policies and safe handoff.
 6. Complete security/privacy and quality evaluations; staging only until owner sign-off.
+
+
+## Source audit findings (2026-12-05)
+
+- Identified the current standalone customer-site source as `seemarajput13011988-coder/NEW-Web-Page-K-B`, default branch `main` (only branch returned by GitHub). The live source is a static `index.html` + `styles.css` + `script.js` site; it is not the AppDeploy project.
+- The public site's current booking submit handler still uses the legacy `/api/bookings` flow and redirects customers to WhatsApp. It is not yet wired to the shared `portal_booking_requests` Firestore collection.
+- The Management Nexus backend currently exposes admin-only GET and admin mutation routes for `/api/customer-portal/requests`; no public customer POST request-creation route was found. Do not send customer requests to a non-existent route or weaken admin-only access to make it work.
+- The current standalone site includes an email OTP UI and Turnstile checks, but those verifications are handled by its existing backend flow. A secure shared-Firestore submission requires a server-to-server bridge or shared verification contract; do not trust client-supplied OTP/Turnstile booleans.
+- Replaced the customer's local scripted AI reply with a call to the Management Nexus K&B AI customer mode. The frontend script passes a syntax parse check. Live AI still requires the private Render `OPENAI_API_KEY` configuration; do not expose it in frontend code.
+- Management Nexus branch validation passed after fixing the duplicate Hindi/Gujarati dictionary keys and malformed CSV line-ending literal. Backend typecheck and three repeated unit-test passes passed; frontend TypeScript check and production build passed.
+- The isolated design-test OTA workflow completed successfully and published to the design-test release only; it did not mark the production release latest.
+- PR #63 remains open and reports non-mergeable; keep production unchanged until its base conflict is understood and the owner approves the merge.
+
+## Immediate integration gates
+1. Implement a public customer-request creation endpoint with server-side validation, anti-abuse controls, verified email/Turnstile contract, idempotency and safe plan snapshots; preserve admin-only read/mutation routes.
+2. Add a server-to-server bridge from the standalone site's existing OTP/Turnstile service into the shared Management Nexus API. Never embed bridge secrets in browser JavaScript.
+3. Verify request creation end-to-end in staging and confirm requests appear in Customer Portal Control with correct status history.
+4. Configure the AI provider secret in Render and smoke-test customer and admin modes without exposing personal data.
+5. Add a repeatable CI syntax/build check for the standalone customer site before changing its design or booking flow.
