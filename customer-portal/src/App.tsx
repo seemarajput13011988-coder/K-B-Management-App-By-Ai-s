@@ -176,10 +176,6 @@ function App() {
   const demoSgstAmount = Number((demoBaseAmount * 0.09).toFixed(2));
   const demoGstAmount = Number((demoCgstAmount + demoSgstAmount).toFixed(2));
   const demoTotalAmount = Number((demoBaseAmount + demoGstAmount).toFixed(2));
-  const bookingCgstAmount = Number((selectedPlan.price * 0.09).toFixed(2));
-  const bookingSgstAmount = Number((selectedPlan.price * 0.09).toFixed(2));
-  const bookingGstAmount = Number((bookingCgstAmount + bookingSgstAmount).toFixed(2));
-  const bookingTotalAmount = Number((selectedPlan.price + bookingGstAmount).toFixed(2));
 
   const visiblePlans = useMemo(() => {
     const filtered = portalPlans.filter(p =>
