@@ -65,7 +65,7 @@ function App() {
   const [language,setLanguage]=useState<Language>(()=>{const saved=window.localStorage.getItem('kb-customer-language');return saved==='hi'||saved==='gu'?saved:'en';});
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   const [tab, setTab] = useState<Tab>('Home');
-  const [modal, setModal] = useState<Modal>(() => window.location.hash.startsWith('#admin-sso=') ? 'admin' : 'login');
+  const [modal, setModal] = useState<Modal>(() => window.location.hash.startsWith('#admin-sso=') ? 'admin' : null);
   const [managementHandoffToken] = useState(() => {
     const hash = window.location.hash;
     if (!hash.startsWith('#admin-sso=')) return '';
@@ -844,18 +844,14 @@ function App() {
       <div className="profile-card">
         <div className="profile-avatar">K</div>
         <div>
-          <h2>Kunal</h2>
-          <p>Customer ID: KB-20481</p>
+          <h2>Guest customer</h2>
+          <p>Customer account not verified</p>
           <span className="verified">
-            <ShieldCheck size={14} /> Demo customer profile
+            <ShieldCheck size={14} /> Sign-in verification not active
           </span>
         </div>
-        <button
-          onClick={() =>
-            toast('Profile editing will be enabled after secure sign-in.')
-          }
-        >
-          <ChevronRight />
+        <button className="profile-verify-button" onClick={() => setModal('login')}>
+          Verify mobile <ChevronRight />
         </button>
       </div>
       <div className="account-menu">
@@ -866,11 +862,11 @@ function App() {
         </button>
         <button onClick={() => setModal('payments')}>
           <span className="menu-icon">
-            <CreditCard />
+            <ReceiptText />
           </span>
           <span>
-            <b>Payments & bills</b>
-            <small>Transactions, invoices and receipts</small>
+            <b>Invoices</b>
+            <small>Available after K&amp;B confirms payment</small>
           </span>
           <ChevronRight />
         </button>
@@ -1351,7 +1347,7 @@ function App() {
                 <li><b>Coverage and plan confirmation</b><span>K&amp;B checks availability and confirms the plan, charges and installation schedule.</span></li>
                 <li><b>Installation and activation</b><span>Your connection becomes active after K&amp;B confirms installation and activation.</span></li>
               </ol>
-              <p className="terms-disclaimer">The policy wording above is displayed as supplied. Booking submissions in this preview are not sent to K&amp;B operations, and the demo OTP does not verify a real mobile number.</p>
+              <p className="terms-disclaimer">The policy wording above is displayed as supplied. Connection requests submitted through this form are saved in the K&amp;B request queue for administrator review. Live customer OTP verification is not active yet; the K&amp;B team will contact you to verify your number before service activation. No payment is collected in this portal.</p>
               <button className="primary-button full" onClick={close}>Close policies <CheckCircle2 size={16} /></button>
             </div>
           )}
@@ -1634,8 +1630,8 @@ function App() {
         <div className="content-area">
           <div className="mobile-greeting">
             <span>YOUR CONNECTION, YOUR WAY</span>
-            <button onClick={() => setModal('login')}>
-              <Smartphone size={15} /> Sign in
+            <button onClick={() => setTab('Account')}>
+              <UserRound size={15} /> My account
             </button>
           </div>
           {renderScreen()}
