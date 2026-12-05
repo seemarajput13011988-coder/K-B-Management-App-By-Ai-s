@@ -4,10 +4,11 @@ import { api } from './lib/api';
 import { CircleDollarSign, ClipboardList, Edit3, PackagePlus, RefreshCw, Search, ShieldCheck, Trash2, Wifi, X } from 'lucide-react';
 
 type Plan = { id:string; name:string; provider:string; speed:string; data:string; price:number; note:string; details?:string; connectionType:string; featured:boolean; active:boolean };
-type Booking = { id:string; requestId?:string; customerId:string; customerName:string; phone:string; email?:string; address:string; planId?:string; planName:string; amount:number; status:string; paymentStatus?:string; paymentConfirmedAt?:string; invoiceId?:string; createdAt:string; updatedAt?:string; adminNotes?:string; statusHistory?:Array<{status:string;at:string;byName?:string;message?:string}> };
+type Booking = { id:string; requestId?:string; customerId:string; customerName:string; phone:string; email?:string; address:string; planId?:string; planName:string; amount:number; status:string; paymentStatus?:string; paymentConfirmedAt?:string; invoiceId?:string; createdAt:string; updatedAt?:string; adminNotes?:string; appointmentAt?:string; statusHistory?:Array<{status:string;at:string;byName?:string;message?:string}> };
 const STATUSES = ['Request Submitted','Under Admin Review','Contact Pending','Customer Contacted','Approved','Installation Scheduled','Technician Assigned','Installation Completed','Connection Activated','Rejected','Cancelled'];
 const money = (value:number) => '₹' + Number(value || 0).toLocaleString('en-IN');
 const dateTime = (value:string) => value ? new Date(value).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}) : '—';
+const localDateTime = (value?:string) => { if(!value)return ''; const date=new Date(value); if(!Number.isFinite(date.getTime()))return ''; const pad=(n:number)=>String(n).padStart(2,'0'); return date.getFullYear()+'-'+pad(date.getMonth()+1)+'-'+pad(date.getDate())+'T'+pad(date.getHours())+':'+pad(date.getMinutes()); };
 
 export default function PortalControlWorkspace({ flash }: { flash:(message:string)=>void }) {
   const flashRef=useRef(flash);
@@ -24,6 +25,7 @@ export default function PortalControlWorkspace({ flash }: { flash:(message:strin
   const [planForm,setPlanForm]=useState({name:'',provider:'K&B NET SERVICE',speed:'',data:'',price:'',note:'',details:'',connectionType:'Fibre',featured:false,active:true});
   const [paymentFor,setPaymentFor]=useState<Booking|null>(null);
   const [notesDraft,setNotesDraft]=useState<Record<string,string>>({});
+  const [appointmentDraft,setAppointmentDraft]=useState<Record<string,string>>({});
   const [paymentForm,setPaymentForm]=useState({amount:'',method:'Cash',paidAt:new Date().toISOString().slice(0,10)});
 
   const load=useCallback(async(silent=false)=>{
@@ -50,6 +52,14 @@ export default function PortalControlWorkspace({ flash }: { flash:(message:strin
     setBusy(item.id);
     try { await api.put('/api/customer-portal/requests/'+encodeURIComponent(item.id),{status}); await load(true); flash('Request status updated.'); }
     catch(error){flash(error instanceof Error?error.message:'Could not update request.');}
+    finally{setBusy('');}
+  }
+  async function saveAppointment(item:Booking){
+    const appointmentAt=appointmentDraft[item.id]||'';
+    if(appointmentAt && !Number.isFinite(new Date(appointmentAt).getTime())){flash('Choose a valid appointment date and time.');return;}
+    setBusy(item.id);
+    try { await api.put('/api/customer-portal/requests/'+encodeURIComponent(item.id),{appointmentAt:appointmentAt?new Date(appointmentAt).toISOString():''}); await load(true); flash(appointmentAt?'Installation appointment saved.':'Appointment cleared.'); }
+    catch(error){flash(error instanceof Error?error.message:'Could not save appointment.');}
     finally{setBusy('');}
   }
   async function saveAdminNotes(item:Booking){
@@ -110,6 +120,7 @@ export default function PortalControlWorkspace({ flash }: { flash:(message:strin
         <div className="portal-request-top"><div><span className="portal-request-ref">{item.requestId||item.id}</span><h3>{item.customerName||'Customer'}</h3><p>{item.phone} · {item.address||'Address not provided'}</p><div className="portal-request-contact"><a href={'tel:'+item.phone}>Call customer</a><a href={'https://wa.me/91'+String(item.phone||'').replace(/\D/g,'').replace(/^91/,'')} target="_blank" rel="noreferrer">Open WhatsApp</a></div></div><span className={'portal-request-status '+(item.paymentConfirmedAt?'paid':'pending')}>{item.paymentConfirmedAt?'Payment confirmed':item.status}</span></div>
         <div className="portal-request-meta"><span><b>Plan</b>{item.planName||'—'}</span><span><b>Request amount</b>{money(item.amount||0)}</span><span><b>Submitted</b>{dateTime(item.createdAt)}</span><span><b>Invoice</b>{item.invoiceId||'Not generated'}</span></div>
         <div className="portal-request-actions"><label>Status <select disabled={busy===item.id} value={item.status||'Request Submitted'} onChange={e=>void updateStatus(item,e.target.value)}>{STATUSES.map(status=><option key={status}>{status}</option>)}</select></label><button className="btn secondary compact" disabled={!!item.paymentConfirmedAt||busy===item.id} onClick={()=>{setPaymentFor(item);setPaymentForm({amount:String(item.amount||''),method:'Cash',paidAt:new Date().toISOString().slice(0,10)});}}><CircleDollarSign size={15}/>{item.paymentConfirmedAt?'Paid':'Confirm payment & invoice'}</button></div>
+        <div className="portal-request-appointment"><label>Installation / visit appointment<input type="datetime-local" value={appointmentDraft[item.id]??localDateTime(item.appointmentAt)} min={new Date().toISOString().slice(0,16)} onChange={e=>setAppointmentDraft(previous=>({...previous,[item.id]:e.target.value}))}/></label><button type="button" className="btn secondary compact" disabled={busy===item.id||(appointmentDraft[item.id]??localDateTime(item.appointmentAt))===localDateTime(item.appointmentAt)} onClick={()=>void saveAppointment(item)}>Save appointment</button><small>{item.appointmentAt?'Scheduled: '+dateTime(item.appointmentAt):'No appointment scheduled yet'}</small></div>
         <div className="portal-request-admin-note"><label>Private admin notes<textarea rows={2} maxLength={1000} value={notesDraft[item.id]??item.adminNotes??''} onChange={e=>setNotesDraft(previous=>({...previous,[item.id]:e.target.value}))} placeholder="Call outcome, installation details, follow-up…"/></label><button type="button" className="btn secondary compact" disabled={busy===item.id||(notesDraft[item.id]??item.adminNotes??'')===(item.adminNotes??'')} onClick={()=>void saveAdminNotes(item)}>Save note</button></div>
       </article>)}</div>}
     </div>:<div className="portal-control-panel">
