@@ -2491,6 +2491,7 @@ function ComplaintModal({ customers, staff, session, onClose, onSave }: any) {
       event.preventDefault();
       if (f.complaintFor === 'Customer' && !f.customerId) { window.alert('Select a customer.'); return; }
       if (f.complaintFor === 'Staff' && !(isAdmin ? f.staffId : session.user.id)) { window.alert('Select a staff member.'); return; }
+      if (!(photoFile instanceof File)) { window.alert('A clear photo of the customer router/modem is required to submit a complaint.'); return; }
       setSaving(true);
       await onSave({ ...f, customerName: customer?.name || '', staffId: isAdmin ? f.staffId : session.user.id, photoFile, videoFile });
       setSaving(false);
@@ -2522,12 +2523,12 @@ function ComplaintModal({ customers, staff, session, onClose, onSave }: any) {
         {Number.isFinite(f.latitude) && Number.isFinite(f.longitude) && <a href={'https://www.google.com/maps?q=' + f.latitude + ',' + f.longitude} target="_blank" rel="noreferrer">Location captured · Open map</a>}
         {locationError && <small>{locationError}</small>}
       </div>
-      <Field label={isAdmin ? "Photo (optional)" : "Photo (required for staff)"} wide><input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={event => { const file = event.target.files?.[0] || null; if (file && validateFile(file, 'photo')) setPhotoFile(file); else setPhotoFile(null); }}/>{photoFile && <small className="complaint-file-name">{photoFile.name} · {(photoFile.size / 1024).toFixed(0)} KB</small>}</Field>
+      <Field label="Router / modem photo (required)" wide><input type="file" required accept="image/jpeg,image/png,image/webp" capture="environment" onChange={event => { const file = event.target.files?.[0] || null; if (file && validateFile(file, 'photo')) setPhotoFile(file); else setPhotoFile(null); }}/>{photoFile && <small className="complaint-file-name">Router/modem photo selected · {photoFile.name} · {(photoFile.size / 1024).toFixed(0)} KB</small>}<small className="form-hint">Attach a clear photo of the router or modem, including its front lights and visible connections where possible. This photo is required for every complaint.</small></Field>
       <Field label="Video (optional)" wide><input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={event => { const file = event.target.files?.[0] || null; if (file && validateFile(file, 'video')) setVideoFile(file); else setVideoFile(null); }}/>{videoFile && <small className="complaint-file-name">{videoFile.name} · {(videoFile.size / 1024 / 1024).toFixed(1)} MB</small>}</Field>
       {isAdmin && <Field label="Assign complaint to" wide><select value={f.assignedTo} onChange={event => setF({ ...f, assignedTo: event.target.value })}><option value="">Leave unassigned</option>{activeStaff.map((member: Staff) => <option value={member.id} key={member.id}>{member.displayName}</option>)}</select></Field>}
       <div className="form-actions"><button type="button" className="btn secondary" onClick={onClose}>Cancel</button><button className="btn primary" disabled={saving}>{saving ? 'Saving complaint…' : 'Create complaint'}</button></div>
     </form>
-    <p className="form-hint">Staff must attach at least one photo or video. Photos up to 2 MB and videos up to 8 MB are saved with the complaint. Admins may submit without evidence.</p>
+    <p className="form-hint">A router/modem photo is mandatory for every complaint. Optional videos can provide extra context. Photos up to 2 MB and videos up to 8 MB are saved with the complaint.</p>
   </Modal>;
 }
 function Field({ label, children, wide }: any) {
