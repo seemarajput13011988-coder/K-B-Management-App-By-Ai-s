@@ -2300,6 +2300,7 @@ function StaffLocationResponder({ activeShift, userId }: { activeShift: boolean;
   useEffect(() => {
     let stopped = false;
     let browserTimer: number | null = null;
+    let nativeServiceStarted = false;
     const stopNativeTracking = () => {
       if (Capacitor.isNativePlatform()) void WorkLocationTracking.stopTracking().catch(() => undefined);
     };
@@ -2341,18 +2342,21 @@ function StaffLocationResponder({ activeShift, userId }: { activeShift: boolean;
           setGpsStatus('location-off', 'Phone Location is OFF. Turn on the device Location switch to share GPS during your active shift. K&B is not requesting coordinates while Location is OFF.');
           reportGpsUnavailable('Phone location services are unavailable');
           const token = getToken();
-          if (token) {
+          if (token && !nativeServiceStarted) {
             const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'https://kandb-management-nexus-api-zv7f.onrender.com';
             await WorkLocationTracking.startTracking({ token, apiBaseUrl, attendanceId: activeShiftId, scheduledEndAt });
+            nativeServiceStarted = true;
           }
           return;
         }
         setGpsStatus('ready', '');
+        if (nativeServiceStarted) return;
         await Geolocation.getCurrentPosition({ enableHighAccuracy: true, maximumAge: 10000, timeout: 10000 });
         const token = getToken();
         if (!token) return;
         const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'https://kandb-management-nexus-api-zv7f.onrender.com';
         await WorkLocationTracking.startTracking({ token, apiBaseUrl, attendanceId: activeShiftId, scheduledEndAt });
+        nativeServiceStarted = true;
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Phone location services are unavailable.';
         setGpsStatus('unavailable', 'Could not verify phone GPS: ' + message + ' Check Android Location settings and try again.');
@@ -2385,6 +2389,8 @@ function StaffLocationResponder({ activeShift, userId }: { activeShift: boolean;
 
     if (Capacitor.isNativePlatform()) {
       void publishNative();
+      const nativeStatusTimer = window.setInterval(() => { if (!stopped) void publishNative(); }, 15000);
+      return () => { stopped = true; window.clearInterval(nativeStatusTimer); };
     } else {
       publishBrowser();
       browserTimer = window.setInterval(publishBrowser, 15000);
