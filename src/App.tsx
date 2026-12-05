@@ -53,7 +53,7 @@ type StaffRegistrationRequest={id:string;userId:string;displayName:string;phone?
 type StaffHolidayRequest={id:string;userId:string;displayName:string;startDate:string;endDate:string;reason:string;status:'pending'|'approved'|'rejected';createdAt:string;reviewedAt?:string;reviewedByName?:string};
 const getToken=()=>{try{return (JSON.parse(sessionStorage.getItem('kb-customer-session')||'null') as Session|null)?.token||'';}catch{return '';}};
 const api={get:(url:string)=>client.get(url+(url.includes('?')?'&':'?')+'sessionToken='+encodeURIComponent(getToken())),post:(url:string,data?:Record<string,unknown>)=>client.post(url,{...(data||{}),sessionToken:getToken()}),put:(url:string,data?:Record<string,unknown>)=>client.put(url,{...(data||{}),sessionToken:getToken()}),delete:(url:string)=>client.delete(url+'?sessionToken='+encodeURIComponent(getToken()))};
-interface WorkLocationTrackingPlugin { startTracking(options: { token: string; apiBaseUrl: string; attendanceId?: string; scheduledEndAt?: string }): Promise<{ started: boolean }>; stopTracking(): Promise<{ stopped: boolean }>; }
+interface WorkLocationTrackingPlugin { checkLocationStatus(): Promise<{ permissionGranted: boolean; locationEnabled: boolean }>; startTracking(options: { token: string; apiBaseUrl: string; attendanceId?: string; scheduledEndAt?: string }): Promise<{ started: boolean }>; stopTracking(): Promise<{ stopped: boolean }>; }
 const WorkLocationTracking = registerPlugin<WorkLocationTrackingPlugin>('WorkLocationTracking');
 interface SecureLoginPreset { id: string; role: 'admin' | 'staff'; label: string; }
 interface SecureLoginPresetsPlugin {
@@ -2323,21 +2323,39 @@ function StaffLocationResponder({ activeShift, userId }: { activeShift: boolean;
     };
 
     const publishNative = async () => {
+      const setGpsStatus = (status: string, message: string) => {
+        try {
+          if (status === 'ready') localStorage.removeItem('kb-gps-device-status-v1');
+          else localStorage.setItem('kb-gps-device-status-v1', JSON.stringify({ status, message, updatedAt: Date.now() }));
+        } catch { /* Status banner is best-effort if local storage is unavailable. */ }
+        window.dispatchEvent(new CustomEvent('kb-gps-device-status', { detail: { status, message } }));
+      };
       try {
-        let permission = await Geolocation.checkPermissions();
-        if (permission.location !== 'granted') permission = await Geolocation.requestPermissions();
-        if (permission.location !== 'granted') {
+        const status = await WorkLocationTracking.checkLocationStatus();
+        if (!status.permissionGranted) {
+          setGpsStatus('permission-denied', 'Location permission is OFF. Turn on Location permission for K&B Management Nexus in Android Settings. GPS sharing is paused.');
           reportGpsUnavailable('Location permission denied');
           return;
         }
-        // Verify the phone can obtain a fresh fix before asking Android to
-        // keep its foreground location service running in the background.
+        if (!status.locationEnabled) {
+          setGpsStatus('location-off', 'Phone Location is OFF. Turn on the device Location switch to share GPS during your active shift. K&B is not requesting coordinates while Location is OFF.');
+          reportGpsUnavailable('Phone location services are unavailable');
+          const token = getToken();
+          if (token) {
+            const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'https://kandb-management-nexus-api-zv7f.onrender.com';
+            await WorkLocationTracking.startTracking({ token, apiBaseUrl, attendanceId: activeShiftId, scheduledEndAt });
+          }
+          return;
+        }
+        setGpsStatus('ready', '');
         await Geolocation.getCurrentPosition({ enableHighAccuracy: true, maximumAge: 10000, timeout: 10000 });
         const token = getToken();
         if (!token) return;
         const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'https://kandb-management-nexus-api-zv7f.onrender.com';
         await WorkLocationTracking.startTracking({ token, apiBaseUrl, attendanceId: activeShiftId, scheduledEndAt });
-      } catch {
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Phone location services are unavailable.';
+        setGpsStatus('unavailable', 'Could not verify phone GPS: ' + message + ' Check Android Location settings and try again.');
         reportGpsUnavailable('Phone location services are unavailable');
       }
     };
