@@ -2301,6 +2301,7 @@ function StaffLocationResponder({ activeShift, userId }: { activeShift: boolean;
     let stopped = false;
     let browserTimer: number | null = null;
     let nativeServiceStarted = false;
+    let lastNativeGpsReason = '';
     const stopNativeTracking = () => {
       if (Capacitor.isNativePlatform()) void WorkLocationTracking.stopTracking().catch(() => undefined);
     };
@@ -2335,12 +2336,14 @@ function StaffLocationResponder({ activeShift, userId }: { activeShift: boolean;
         const status = await WorkLocationTracking.checkLocationStatus();
         if (!status.permissionGranted) {
           setGpsStatus('permission-denied', 'Location permission is OFF. Turn on Location permission for K&B Management Nexus in Android Settings. GPS sharing is paused.');
-          reportGpsUnavailable('Location permission denied');
+          if (lastNativeGpsReason !== 'Location permission denied') reportGpsUnavailable('Location permission denied');
+          lastNativeGpsReason = 'Location permission denied';
           return;
         }
         if (!status.locationEnabled) {
           setGpsStatus('location-off', 'Phone Location is OFF. Turn on the device Location switch to share GPS during your active shift. K&B is not requesting coordinates while Location is OFF.');
-          reportGpsUnavailable('Phone location services are unavailable');
+          if (lastNativeGpsReason !== 'Phone location services are unavailable') reportGpsUnavailable('Phone location services are unavailable');
+          lastNativeGpsReason = 'Phone location services are unavailable';
           const token = getToken();
           if (token && !nativeServiceStarted) {
             const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'https://kandb-management-nexus-api-zv7f.onrender.com';
@@ -2350,6 +2353,7 @@ function StaffLocationResponder({ activeShift, userId }: { activeShift: boolean;
           return;
         }
         setGpsStatus('ready', '');
+        lastNativeGpsReason = '';
         if (nativeServiceStarted) return;
         await Geolocation.getCurrentPosition({ enableHighAccuracy: true, maximumAge: 10000, timeout: 10000 });
         const token = getToken();
@@ -2360,7 +2364,8 @@ function StaffLocationResponder({ activeShift, userId }: { activeShift: boolean;
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Phone location services are unavailable.';
         setGpsStatus('unavailable', 'Could not verify phone GPS: ' + message + ' Check Android Location settings and try again.');
-        reportGpsUnavailable('Phone location services are unavailable');
+        if (lastNativeGpsReason !== 'Phone location services are unavailable') reportGpsUnavailable('Phone location services are unavailable');
+        lastNativeGpsReason = 'Phone location services are unavailable';
       }
     };
 
