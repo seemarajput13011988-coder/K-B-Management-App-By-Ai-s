@@ -827,7 +827,7 @@ export async function apiHandler(req: any, res: any) {
             updatedAt
           });
           if (statusChanged) transaction.create(statusNotificationRef, {
-            id: statusEventId, customerId: clean(latestData.customerId, 128), requestId,
+            id: statusEventId, customerId: clean(latestData.customerId, 128) || ('portal-request-' + stableId), requestId,
             type: 'booking-status', title: 'Booking request updated',
             message: 'Your booking request status is now: ' + nextStatus + '.',
             createdAt: updatedAt, read: false
