@@ -695,9 +695,9 @@ export async function apiHandler(req: any, res: any) {
       // separately hosted portal; only authenticated admins can inspect or mutate them.
       if (path === '/api/customer-portal/requests' && method === 'GET') {
         if (!allow(user, ['admin'], res)) return;
-        const items = (await list('portal_booking_requests'))
-          .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
-          .slice(0, 500)
+        const requestSnapshot = await db.collection('portal_booking_requests').orderBy('createdAt', 'desc').limit(500).get();
+        const items = requestSnapshot.docs
+          .map(doc => ({ id: doc.id, ...doc.data() }))
           .map(item => ({
             id: item.id, requestId: item.requestId || item.id,
             customerId: item.customerId || '', customerName: clean(item.customerName, 100),
