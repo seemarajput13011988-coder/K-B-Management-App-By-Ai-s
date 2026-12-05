@@ -15,7 +15,6 @@ import {
   UserRound,
   Bell,
   ChevronRight,
-  ChevronLeft,
   ArrowUpRight,
   Zap,
   ShieldCheck,
@@ -30,7 +29,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Signal,
-  Menu,
   X,
   Smartphone,
   LockKeyhole,
@@ -43,8 +41,6 @@ import {
   Search,
   SlidersHorizontal,
   Ticket,
-  FileText,
-  LogOut,
   Sun,
   Moon,
 } from 'lucide-react';
@@ -1191,7 +1187,7 @@ function App() {
                   placeholder="e.g. 4 people, streaming and online classes..."
                   aria-label="Message the K&B plan advisor"
                 />
-                <button onClick={sendAdvisorMessage} disabled={advisorLoading || !advisorInput.trim()} aria-label="Send message">
+                <button onClick={() => void sendAdvisorMessage()} disabled={advisorLoading || !advisorInput.trim()} aria-label="Send message">
                   <ArrowUpRight size={18} />
                 </button>
               </div>
