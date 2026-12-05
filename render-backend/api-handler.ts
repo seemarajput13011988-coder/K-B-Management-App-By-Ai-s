@@ -808,19 +808,32 @@ export async function apiHandler(req: any, res: any) {
         const existing = requestSnap.data() || {};
         const updatedAt = now();
         const history = Array.isArray(existing.statusHistory) ? existing.statusHistory.slice(-29) : [];
-        await requestRef.update({
-          status, updatedAt,
-          statusHistory: [...history, { status, at: updatedAt, byId: user.uid, byName: user.displayName }]
-        });
         const stableId = createHash('sha256').update(requestId).digest('hex').slice(0, 28);
-        await db.collection('customer_notifications').doc('request-status-' + stableId + '-' + createHash('sha256').update(status).digest('hex').slice(0, 8)).set({
-          id: 'request-status-' + stableId + '-' + createHash('sha256').update(status).digest('hex').slice(0, 8),
-          customerId: clean(existing.customerId, 128), requestId,
-          type: 'booking-status', title: 'Booking request updated',
-          message: 'Your booking request status is now: ' + status + '.',
-          createdAt: updatedAt, read: false
+        const statusEventId = 'request-status-' + stableId + '-' + createHash('sha256').update(status + '|' + updatedAt).digest('hex').slice(0, 12);
+        const statusNotificationRef = db.collection('customer_notifications').doc(statusEventId);
+        const statusAuditRef = db.collection('audit_logs').doc();
+        await db.runTransaction(async transaction => {
+          const latest = await transaction.get(requestRef);
+          if (!latest.exists) throw new Error('request-not-found');
+          const latestData = latest.data() || {};
+          const latestHistory = Array.isArray(latestData.statusHistory) ? latestData.statusHistory.slice(-29) : [];
+          transaction.update(requestRef, {
+            status, updatedAt,
+            statusHistory: [...latestHistory, { status, at: updatedAt, byId: user.uid, byName: user.displayName }]
+          });
+          transaction.create(statusNotificationRef, {
+            id: statusEventId, customerId: clean(latestData.customerId, 128), requestId,
+            type: 'booking-status', title: 'Booking request updated',
+            message: 'Your booking request status is now: ' + status + '.',
+            createdAt: updatedAt, read: false
+          });
+          transaction.create(statusAuditRef, {
+            actorId: user.uid, actorName: user.displayName, action: 'UPDATE_PORTAL_REQUEST',
+            entityType: 'portal_booking_request', entityId: requestId,
+            description: clean('Changed booking request status to ' + status, 240),
+            createdAt: updatedAt, serverCreatedAt: FieldValue.serverTimestamp()
+          });
         });
-        await audit(user, 'UPDATE_PORTAL_REQUEST', 'portal_booking_request', requestId, 'Changed booking request status to ' + status);
         send(res, 200, { updated: true, status }); return;
       }
 
