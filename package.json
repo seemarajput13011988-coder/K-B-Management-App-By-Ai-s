@@ -41,6 +41,7 @@
     "@capacitor/cli": "^7.4.3"
   },
   "overrides": {
-    "@grpc/grpc-js": "^1.13.6"
+    "@grpc/grpc-js": "^1.13.6",
+    "tar": "^8.0.2"
   }
 }
