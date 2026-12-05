@@ -1,0 +1,64 @@
+name: Customer Nexus branch validation
+on:
+  push:
+    branches: [nexus-design-test]
+    paths:
+      - "src/**"
+      - "render-backend/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+      - ".github/workflows/customer-nexus-validation.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install
+      - name: Type-check
+        env:
+          VITE_API_BASE_URL: https://kandb-management-nexus-api-zv7f.onrender.com
+        run: npx tsc --noEmit
+      - name: Production build
+        env:
+          VITE_API_BASE_URL: https://kandb-management-nexus-api-zv7f.onrender.com
+        run: npm run build
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: render-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: render-backend/package.json
+      - run: npm install
+      - run: npm run typecheck
+      - name: Repeat backend unit tests
+        run: |
+          for pass in 1 2 3; do
+            echo "Backend test pass $pass of 3"
+            npm test
+          done
+      - name: Verify portal authorization and idempotent payment route contracts
+        working-directory: .
+        run: |
+          set -euo pipefail
+          grep -Fq "path === '/api/customer-portal/requests' && method === 'GET'" render-backend/api-handler.ts
+          grep -Fq "path.startsWith('/api/customer-portal/requests/') && path.endsWith('/confirm-payment') && method === 'POST'" render-backend/api-handler.ts
+          grep -Fq "path.startsWith('/api/customer-portal/requests/') && method === 'PUT'" render-backend/api-handler.ts
+          grep -Fq "transaction.create(paymentRef" render-backend/api-handler.ts
+          grep -Fq "transaction.create(invoiceRef" render-backend/api-handler.ts
+          grep -Fq "transaction.create(notificationRef" render-backend/api-handler.ts
+          grep -Fq "customer-portal" render-backend/server.ts
+          echo "Customer Portal admin route contracts found."
