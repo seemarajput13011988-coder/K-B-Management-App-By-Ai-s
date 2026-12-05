@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { CheckCircle2, ImagePlus, LogOut, Plus, Save, ShieldCheck, Upload, X } from 'lucide-react';
 import '../admin-studio.css';
-import type { PortalContent, PortalPlan } from '../data/portalContent';
+import type { PortalContent } from '../data/portalContent';
 
 type Props = {
   managementSessionToken?: string;
@@ -18,23 +18,6 @@ type ManagementPlan = {
 const blankManagementPlan = (): ManagementPlan => ({
   id: '', name: '', provider: 'RailWire', speed: '30 Mbps', data: '1.5 TB', price: 549,
   note: '', details: '', connectionType: 'Fiber', featured: false, active: true,
-});
-
-const makeNewPlan = (index: number): PortalPlan => ({
-  id: 'plan-' + Date.now().toString(36) + '-' + index,
-  name: 'K&B Signature ' + (index + 1),
-  price: 499,
-  speed: '50 Mbps',
-  data: '1.5 TB',
-  validity: '30 days',
-  tagline: 'A connection made for everyday life',
-  idealFor: 'Browsing, streaming, learning and work',
-  tag: 'NEW PLAN',
-  color: 'blue',
-  features: ['Reliable everyday connectivity', 'HD streaming and video calls', 'Monthly data allowance'],
-  active: true,
-  featured: false,
-  offerLabel: ''
 });
 
 export default function AdminStudio({ managementSessionToken, initialContent, onPublished }: Props) {
@@ -57,7 +40,7 @@ export default function AdminStudio({ managementSessionToken, initialContent, on
 
   const loadManagementPlans = async (session: string) => {
     const response = await api.get('/api/admin/management/plans?managementToken=' + encodeURIComponent(session));
-    if (response.status >= 400 || response.data?.error) throw new Error(response.data?.error || 'Could not load the live plan catalogue.');
+    if (response.data?.error) throw new Error(response.data?.error || 'Could not load the live plan catalogue.');
     const items = Array.isArray(response.data?.items) ? response.data.items as ManagementPlan[] : [];
     setManagementPlans(items.map(plan => ({ ...plan, id: String(plan.id), price: Number(plan.price), note: plan.note || '', details: plan.details || '', active: plan.active !== false, featured: plan.featured === true })));
   };
@@ -73,7 +56,7 @@ export default function AdminStudio({ managementSessionToken, initialContent, on
     setMessage('');
     try {
       const response = await api.put('/api/admin/management/plans/' + encodeURIComponent(plan.id), { managementToken, plan });
-      if (response.status >= 400 || response.data?.error) throw new Error(response.data?.error || 'Plan could not be saved.');
+      if (response.data?.error) throw new Error(response.data?.error || 'Plan could not be saved.');
       await loadManagementPlans(managementToken);
       setMessage('Plan saved to Management Nexus and synchronised to the customer portal.');
     } catch (error) {
@@ -94,7 +77,7 @@ export default function AdminStudio({ managementSessionToken, initialContent, on
     setMessage('');
     try {
       const response = await api.post('/api/admin/management/plans', { managementToken, plan });
-      if (response.status >= 400 || response.data?.error) throw new Error(response.data?.error || 'Plan could not be created.');
+      if (response.data?.error) throw new Error(response.data?.error || 'Plan could not be created.');
       await loadManagementPlans(managementToken);
       setPlanDraft(blankManagementPlan());
       setMessage('New plan added to Management Nexus and the customer portal.');
@@ -111,7 +94,7 @@ export default function AdminStudio({ managementSessionToken, initialContent, on
     setMessage('');
     try {
       const response = await api.put('/api/admin/management/plans/' + encodeURIComponent(plan.id), { managementToken, plan: { ...plan, active: false } });
-      if (response.status >= 400 || response.data?.error) throw new Error(response.data?.error || 'Plan could not be archived.');
+      if (response.data?.error) throw new Error(response.data?.error || 'Plan could not be archived.');
       await loadManagementPlans(managementToken);
       setMessage('Plan archived. Existing customer records and plan history are preserved.');
     } catch (error) {
@@ -169,31 +152,6 @@ export default function AdminStudio({ managementSessionToken, initialContent, on
     } finally {
       setBusy(false);
     }
-  };
-
-  const updatePlan = (id: string, patch: Partial<PortalPlan>) => {
-    setDraft(current => ({
-      ...current,
-      plans: current.plans.map(plan => plan.id === id ? { ...plan, ...patch } : plan)
-    }));
-  };
-
-  const addPlan = () => {
-    if (draft.plans.length >= 30) {
-      setMessage('The catalogue can contain up to 30 plans.');
-      return;
-    }
-    setDraft(current => ({ ...current, plans: [...current.plans, makeNewPlan(current.plans.length)] }));
-    setMessage('New plan added. Edit its details, then publish.');
-  };
-
-  const removePlan = (id: string) => {
-    if (draft.plans.length <= 1) {
-      setMessage('Keep at least one plan in the catalogue.');
-      return;
-    }
-    setDraft(current => ({ ...current, plans: current.plans.filter(plan => plan.id !== id) }));
-    setMessage('Plan removed from the draft. Publish to apply the change.');
   };
 
   const save = async () => {
