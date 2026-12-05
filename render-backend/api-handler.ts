@@ -213,7 +213,7 @@ export async function apiHandler(req: any, res: any) {
         if (!actor) { send(res, 401, { error: 'Please sign in again to use the admin assistant.' }); return; }
         if (!allow(actor, ['admin'], res)) return;
       }
-      const address = clean(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown', 100).split(',')[0];
+      const address = clean(req.ip || req.socket?.remoteAddress || 'unknown', 100);
       const rateKey = mode + ':' + (actor?.uid || address);
       if (!allowAiRequest(rateKey, mode === 'admin' ? 30 : 8)) { send(res, 429, { error: 'K&B AI is receiving too many requests. Please wait a minute and try again.' }); return; }
       const apiKey = process.env.OPENAI_API_KEY || '';
