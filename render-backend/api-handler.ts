@@ -737,6 +737,7 @@ export async function apiHandler(req: any, res: any) {
         const invoiceRef = db.collection('invoices').doc(invoiceId);
         const notificationId = 'invoice-ready-' + stableId;
         const notificationRef = db.collection('customer_notifications').doc(notificationId);
+        const auditRef = db.collection('audit_logs').doc();
         const customerId = clean(requestData.customerId, 128) || ('portal-request-' + stableId);
         const period = paidAt.slice(0, 7);
         const paymentResult = await db.runTransaction(async transaction => {
@@ -785,12 +786,14 @@ export async function apiHandler(req: any, res: any) {
             message: 'Your payment has been confirmed and your invoice is ready to view in K&B Customer Nexus.',
             createdAt: now(), read: false
           });
+          transaction.create(auditRef, {
+            actorId: user.uid, actorName: user.displayName, action: 'CONFIRM_PORTAL_PAYMENT',
+            entityType: 'portal_booking_request', entityId: requestId,
+            description: clean('Confirmed ₹' + amount + ' payment and issued invoice ' + invoiceId, 240),
+            createdAt: now(), serverCreatedAt: FieldValue.serverTimestamp()
+          });
           return { alreadyConfirmed: false };
         });
-        if (!paymentResult.alreadyConfirmed) {
-          await audit(user, 'CONFIRM_PORTAL_PAYMENT', 'portal_booking_request', requestId,
-            'Confirmed ₹' + amount + ' payment and issued invoice ' + invoiceId);
-        }
         send(res, 200, { confirmed: true, alreadyConfirmed: paymentResult.alreadyConfirmed, paymentId, invoiceId }); return;
       }
       if (path.startsWith('/api/customer-portal/requests/') && method === 'PUT') {
