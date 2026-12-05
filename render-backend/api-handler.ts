@@ -691,6 +691,128 @@ export async function apiHandler(req: any, res: any) {
         await audit(user, 'DELETE', 'admin', adminId, 'Removed administrator account ' + String(target.userId || adminId));
         send(res, 200, { deleted: true }); return;
       }
+      // Customer Nexus admin control endpoints. Customer requests are created by the
+      // separately hosted portal; only authenticated admins can inspect or mutate them.
+      if (path === '/api/customer-portal/requests' && method === 'GET') {
+        if (!allow(user, ['admin'], res)) return;
+        const items = (await list('portal_booking_requests'))
+          .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+          .slice(0, 500)
+          .map(item => ({
+            id: item.id, requestId: item.requestId || item.id,
+            customerId: item.customerId || '', customerName: clean(item.customerName, 100),
+            phone: clean(item.phone, 30), email: clean(item.email, 120),
+            address: clean(item.address, 300), planId: clean(item.planId, 128),
+            planName: clean(item.planName, 100), amount: Number(item.amount || item.planPrice || 0),
+            status: clean(item.status, 40) || 'Request Submitted',
+            paymentConfirmedAt: clean(item.paymentConfirmedAt, 40),
+            invoiceId: clean(item.invoiceId, 128), createdAt: clean(item.createdAt, 40),
+            updatedAt: clean(item.updatedAt, 40), adminNotes: clean(item.adminNotes, 1000),
+            statusHistory: Array.isArray(item.statusHistory) ? item.statusHistory.slice(-30) : []
+          }));
+        send(res, 200, { items }); return;
+      }
+      if (path.startsWith('/api/customer-portal/requests/') && path.endsWith('/confirm-payment') && method === 'POST') {
+        if (!allow(user, ['admin'], res)) return;
+        const requestId = decodeURIComponent(path.slice('/api/customer-portal/requests/'.length, -'/confirm-payment'.length));
+        const amount = Number(body.amount);
+        const methodName = clean(body.method, 40);
+        const paidAt = clean(body.paidAt, 10);
+        if (!requestId || !Number.isFinite(amount) || amount <= 0 || amount > 1000000 ||
+            !['Cash','UPI','Bank transfer','Cheque','Other'].includes(methodName) || !datePattern.test(paidAt) ||
+            !Number.isFinite(Date.parse(paidAt + 'T12:00:00+05:30'))) {
+          send(res, 400, { error: 'Enter a valid received amount, payment method and payment date.' }); return;
+        }
+        const requestRef = db.collection('portal_booking_requests').doc(requestId);
+        const requestSnap = await requestRef.get();
+        if (!requestSnap.exists) { send(res, 404, { error: 'Booking request not found.' }); return; }
+        const requestData = requestSnap.data() || {};
+        const customerName = clean(requestData.customerName, 100);
+        const customerPhone = clean(requestData.phone, 30);
+        if (!customerName || !customerPhone) { send(res, 409, { error: 'The booking request is missing customer details. Correct the request before confirming payment.' }); return; }
+        const stableId = createHash('sha256').update(requestId).digest('hex').slice(0, 28);
+        const paymentId = 'portal-pay-' + stableId;
+        const invoiceId = 'portal-inv-' + stableId;
+        const paymentRef = db.collection('payments').doc(paymentId);
+        const invoiceRef = db.collection('invoices').doc(invoiceId);
+        const customerId = clean(requestData.customerId, 128) || ('portal-request-' + stableId);
+        const period = paidAt.slice(0, 7);
+        const paymentResult = await db.runTransaction(async transaction => {
+          const [latestRequest, existingPayment, existingInvoice] = await Promise.all([
+            transaction.get(requestRef), transaction.get(paymentRef), transaction.get(invoiceRef)
+          ]);
+          if (!latestRequest.exists) throw new Error('request-not-found');
+          const latest = latestRequest.data() || {};
+          if (latest.paymentConfirmedAt && existingPayment.exists && existingInvoice.exists) {
+            return { alreadyConfirmed: true };
+          }
+          if (existingPayment.exists || existingInvoice.exists) {
+            throw new Error('payment-record-conflict');
+          }
+          const name = clean(latest.customerName, 100), phone = clean(latest.phone, 30);
+          const address = clean(latest.address, 300);
+          const planName = clean(latest.planName, 100) || 'Internet service';
+          const receivedAt = paidAt + 'T12:00:00+05:30';
+          transaction.create(paymentRef, {
+            id: paymentId, customerId, customerName: name, amount, method: methodName,
+            paidAt: receivedAt, month: new Date(receivedAt).toLocaleString('en-IN', { month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }),
+            recordedBy: user.uid, recordedByName: user.displayName,
+            source: 'customer-portal-request', requestId, createdAt: now()
+          });
+          transaction.create(invoiceRef, {
+            id: invoiceId, customerId, customerName: name, customerPhone: phone,
+            customerAddress: address, period, dueDate: paidAt, amount, paidAmount: amount,
+            status: 'Paid', paymentStatus: 'Paid', paymentId, requestId, planName,
+            lineItems: [{ description: planName, quantity: 1, rate: amount }],
+            source: 'customer-portal-payment-confirmation',
+            createdAt: now(), createdBy: user.uid, issuedAt: now()
+          });
+          transaction.update(requestRef, {
+            paymentConfirmedAt: now(), paymentConfirmedBy: user.uid,
+            paymentId, invoiceId, paymentStatus: 'Paid', updatedAt: now()
+          });
+          return { alreadyConfirmed: false };
+        });
+        if (!paymentResult.alreadyConfirmed) {
+          await db.collection('customer_notifications').doc('invoice-ready-' + stableId).set({
+            id: 'invoice-ready-' + stableId, customerId: clean(requestData.customerId, 128) || '',
+            requestId, invoiceId, type: 'invoice-ready', title: 'Your invoice is ready',
+            message: 'Your payment has been confirmed and your invoice is ready to view in K&B Customer Nexus.',
+            createdAt: now(), read: false
+          });
+          await audit(user, 'CONFIRM_PORTAL_PAYMENT', 'portal_booking_request', requestId,
+            'Confirmed ₹' + amount + ' payment and issued invoice ' + invoiceId);
+        }
+        send(res, 200, { confirmed: true, alreadyConfirmed: paymentResult.alreadyConfirmed, paymentId, invoiceId }); return;
+      }
+      if (path.startsWith('/api/customer-portal/requests/') && method === 'PUT') {
+        if (!allow(user, ['admin'], res)) return;
+        const requestId = routeId(path, '/api/customer-portal/requests');
+        const status = clean(body.status, 40);
+        const allowedStatuses = ['Request Submitted','Under Admin Review','Contact Pending','Customer Contacted','Approved','Installation Scheduled','Technician Assigned','Installation Completed','Connection Activated','Rejected','Cancelled'];
+        if (!requestId || !allowedStatuses.includes(status)) { send(res, 400, { error: 'Choose a valid booking request status.' }); return; }
+        const requestRef = db.collection('portal_booking_requests').doc(requestId);
+        const requestSnap = await requestRef.get();
+        if (!requestSnap.exists) { send(res, 404, { error: 'Booking request not found.' }); return; }
+        const existing = requestSnap.data() || {};
+        const updatedAt = now();
+        const history = Array.isArray(existing.statusHistory) ? existing.statusHistory.slice(-29) : [];
+        await requestRef.update({
+          status, updatedAt,
+          statusHistory: [...history, { status, at: updatedAt, byId: user.uid, byName: user.displayName }]
+        });
+        const stableId = createHash('sha256').update(requestId).digest('hex').slice(0, 28);
+        await db.collection('customer_notifications').doc('request-status-' + stableId + '-' + createHash('sha256').update(status).digest('hex').slice(0, 8)).set({
+          id: 'request-status-' + stableId + '-' + createHash('sha256').update(status).digest('hex').slice(0, 8),
+          customerId: clean(existing.customerId, 128), requestId,
+          type: 'booking-status', title: 'Booking request updated',
+          message: 'Your booking request status is now: ' + status + '.',
+          createdAt: updatedAt, read: false
+        });
+        await audit(user, 'UPDATE_PORTAL_REQUEST', 'portal_booking_request', requestId, 'Changed booking request status to ' + status);
+        send(res, 200, { updated: true, status }); return;
+      }
+
       if (path === '/api/customer-ledger' && method === 'GET') {
         if (!allow(user, ['admin'], res)) return;
         const customerId = clean(req.query.customerId, 128);
