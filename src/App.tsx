@@ -926,7 +926,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                 {!notifications.length && <p className="notification-empty">You’re all caught up.</p>}
               </div>}
             </div>
-            {isAdmin && <button type="button" className="icon-button portal-control-trigger" title="Open Customer Portal Control" aria-label="Open Customer Portal Control" onClick={() => { const token = getToken(); if (!token) { flash('Your admin session has expired. Please sign in again.'); return; } const url = 'https://k-b-customer-portal-gvzmcs.v2.appdeploy.ai/#admin-sso=' + encodeURIComponent(token); const opened = window.open(url, '_blank'); if (opened) opened.opener = null; else window.location.assign(url); }}><Globe size={18}/></button>}
+            {isAdmin && <button type="button" className="icon-button portal-control-trigger" title="Open Customer Portal Control" aria-label="Open Customer Portal Control" onClick={() => { const token = getToken(); if (!token) { flash('Your admin session has expired. Please sign in again.'); return; } const url = 'https://kb-customer-nexus-migration-staging.onrender.com/#admin-sso=' + encodeURIComponent(token); const opened = window.open(url, '_blank'); if (opened) opened.opener = null; else window.location.assign(url); }}><Globe size={18}/></button>}
             <button type="button" className="icon-button account-trigger" title="Account settings" aria-label="Account settings" onClick={() => { setNotificationsOpen(false); setShowAccountSettings(true); }}><div className="avatar small-avatar">{session.user.displayName.slice(0, 2).toUpperCase()}</div></button>
           </div>
         </header>
@@ -1242,8 +1242,8 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                     </div>
                     <div className="portal-request-actions">
                       <button className="btn primary compact" onClick={async () => { try { await api.post('/api/portal/connection-requests/' + encodeURIComponent(request.id) + '/convert', {}); flash('Request converted to an inactive customer record. Confirm service details before activation.'); await load(true); } catch (error) { flash(error instanceof Error ? error.message : 'Could not convert this request.'); } }}>Convert to customer</button>
-                      <button className="btn secondary compact" onClick={async () => { try { await api.put('/api/portal/connection-requests/' + encodeURIComponent(request.id), { status: 'Contacted' }); flash('Request marked as contacted.'); await load(true); } catch (error) { flash(error instanceof Error ? error.message : 'Could not update this request.'); } }}>Mark contacted</button>
-                      <button className="btn danger compact" onClick={async () => { try { await api.put('/api/portal/connection-requests/' + encodeURIComponent(request.id), { status: 'Rejected' }); flash('Request marked as rejected.'); await load(true); } catch (error) { flash(error instanceof Error ? error.message : 'Could not update this request.'); } }}>Reject</button>
+                      <button className="btn secondary compact" onClick={async () => { try { await api.put('/api/customer-portal/requests/' + encodeURIComponent(request.id), { status: 'Customer Contacted' }); flash('Request marked as contacted.'); await load(true); } catch (error) { flash(error instanceof Error ? error.message : 'Could not update this request.'); } }}>Mark contacted</button>
+                      <button className="btn danger compact" onClick={async () => { try { await api.put('/api/customer-portal/requests/' + encodeURIComponent(request.id), { status: 'Rejected' }); flash('Request marked as rejected.'); await load(true); } catch (error) { flash(error instanceof Error ? error.message : 'Could not update this request.'); } }}>Reject</button>
                     </div>
                   </article>
                 ))}
