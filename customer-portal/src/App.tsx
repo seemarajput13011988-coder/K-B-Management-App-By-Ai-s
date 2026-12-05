@@ -410,42 +410,11 @@ function App() {
             See details <ChevronRight size={16} />
           </button>
         </div>
-        <div className="connection-card">
-          <div className="connection-head">
-            <span className="connection-icon">
-              <Router />
-            </span>
-            <div>
-              <b>Home Fiber Connection</b>
-              <small>Customer ID: KB-20481</small>
-            </div>
-            <span className="status-pill">
-              <i /> Sample data
-            </span>
-          </div>
-          <div className="connection-details">
-            <div>
-              <small>Current plan</small>
-              <b>₹499 / 50 Mbps</b>
-            </div>
-            <div>
-              <small>Renewal date</small>
-              <b>20 Nov 2026</b>
-            </div>
-            <div>
-              <small>Usage this month</small>
-              <b>
-                680 GB <span className="muted">/ 1.5 TB</span>
-              </b>
-            </div>
-          </div>
-          <div className="usage-track">
-            <span style={{ width: '45%' }} />
-          </div>
-          <div className="usage-foot">
-            <span>45% data used</span>
-            <span>820 GB remaining</span>
-          </div>
+        <div className="invoice-empty-state">
+          <span className="quick-icon blue"><Router size={24} /></span>
+          <h3>Your connection details will appear here</h3>
+          <p>This portal does not yet have a verified customer sign-in session. No sample customer ID, plan, renewal date or usage is presented as real account information.</p>
+          <button className="primary-button" onClick={() => setModal('login')}>Verify mobile <ChevronRight size={16} /></button>
         </div>
       </section>
       <section className="section-block">
@@ -497,129 +466,27 @@ function App() {
       <div className="page-title">
         <span className="eyebrow">YOUR K&B ACCOUNT</span>
         <h1>My Connection</h1>
-        <p>All your internet details, together in one place.</p>
+        <p>Your verified service details and request updates will appear here.</p>
       </div>
-      <div className="connection-card large">
-        <div className="connection-head">
-          <span className="connection-icon">
-            <Router />
-          </span>
-          <div>
-            <b>Home Fiber Connection</b>
-            <small>KB-20481 · Residential</small>
-          </div>
-          <span className="status-pill">
-            <i /> Sample data
-          </span>
-        </div>
-        <div className="connection-details">
-          <div>
-            <small>Plan amount</small>
-            <b>₹499</b>
-          </div>
-          <div>
-            <small>Internet speed</small>
-            <b>50 Mbps</b>
-          </div>
-          <div>
-            <small>Renewal date</small>
-            <b>20 Nov 2026</b>
-          </div>
-        </div>
-        <div className="usage-title">
-          <b>Monthly data usage</b>
-          <span>680 GB of 1.5 TB</span>
-        </div>
-        <div className="usage-track">
-          <span style={{ width: '45%' }} />
-        </div>
-        <div className="usage-foot">
-          <span>45% used · Demo sample</span>
-          <span>Resets on 21 Nov</span>
-        </div>
-        <div className="usage-explainer">
-          <div className="usage-explainer-head">
-            <b>How your usage is measured</b>
-            <span className="demo-chip">SAMPLE DATA</span>
-          </div>
-          <p>In the live portal, usage will come from K&B's ISP accounting system (such as RADIUS/PPPoE records), not from your phone. The system totals your connection's downloaded and uploaded data for the billing cycle.</p>
-          <div className="usage-breakdown">
-            <span><i className="usage-dot download-dot" /> Download <b>612 GB</b></span>
-            <span><i className="usage-dot upload-dot" /> Upload <b>68 GB</b></span>
-            <span><i className="usage-dot total-dot" /> Total <b>680 GB</b></span>
-          </div>
-          <small>These figures are illustrative only. Live usage starts after the ISP data source is connected and customer account mapping is verified.</small>
-        </div>
-        <button
-          className="primary-button full"
-          onClick={() => setModal('renew')}
-        >
-          Renew subscription <ChevronRight size={17} />
-        </button>
-      </div>
-      <div className="two-cards">
-        <div className="info-card">
-          <span className="info-icon">
-            <MapPin />
-          </span>
-          <small>Installation address</small>
-          <b>Haridarshan, Nava Naroda</b>
-          <p>Ahmedabad, Gujarat 382330</p>
-          <button
-            onClick={() =>
-              toast(
-                'Address editing will be available after account verification.'
-              )
-            }
-          >
-            Manage address <ChevronRight size={15} />
-          </button>
-        </div>
-        <div className="info-card">
-          <span className="info-icon cyan">
-            <Wifi />
-          </span>
-          <small>Router / modem</small>
-          <b>Fiber ONT Router</b>
-          <p>Device status: Connected</p>
-          <button
-            onClick={() =>
-              toast(
-                'Router diagnostics will connect after backend integration.'
-              )
-            }
-          >
-            Device details <ChevronRight size={15} />
-          </button>
-        </div>
+      <div className="invoice-empty-state">
+        <span className="quick-icon blue"><Router size={24} /></span>
+        <h3>No verified connection is linked yet</h3>
+        <p>Customer sign-in is not active in this deployment. We will show your real plan, installation address, router information, data usage and subscription history only after a secure account connection is available.</p>
+        <button className="primary-button" onClick={() => setModal('login')}>Verify mobile <ChevronRight size={16} /></button>
       </div>
       <section className="section-block">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">ACCOUNT ACTIVITY</span>
-            <h2>Subscription history</h2>
+            <span className="eyebrow">NEW TO K&B?</span>
+            <h2>Request a new connection</h2>
           </div>
         </div>
-        <div className="list-card">
-          <div className="list-row">
-            <span className="list-icon">
-              <CheckCircle2 />
-            </span>
-            <div>
-              <b>Fiber 499 · 30 days</b>
-              <small>22 Oct 2026 · Completed</small>
-            </div>
-            <strong>₹499</strong>
-          </div>
-          <div className="list-row">
-            <span className="list-icon">
-              <CheckCircle2 />
-            </span>
-            <div>
-              <b>Fiber 499 · 30 days</b>
-              <small>22 Sep 2026 · Completed</small>
-            </div>
-            <strong>₹499</strong>
+        <div className="plan-info-card">
+          <span className="plan-info-icon"><ShieldCheck size={18} /></span>
+          <div>
+            <b>Choose a plan and send a request</b>
+            <p>K&B will review availability, contact you directly and confirm the installation details and payment arrangements. No online payment is collected in this portal.</p>
+            <button className="text-link" onClick={() => setTab('Explore')}>Explore available plans <ChevronRight size={15} /></button>
           </div>
         </div>
       </section>
@@ -737,45 +604,12 @@ function App() {
             <span className="eyebrow">YOUR RECENT REQUEST</span>
             <h2>Support tickets</h2>
           </div>
-          <span className="count-pill">1 ticket</span>
         </div>
-        <div className="ticket-card">
-          <div className="ticket-top">
-            <span className="ticket-id">#KB-DEMO-1038</span>
-            <span className="status-progress">Sample</span>
-          </div>
-          <h3>Slow internet speed</h3>
-          <p>Sample ticket only; no live support ticket is connected.</p>
-          <div className="ticket-meta">
-            <span>
-              <CalendarDays size={14} /> Sample date
-            </span>
-            <span>
-              <Clock3 size={14} /> Preview only
-            </span>
-          </div>
-          <div className="ticket-progress">
-            <span className="done" />
-            <span className="done" />
-            <span className="current" />
-            <span />
-          </div>
-          <div className="ticket-steps">
-            <span>Submitted</span>
-            <span>Assigned</span>
-            <span>In progress</span>
-            <span>Resolved</span>
-          </div>
-          <button
-            className="text-link"
-            onClick={() =>
-              toast(
-                'Ticket details preview: technician assigned, update pending.'
-              )
-            }
-          >
-            View ticket details <ChevronRight size={15} />
-          </button>
+        <div className="invoice-empty-state">
+          <span className="quick-icon violet"><Ticket size={24} /></span>
+          <h3>No live support tickets are linked</h3>
+          <p>Submit a complaint with your registered mobile number and a clear router or modem photo. A real ticket will be shown here after the support system provides customer-safe tracking.</p>
+          <button className="primary-button" onClick={() => { setComplaintSent(false); setModal('complaint'); }}>Raise a complaint <ChevronRight size={16} /></button>
         </div>
       </section>
       <div className="agent-call-card">
@@ -1505,34 +1339,10 @@ function App() {
             </div>
           )}
           {modal === 'notifications' && (
-            <div className="modal-content">
-              <div className="notification-row">
-                <span className="quick-icon green">
-                  <CheckCircle2 />
-                </span>
-                <div>
-                  <b>Sample connection status</b>
-                  <small>Preview content only · Not live network telemetry.</small>
-                </div>
-              </div>
-              <div className="notification-row">
-                <span className="quick-icon violet">
-                  <CalendarDays />
-                </span>
-                <div>
-                  <b>Sample renewal reminder</b>
-                  <small>Example date only · Confirm renewal with K&B.</small>
-                </div>
-              </div>
-              <div className="notification-row">
-                <span className="quick-icon blue">
-                  <Ticket />
-                </span>
-                <div>
-                  <b>Ticket #KB-1038 updated</b>
-                  <small>No live ticket is connected to this preview.</small>
-                </div>
-              </div>
+            <div className="modal-content invoice-empty-state">
+              <span className="quick-icon blue"><Bell size={24} /></span>
+              <h3>No customer notifications available</h3>
+              <p>Notifications will appear here when K&B Management Nexus publishes an update for a verified customer request, appointment or invoice.</p>
             </div>
           )}
           {modal === 'payments' && (
