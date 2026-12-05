@@ -221,7 +221,7 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
       try {
         const [planSnapshot, requestSnapshot] = await Promise.all([
           db.collection('plans').where('active', '==', true).limit(60).get(),
-          mode === 'admin' ? db.collection('portal_booking_requests').limit(500).get() : Promise.resolve(null)
+          mode === 'admin' ? db.collection('portal_connection_requests').limit(500).get() : Promise.resolve(null)
         ]);
         const plans = planSnapshot.docs.map(doc => {
           const p = doc.data();
@@ -265,6 +265,193 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
         console.error('[KB_AI_REQUEST_FAILED]', error instanceof Error ? error.name : 'unknown');
         send(res, 503, { error: 'K&B AI could not connect right now. Please try again shortly.' }); return;
       }
+    }
+
+    // Admin-only Customer Nexus request workspace. The customer-facing portal
+    // stores connection leads in portal_connection_requests; keep this API mapped
+    // to that canonical collection rather than creating a second parallel store.
+    if (path === '/api/customer-portal/requests' && method === 'GET') {
+      const user = await requireUser(req);
+      if (!user) { send(res, 401, { error: 'Your session has expired. Please sign in again.' }); return; }
+      if (!allow(user, ['admin'], res)) return;
+      const snapshot = await db.collection('portal_connection_requests').orderBy('createdAt', 'desc').limit(500).get();
+      const items = snapshot.docs.map(doc => {
+        const item = doc.data();
+        const status = clean(item.status, 40);
+        return {
+          id: doc.id, requestId: doc.id, customerId: clean(item.customerId, 128),
+          customerName: clean(item.name, 100), phone: clean(item.phone, 30),
+          email: clean(item.email, 120),
+          address: [clean(item.address, 300), clean(item.city, 80), clean(item.state, 80), clean(item.pincode, 6)].filter(Boolean).join(', '),
+          planId: clean(item.planId, 128), planName: clean(item.plan, 100),
+          amount: Number(item.monthlyFee || 0),
+          status: status === 'Pending' ? 'Request Submitted' : status || 'Request Submitted',
+          paymentStatus: clean(item.paymentStatus, 30) || (item.paymentConfirmedAt ? 'Paid' : 'Pending'),
+          paymentConfirmedAt: clean(item.paymentConfirmedAt, 40),
+          invoiceId: clean(item.invoiceId, 128), createdAt: clean(item.createdAt, 40),
+          updatedAt: clean(item.updatedAt, 40), adminNotes: clean(item.adminNotes || item.notes, 1000),
+          appointmentAt: clean(item.appointmentAt, 40),
+          statusHistory: Array.isArray(item.statusHistory) ? item.statusHistory.slice(-30) : []
+        };
+      });
+      send(res, 200, { items }); return;
+    }
+    if (path.startsWith('/api/customer-portal/requests/') && path.endsWith('/confirm-payment') && method === 'POST') {
+      const user = await requireUser(req);
+      if (!user) { send(res, 401, { error: 'Your session has expired. Please sign in again.' }); return; }
+      if (!allow(user, ['admin'], res)) return;
+      const requestId = decodeURIComponent(path.slice('/api/customer-portal/requests/'.length, -'/confirm-payment'.length));
+      if (!/^[A-Za-z0-9_-]{1,128}$/.test(requestId)) { send(res, 400, { error: 'A valid booking request ID is required.' }); return; }
+      const amount = Number(req.body?.amount);
+      const methodName = clean(req.body?.method, 40);
+      const paidAt = clean(req.body?.paidAt, 10);
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000 ||
+          !['Cash','UPI','Bank transfer','Cheque','Other'].includes(methodName) ||
+          !datePattern.test(paidAt) || !Number.isFinite(Date.parse(paidAt + 'T12:00:00+05:30'))) {
+        send(res, 400, { error: 'Enter a valid received amount, payment method and payment date.' }); return;
+      }
+      const requestRef = db.collection('portal_connection_requests').doc(requestId);
+      const requestSnap = await requestRef.get();
+      if (!requestSnap.exists) { send(res, 404, { error: 'Booking request not found.' }); return; }
+      const requestData = requestSnap.data() || {};
+      const customerName = clean(requestData.name, 100);
+      const customerPhone = clean(requestData.phone, 30);
+      if (!customerName || !customerPhone) { send(res, 409, { error: 'The booking request is missing customer details. Correct it before confirming payment.' }); return; }
+      const stableId = createHash('sha256').update(requestId).digest('hex').slice(0, 28);
+      const paymentId = 'portal-pay-' + stableId;
+      const invoiceId = 'portal-inv-' + stableId;
+      const paymentRef = db.collection('payments').doc(paymentId);
+      const invoiceRef = db.collection('invoices').doc(invoiceId);
+      const notificationId = 'invoice-ready-' + stableId;
+      const notificationRef = db.collection('customer_notifications').doc(notificationId);
+      const auditRef = db.collection('audit_logs').doc();
+      const customerId = clean(requestData.customerId, 128) || ('portal-request-' + stableId);
+      const planName = clean(requestData.plan, 100) || 'Internet service';
+      const address = [clean(requestData.address, 300), clean(requestData.city, 80), clean(requestData.state, 80), clean(requestData.pincode, 6)].filter(Boolean).join(', ');
+      const period = paidAt.slice(0, 7);
+      const paymentResult = await db.runTransaction(async transaction => {
+        const [latestRequest, existingPayment, existingInvoice, existingNotification] = await Promise.all([
+          transaction.get(requestRef), transaction.get(paymentRef), transaction.get(invoiceRef), transaction.get(notificationRef)
+        ]);
+        if (!latestRequest.exists) throw new Error('request-not-found');
+        const latest = latestRequest.data() || {};
+        if (latest.paymentConfirmedAt && existingPayment.exists && existingInvoice.exists) {
+          if (!existingNotification.exists) transaction.create(notificationRef, {
+            id: notificationId, customerId, requestId, invoiceId, type: 'invoice-ready',
+            title: 'Your invoice is ready',
+            message: 'Your payment has been confirmed and your invoice is ready to view in K&B Customer Nexus.',
+            createdAt: now(), read: false
+          });
+          return { alreadyConfirmed: true };
+        }
+        if (existingPayment.exists || existingInvoice.exists) throw new Error('payment-record-conflict');
+        const receivedAt = paidAt + 'T12:00:00+05:30';
+        transaction.create(paymentRef, {
+          id: paymentId, customerId, customerName, amount, method: methodName, paidAt: receivedAt,
+          month: new Date(receivedAt).toLocaleString('en-IN', { month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }),
+          recordedBy: user.uid, recordedByName: user.displayName,
+          source: 'customer-portal-request', requestId, createdAt: now()
+        });
+        transaction.create(invoiceRef, {
+          id: invoiceId, customerId, customerName, customerPhone, customerAddress: address,
+          period, dueDate: paidAt, amount, paidAmount: amount, status: 'Paid', paymentStatus: 'Paid',
+          paymentId, requestId, planName, lineItems: [{ description: planName, quantity: 1, rate: amount }],
+          source: 'customer-portal-payment-confirmation', createdAt: now(), createdBy: user.uid, issuedAt: now()
+        });
+        transaction.update(requestRef, {
+          paymentConfirmedAt: now(), paymentConfirmedBy: user.uid, paymentId, invoiceId,
+          paymentStatus: 'Paid', updatedAt: now()
+        });
+        transaction.create(notificationRef, {
+          id: notificationId, customerId, requestId, invoiceId, type: 'invoice-ready',
+          title: 'Your invoice is ready',
+          message: 'Your payment has been confirmed and your invoice is ready to view in K&B Customer Nexus.',
+          createdAt: now(), read: false
+        });
+        transaction.create(auditRef, {
+          actorId: user.uid, actorName: user.displayName, action: 'CONFIRM_PORTAL_PAYMENT',
+          entityType: 'portal_connection_request', entityId: requestId,
+          description: clean('Confirmed ₹' + amount + ' payment and issued invoice ' + invoiceId, 240),
+          createdAt: now(), serverCreatedAt: FieldValue.serverTimestamp()
+        });
+        return { alreadyConfirmed: false };
+      });
+      send(res, 200, { confirmed: true, alreadyConfirmed: paymentResult.alreadyConfirmed, paymentId, invoiceId }); return;
+    }
+    if (path.startsWith('/api/customer-portal/requests/') && method === 'PUT') {
+      const user = await requireUser(req);
+      if (!user) { send(res, 401, { error: 'Your session has expired. Please sign in again.' }); return; }
+      if (!allow(user, ['admin'], res)) return;
+      const requestId = routeId(path, '/api/customer-portal/requests');
+      if (!/^[A-Za-z0-9_-]{1,128}$/.test(requestId)) { send(res, 400, { error: 'A valid booking request ID is required.' }); return; }
+      const body = req.body || {};
+      const status = body.status === undefined ? '' : clean(body.status, 40);
+      const adminNotes = body.adminNotes === undefined ? null : clean(body.adminNotes, 1000);
+      const appointmentProvided = Object.prototype.hasOwnProperty.call(body, 'appointmentAt');
+      const appointmentRaw = appointmentProvided ? String(body.appointmentAt || '') : null;
+      const appointmentAt = appointmentRaw ? new Date(appointmentRaw) : null;
+      if (appointmentRaw && (!appointmentAt || !Number.isFinite(appointmentAt.getTime()))) { send(res, 400, { error: 'Choose a valid appointment date and time.' }); return; }
+      if (appointmentAt && appointmentAt.getTime() <= Date.now()) { send(res, 400, { error: 'An installation appointment must be scheduled in the future. Clear the field to remove an existing appointment.' }); return; }
+      const appointmentIso = appointmentAt ? appointmentAt.toISOString() : '';
+      const allowedStatuses = ['Request Submitted','Under Admin Review','Contact Pending','Customer Contacted','Approved','Installation Scheduled','Technician Assigned','Installation Completed','Connection Activated','Rejected','Cancelled'];
+      if ((status && !allowedStatuses.includes(status)) || (!status && adminNotes === null && !appointmentProvided)) {
+        send(res, 400, { error: 'Provide a valid booking status, admin note or appointment.' }); return;
+      }
+      const requestRef = db.collection('portal_connection_requests').doc(requestId);
+      const requestSnap = await requestRef.get();
+      if (!requestSnap.exists) { send(res, 404, { error: 'Booking request not found.' }); return; }
+      const updatedAt = now();
+      const stableId = createHash('sha256').update(requestId).digest('hex').slice(0, 28);
+      const statusChanged = Boolean(status);
+      const statusEventId = 'request-status-' + stableId + '-' + createHash('sha256').update((status || 'note') + '|' + updatedAt).digest('hex').slice(0, 12);
+      const statusNotificationRef = db.collection('customer_notifications').doc(statusEventId);
+      const statusAuditRef = db.collection('audit_logs').doc();
+      const appointmentEventId = 'request-appointment-' + stableId + '-' + createHash('sha256').update(appointmentIso || 'cleared').digest('hex').slice(0, 12);
+      const appointmentNotificationRef = db.collection('customer_notifications').doc(appointmentEventId);
+      const appointmentAuditRef = db.collection('audit_logs').doc();
+      let nextStatus = status;
+      await db.runTransaction(async transaction => {
+        const latest = await transaction.get(requestRef);
+        if (!latest.exists) throw new Error('request-not-found');
+        const latestData = latest.data() || {};
+        const currentStatus = clean(latestData.status, 40);
+        nextStatus = status || (currentStatus === 'Pending' ? 'Request Submitted' : currentStatus) || 'Request Submitted';
+        const latestHistory = Array.isArray(latestData.statusHistory) ? latestData.statusHistory.slice(-29) : [];
+        transaction.update(requestRef, {
+          ...(statusChanged ? { status: nextStatus, statusHistory: [...latestHistory, { status: nextStatus, at: updatedAt, byId: user.uid, byName: user.displayName }] } : {}),
+          ...(adminNotes !== null ? { adminNotes } : {}),
+          ...(appointmentProvided ? { appointmentAt: appointmentIso || null } : {}),
+          updatedAt
+        });
+        const appointmentChanged = appointmentProvided && String(latestData.appointmentAt || '') !== appointmentIso;
+        if (statusChanged) transaction.create(statusNotificationRef, {
+          id: statusEventId, customerId: clean(latestData.customerId, 128) || ('portal-request-' + stableId), requestId,
+          type: 'booking-status', title: 'Booking request updated',
+          message: 'Your booking request status is now: ' + nextStatus + '.',
+          createdAt: updatedAt, read: false
+        });
+        if (appointmentChanged) transaction.create(appointmentNotificationRef, {
+          id: appointmentEventId, customerId: clean(latestData.customerId, 128) || ('portal-request-' + stableId), requestId,
+          type: 'installation-appointment',
+          title: appointmentIso ? 'Installation appointment scheduled' : 'Installation appointment updated',
+          message: appointmentIso ? 'Your K&B installation / visit appointment is scheduled for ' + new Date(appointmentIso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) + '.' : 'Your previous installation / visit appointment has been cleared. K&B will contact you with an update.',
+          createdAt: updatedAt, read: false
+        });
+        transaction.create(statusAuditRef, {
+          actorId: user.uid, actorName: user.displayName,
+          action: statusChanged ? 'UPDATE_PORTAL_REQUEST' : 'UPDATE_PORTAL_REQUEST_NOTE',
+          entityType: 'portal_connection_request', entityId: requestId,
+          description: clean(statusChanged ? 'Changed booking request status to ' + nextStatus : appointmentProvided ? 'Updated installation appointment for booking request' : 'Updated private admin notes for booking request', 240),
+          createdAt: updatedAt, serverCreatedAt: FieldValue.serverTimestamp()
+        });
+        if (appointmentChanged) transaction.create(appointmentAuditRef, {
+          actorId: user.uid, actorName: user.displayName, action: 'UPDATE_PORTAL_APPOINTMENT',
+          entityType: 'portal_connection_request', entityId: requestId,
+          description: clean(appointmentIso ? 'Scheduled installation / visit for ' + appointmentIso : 'Cleared installation / visit appointment', 240),
+          createdAt: updatedAt, serverCreatedAt: FieldValue.serverTimestamp()
+        });
+      });
+      send(res, 200, { updated: true, status: nextStatus, notesUpdated: adminNotes !== null, appointmentAt: appointmentIso || null }); return;
     }
 
     if (method === 'POST' && path === '/api/auth/login') {
