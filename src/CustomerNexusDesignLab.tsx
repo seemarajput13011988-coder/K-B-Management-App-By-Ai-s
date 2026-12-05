@@ -51,7 +51,7 @@ export default function CustomerNexusDesignLab() {
     { label: 'Account', icon: UserRound },
   ];
 
-  const toastTimer = useRef<ReturnType<typeof window.setTimeout> | null>(null);
+  const toastTimer = useRef<number | null>(null);
 
   useEffect(() => () => {
     if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
