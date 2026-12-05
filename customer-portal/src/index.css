@@ -5693,3 +5693,9 @@ width: 56px;
   border-color: #89a9ef;
   box-shadow: 0 0 0 3px rgba(137, 169, 239, .18);
 }
+
+
+.profile-verify-button{display:inline-flex;align-items:center;gap:7px;border:1px solid #d9e4f5;border-radius:10px;padding:9px 11px;background:#f3f7ff;color:#2b61c8;font-size:11px;font-weight:800;white-space:nowrap}
+.profile-verify-button svg{width:15px;height:15px}
+.theme-dark .profile-verify-button{background:#213653;border-color:#3b5375;color:#c7d9ff}
+@media(max-width:520px){.profile-verify-button{padding:8px;font-size:10px}}
