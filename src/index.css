@@ -2576,3 +2576,28 @@ th, td, .finance-table-wrap th, .finance-table-wrap td,
 [data-theme="dark"] .portal-request-admin-note{border-color:#34465e}
 [data-theme="dark"] .portal-request-admin-note textarea{background:#101b2b;border-color:#3b506b;color:#e5edf7}
 @media(max-width:560px){.portal-request-admin-note{align-items:stretch;flex-direction:column}.portal-request-admin-note .btn{align-self:flex-start}}
+
+
+/* Language picker: avoid the tiny native focus rectangle around the selected locale.
+   Keep a visible focus ring on the whole control for keyboard users. */
+.language-control{position:relative;isolation:isolate;outline:none;-webkit-tap-highlight-color:transparent}
+.language-control select,
+.language-control select:hover,
+.language-control select:active,
+.language-control select:focus,
+.language-control select:focus-visible{
+  appearance:none;-webkit-appearance:none;
+  border:0!important;outline:0!important;box-shadow:none!important;
+  background:transparent!important;border-radius:0!important;
+  -webkit-tap-highlight-color:transparent;
+}
+.language-control:focus-within{outline:0}
+.language-control:has(select:focus-visible){outline:2px solid #5b9be8;outline-offset:2px}
+[data-theme="dark"] .language-control:has(select:focus-visible){outline-color:#8bc5ff}
+.language-control select option{background:#fff;color:#26364d}
+[data-theme="dark"] .language-control select option{background:#162235;color:#e5ebf4}
+
+/* Consistent tap feedback without a persistent rectangular text selection. */
+button, a, .row-action, .btn{-webkit-tap-highlight-color:transparent}
+button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
+button:focus-visible,a:focus-visible{outline:2px solid #5b9be8;outline-offset:2px}
