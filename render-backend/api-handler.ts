@@ -805,7 +805,6 @@ export async function apiHandler(req: any, res: any) {
         const requestRef = db.collection('portal_booking_requests').doc(requestId);
         const requestSnap = await requestRef.get();
         if (!requestSnap.exists) { send(res, 404, { error: 'Booking request not found.' }); return; }
-        const existing = requestSnap.data() || {};
         const updatedAt = now();
         const history = Array.isArray(existing.statusHistory) ? existing.statusHistory.slice(-29) : [];
         const stableId = createHash('sha256').update(requestId).digest('hex').slice(0, 28);
