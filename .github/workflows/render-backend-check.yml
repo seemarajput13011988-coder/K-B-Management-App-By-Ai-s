@@ -202,7 +202,7 @@ jobs:
           # Valid-shaped but unknown references must return the same not-found response
           # without revealing whether the supplied phone belongs to a real customer.
           for path in "/api/portal/connection-requests/track" "/api/portal/invoices/lookup" "/api/portal/notifications/lookup"; do
-            status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-portal-privacy.json -w '%{http_code}' -X POST "$base$path" -H 'Content-Type: application/json' --data '{"requestId":"__kb_smoke_unknown_request__","phone":"0000000000"}')
+            status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-portal-privacy.json -w '%{http_code}' -X POST "$base$path" -H 'Content-Type: application/json' --data '{"requestId":"kb-smoke-unknown-request-2026","phone":"0000000000"}')
             if [ "$status" != "404" ]; then
               cat /tmp/kb-portal-privacy.json
               echo "::error::Expected unknown customer reference at $path to return privacy-preserving HTTP 404, received HTTP $status."
