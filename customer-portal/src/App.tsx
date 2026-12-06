@@ -319,6 +319,7 @@ function App() {
         plans: items,
         heroImages: Array.isArray(content.heroImages) ? content.heroImages : defaultPortalContent.heroImages,
         institutionImages: Array.isArray(content.institutionImages) ? content.institutionImages : defaultPortalContent.institutionImages,
+        awardImages: Array.isArray(content.awardImages) ? content.awardImages : defaultPortalContent.awardImages,
         promo: { ...defaultPortalContent.promo, ...(content.promo || {}) },
       });
       setPlanSource('management-nexus');
@@ -879,6 +880,21 @@ function App() {
             {portalContent.institutionImages.map((image, index) => (
               <figure className="institution-photo-card" key={image.path || image.src || index}>
                 <img src={image.src} alt={image.alt || 'K&B institutional connectivity project'} loading="lazy" />
+                {image.alt && <figcaption>{image.alt}</figcaption>}
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
+      {portalContent.awardImages.length > 0 && (
+        <section className="institution-photo-gallery awards-photo-gallery" aria-labelledby="awards-photo-gallery-title">
+          <div className="section-heading">
+            <div><span className="eyebrow">K&amp;B ACHIEVEMENTS</span><h2 id="awards-photo-gallery-title">Awards and recognition</h2><p>Original award photos supplied by K&amp;B, displayed without changing award names or details.</p></div>
+          </div>
+          <div className="institution-photo-grid">
+            {portalContent.awardImages.map((image, index) => (
+              <figure className="institution-photo-card" key={image.path || image.src || index}>
+                <img src={image.src} alt={image.alt || 'Original K&B award and recognition photo'} loading="lazy" />
                 {image.alt && <figcaption>{image.alt}</figcaption>}
               </figure>
             ))}
