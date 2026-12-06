@@ -874,7 +874,7 @@ function App() {
           <small>After K&amp;B confirms payment</small>
           <ChevronRight size={17} />
         </button>
-        <button className="quick-card" onClick={() => setModal('booking')}>
+        <button className="quick-card" onClick={() => openPlan(selectedPlan)}>
           <span className="quick-icon orange">
             <Plus />
           </span>
@@ -1590,10 +1590,7 @@ function App() {
               </ul>
               <button
                 className="primary-button full"
-                onClick={() => {
-                  setModal('booking');
-                  setBookingStep(1);
-                }}
+                onClick={() => openPlan(selectedPlan)}
               >
                 Select this plan <ChevronRight />
               </button>
