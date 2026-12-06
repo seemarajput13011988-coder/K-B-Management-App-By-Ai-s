@@ -208,6 +208,7 @@ function App() {
   }, []);
   const [tab, setTab] = useState<Tab>('Home');
   const [modal, setModal] = useState<Modal>(() => window.location.hash.startsWith('#admin-sso=') ? 'admin' : null);
+  const [resumeBookingAfterSignIn, setResumeBookingAfterSignIn] = useState(false);
   const [managementHandoffToken] = useState(() => {
     const hash = window.location.hash;
     if (!hash.startsWith('#admin-sso=')) return '';
@@ -436,8 +437,12 @@ function App() {
       setOtpConfirmation(null);
       setOtpCode('');
       setOtpError('');
-      setModal(null);
-      toast('Your mobile number is verified with Firebase.');
+      const resumeBooking = resumeBookingAfterSignIn;
+      setResumeBookingAfterSignIn(false);
+      setModal(resumeBooking ? 'booking' : null);
+      toast(resumeBooking
+        ? 'Your mobile number is verified. Continue completing your booking.'
+        : 'Your mobile number is verified with Firebase.');
     } catch (error) {
       const code = typeof error === 'object' && error && 'code' in error ? String((error as {code?:unknown}).code) : '';
       setOtpError(code === 'auth/invalid-verification-code' || code === 'auth/code-expired'
@@ -452,6 +457,7 @@ function App() {
     try {
       await signOut(customerAuth);
       // Immediately close the signed-in UI; onAuthStateChanged clears customer-specific state.
+      setResumeBookingAfterSignIn(false);
       setFirebaseUser(null);
       setModal(null);
       toast('You have signed out.');
@@ -513,10 +519,12 @@ function App() {
     setBookingRequestSubmitted(false);
     setBookingRequestId('');
     if (!firebaseUser?.phoneNumber?.startsWith('+91')) {
+      setResumeBookingAfterSignIn(true);
       setModal('login');
       toast('Sign in with your verified +91 mobile number to continue booking this plan.');
       return;
     }
+    setResumeBookingAfterSignIn(false);
     setModal('booking');
   };
 
@@ -1347,6 +1355,7 @@ function App() {
     const close = () => {
       if (modal === 'booking') setBookingTermsAccepted(false);
       if (modal === 'login') {
+        setResumeBookingAfterSignIn(false);
         recaptchaVerifierRef.current?.clear();
         recaptchaVerifierRef.current = null;
         setOtpConfirmation(null);
