@@ -196,7 +196,7 @@ export default function AdminStudio({ managementSessionToken, initialContent, on
       const saved = response.data?.content as PortalContent;
       setDraft(saved);
       onPublished(saved);
-      setMessage('Campaign text, promotional images, institution photos and Discover K&B video published. Live plan details remain controlled by Management Nexus.');
+      setMessage('Campaign text, promotional images, institution photos, original award photos and Discover K&B video published. Live plan details remain controlled by Management Nexus.');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Could not save changes.');
     } finally {
@@ -217,7 +217,7 @@ export default function AdminStudio({ managementSessionToken, initialContent, on
     setImageUrl('');
   };
 
-  const uploadImage = async (file?: File, target: 'hero' | 'institution' = 'hero') => {
+  const uploadImage = async (file?: File, target: 'hero' | 'institution' | 'award' = 'hero') => {
     if (!file || !token) return;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       setMessage('Choose a JPG, PNG or WebP image.');
@@ -248,8 +248,14 @@ export default function AdminStudio({ managementSessionToken, initialContent, on
       const image = { ...uploaded, alt: file.name.replace(/\\.[^.]+$/, '').replace(/[-_]+/g, ' ').slice(0, 180) };
       setDraft(current => target === 'institution'
         ? ({ ...current, institutionImages: [...current.institutionImages, image] })
-        : ({ ...current, heroImages: [...current.heroImages, image] }));
-      setMessage(target === 'institution' ? 'Institution photo uploaded. Save changes to publish the gallery.' : 'Image uploaded. Save changes to publish it in the carousel.');
+        : target === 'award'
+          ? ({ ...current, awardImages: [...current.awardImages, image] })
+          : ({ ...current, heroImages: [...current.heroImages, image] }));
+      setMessage(target === 'institution'
+        ? 'Institution photo uploaded. Save changes to publish the gallery.'
+        : target === 'award'
+          ? 'Original award photo uploaded. Save changes to publish it without altering its details.'
+          : 'Image uploaded. Save changes to publish it in the carousel.');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Image upload failed.');
     } finally {
@@ -266,6 +272,17 @@ export default function AdminStudio({ managementSessionToken, initialContent, on
     }
     for (const file of selected) await uploadImage(file, 'institution');
     setMessage(selected.length + ' institution photo(s) uploaded. Save changes to publish the gallery.');
+  };
+
+  const uploadAwardImages = async (files: FileList | null) => {
+    const selected = Array.from(files || []);
+    if (!selected.length) return;
+    if (draft.awardImages.length + selected.length > 10) {
+      setMessage('The awards gallery supports up to 10 original photos.');
+      return;
+    }
+    for (const file of selected) await uploadImage(file, 'award');
+    setMessage(selected.length + ' original award photo(s) uploaded. Save changes to publish them unchanged.');
   };
 
   const uploadVideo = async (file?: File) => {
@@ -468,6 +485,24 @@ export default function AdminStudio({ managementSessionToken, initialContent, on
         <label className="kb-admin-upload">
           <ImagePlus size={19} /><span><b>Upload institution photos</b><small>Select multiple JPG, PNG or WebP files · up to 5 MB each · maximum 20</small></span><Upload size={17} />
           <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy} onChange={event => { const files = event.target.files; event.target.value = ''; void uploadInstitutionImages(files); }} />
+        </label>
+      </section>
+
+      <section className="kb-admin-section">
+        <div className="kb-admin-section-head"><div><span>05 · AWARDS &amp; RECOGNITION</span><h4>Original award photos</h4></div><small>{draft.awardImages.length} photos</small></div>
+        <p className="kb-admin-helper">Upload the original award photos. The portal displays the files as supplied and does not generate or rewrite award names, dates or details.</p>
+        <div className="kb-admin-image-grid">
+          {draft.awardImages.map((image, index) => (
+            <div className="kb-admin-image-item" key={image.path || image.src}>
+              <img src={image.src} alt={image.alt || 'Original award photo'} />
+              <span>{image.alt || 'Award photo'}</span>
+              <button type="button" aria-label={'Remove award photo ' + (index + 1)} disabled={busy} onClick={() => setDraft(current => ({ ...current, awardImages: current.awardImages.filter((_, i) => i !== index) }))}><X size={15} /></button>
+            </div>
+          ))}
+        </div>
+        <label className="kb-admin-upload">
+          <ImagePlus size={19} /><span><b>Upload original award photos</b><small>Select multiple JPG, PNG or WebP files · up to 5 MB each · maximum 10</small></span><Upload size={17} />
+          <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy} onChange={event => { const files = event.target.files; event.target.value = ''; void uploadAwardImages(files); }} />
         </label>
       </section>
 
