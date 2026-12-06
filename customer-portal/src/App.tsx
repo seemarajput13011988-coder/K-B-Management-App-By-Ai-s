@@ -675,6 +675,17 @@ function App() {
           <span className="spark s2">✧</span>
         </div>
       </section>
+      <section className="recognition-card" aria-labelledby="recognition-title">
+        <div className="recognition-copy">
+          <span className="eyebrow">K&amp;B MILESTONES</span>
+          <h2 id="recognition-title">Built through trust and recognition.</h2>
+          <p>These are original photographs of K&amp;B’s framed appreciation and recognition certificates, shared by the K&amp;B team.</p>
+          <span className="recognition-caption"><ShieldCheck size={15} /> Original K&amp;B certificate photograph</span>
+        </div>
+        <div className="recognition-photo">
+          <img src="/media/kb-awards-original.webp" alt="Original K&B NET SERVICE photograph showing five framed appreciation and recognition certificates" loading="lazy" />
+        </div>
+      </section>
       {portalContent.promo.active && (
         <section className="kb-offer-banner">
           <span className="kb-offer-icon"><Sparkles size={25} /></span>
@@ -733,7 +744,7 @@ function App() {
         <div className="invoice-empty-state">
           <span className="quick-icon blue"><Router size={24} /></span>
           <h3>Your connection details will appear here</h3>
-          <p>This portal does not yet have a verified customer sign-in session. No sample customer ID, plan, renewal date or usage is presented as real account information.</p>
+          <p>{firebaseUser ? 'Your mobile number is verified. K&B will link your confirmed service record before showing plan, renewal or usage information.' : 'Verify your mobile number to begin a secure account session. No sample customer ID, plan, renewal date or usage is presented as real account information.'}</p>
           <button className="primary-button" onClick={() => setModal('login')}>Verify mobile <ChevronRight size={16} /></button>
         </div>
       </section>
@@ -791,7 +802,7 @@ function App() {
       <div className="invoice-empty-state">
         <span className="quick-icon blue"><Router size={24} /></span>
         <h3>No verified connection is linked yet</h3>
-        <p>Customer sign-in is not active in this deployment. We will show your real plan, installation address, router information, data usage and subscription history only after a secure account connection is available.</p>
+        <p>{firebaseUser ? 'Your mobile number is verified, but a matching K&B service record has not been linked yet. We will show your plan, installation address, router information, data usage and subscription history only after the service record is confirmed.' : 'Verify your mobile number to begin a secure account session. We will show your real plan, installation address, router information, data usage and subscription history only after the service record is confirmed.'}</p>
         <button className="primary-button" onClick={() => setModal('login')}>Verify mobile <ChevronRight size={16} /></button>
       </div>
       <section className="request-tracker-card" aria-labelledby="request-tracker-title">
