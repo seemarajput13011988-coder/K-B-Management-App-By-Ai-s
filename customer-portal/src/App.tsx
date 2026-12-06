@@ -1730,9 +1730,8 @@ function App() {
                   <span><CheckCircle2 size={38} /></span>
                   <h3>Request sent to K&amp;B</h3>
                   <p>Your connection request has been saved in K&amp;B Management Nexus for administrator review.</p>
-                  {bookingRequestId && <p className="request-reference">Request reference: <b>{bookingRequestId}</b></p>}
                   <p className="fine-print">This is a connection request, not an active customer account or invoice. K&amp;B will confirm coverage, installation details and final charges before activation. No payment has been collected.</p>
-                  <button className="primary-button full" onClick={() => { setModal(null); setBookingRequestSubmitted(false); setBookingRequestId(''); }}>Done</button>
+                  <button className="primary-button full" onClick={() => { setModal(null); setBookingRequestSubmitted(false); }}>Done</button>
                 </div>
               ) : (
                 <>
