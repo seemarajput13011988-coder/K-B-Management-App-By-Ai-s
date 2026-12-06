@@ -83,8 +83,8 @@ const cleanText = (value: unknown, max = 300) =>
 const validMoney = (value: unknown) =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1000000;
 const portalLookupRateLimits = new Map<string, { count: number; resetAt: number }>();
-const allowPortalLookup = (request: { ip?: string; socket?: { remoteAddress?: string } }) => {
-  const key = request.ip || request.socket?.remoteAddress || 'unknown';
+const allowPortalLookup = (request: { ip?: string; socket?: { remoteAddress?: string } }, scope: 'track' | 'invoice' | 'notifications') => {
+  const key = scope + ':' + (request.ip || request.socket?.remoteAddress || 'unknown');
   const now = Date.now();
   let bucket = portalLookupRateLimits.get(key);
   if (!bucket || bucket.resetAt <= now) {
@@ -624,7 +624,7 @@ export const handler = router({
   // Return a deliberately small, customer-safe projection; never expose admin notes,
   // addresses, internal IDs, or other customers' records.
   'POST /api/portal/connection-requests/track': [async ({ body, request: httpRequest }) => {
-    if (!allowPortalLookup(httpRequest)) return error('Too many lookup attempts. Please wait a minute and try again.', 429);
+    if (!allowPortalLookup(httpRequest, 'track')) return error('Too many lookup attempts. Please wait a minute and try again.', 429);
     const input = (body || {}) as Record<string, unknown>;
     const requestId = cleanText(input.requestId, 128);
     const phone = cleanText(input.phone, 10);
