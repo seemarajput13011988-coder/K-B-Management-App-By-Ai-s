@@ -6,7 +6,7 @@ on:
     paths: ["render-backend/**", "ai-server/**", "src/**", "package.json", "package-lock.json", ".github/workflows/render-backend-check.yml", ".github/workflows/ota-release.yml"]
   pull_request:
     branches: [main, fixes-session-gps-ui-2026-11-06, render-backend-migration]
-    paths: ["render-backend/**", "src/**", "package.json", "package-lock.json"]
+    paths: ["render-backend/**", "ai-server/**", "src/**", "package.json", "package-lock.json"]
 jobs:
   backend:
     runs-on: ubuntu-latest
