@@ -10,6 +10,8 @@ on:
       - 'index.html'
       - 'package.json'
       - 'vite.config.*'
+      - 'firebase.json'
+      - 'firestore.rules'
       - '.github/workflows/firebase-hosting-deploy.yml'
 
 permissions:
@@ -46,6 +48,19 @@ jobs:
         run: |
           npx tsc --noEmit
           npm run build
+
+      - name: Configure Firebase service account for Firestore rules
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KANDB_NET_SEVICE }}
+        run: |
+          set -euo pipefail
+          test -n "$FIREBASE_SERVICE_ACCOUNT_JSON" || (echo "Missing Firebase deployment service account secret." && exit 1)
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-service-account.json"
+          node -e "const fs=require('node:fs'); const c=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/firebase-service-account.json','utf8')); if(c.type!=='service_account'||c.project_id!=='kandb-net-sevice') throw new Error('Firebase service account project mismatch.'); console.log('Firebase deployment identity validated.');"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
+
+      - name: Deploy Firestore security rules
+        run: npx --yes firebase-tools deploy --only firestore:rules --project kandb-net-sevice --non-interactive
 
       - name: Deploy production Hosting site
         uses: FirebaseExtended/action-hosting-deploy@v0
