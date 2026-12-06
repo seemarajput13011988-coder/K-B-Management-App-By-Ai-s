@@ -205,6 +205,8 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   const [portalRequests, setPortalRequests] = useState<any[]>([]);
   const [portalPlanChangeRequests, setPortalPlanChangeRequests] = useState<any[]>([]);
   const [portalAppointmentDrafts, setPortalAppointmentDrafts] = useState<Record<string, string>>({});
+  const [portalTechnicianDrafts, setPortalTechnicianDrafts] = useState<Record<string, string>>({});
+  const [portalAdminNoteDrafts, setPortalAdminNoteDrafts] = useState<Record<string, string>>({});
   const [portalPaymentAmounts, setPortalPaymentAmounts] = useState<Record<string, string>>({});
   const [portalPaymentMethods, setPortalPaymentMethods] = useState<Record<string, string>>({});
   const [portalPaymentDates, setPortalPaymentDates] = useState<Record<string, string>>({});
@@ -1280,6 +1282,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                       {request.appointmentAt && <small>Appointment: {dateLabel(request.appointmentAt)}</small>}
                       {request.adminNotes && <p>{request.adminNotes}</p>}
                       {request.notes && <p>{request.notes}</p>}
+                      {request.assignedTechnicianName && <small>Assigned technician: <b>{request.assignedTechnicianName}</b></small>}
                     </div>
                     <div className="portal-request-actions">
                       {!request.customerId && !['Rejected', 'Cancelled', 'Converted'].includes(String(request.status || '')) && <button className="btn primary compact" onClick={async () => { try { await api.post('/api/portal/connection-requests/' + encodeURIComponent(request.id) + '/convert', {}); flash('Request converted to an inactive customer record. Confirm service details before activation.'); await load(true); } catch (error) { flash(error instanceof Error ? error.message : 'Could not convert this request.'); } }}>Convert to customer</button>}
@@ -1287,6 +1290,27 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                       {!['Rejected', 'Cancelled', 'Connection Activated'].includes(String(request.status || '')) && <button className="btn danger compact" onClick={() => void updatePortalRequestStatus(request.id, 'Rejected')}>Reject</button>}
                     </div>
                     {!['Rejected', 'Cancelled'].includes(String(request.status || '')) && (
+                      <div className="portal-request-scheduling">
+                        <label>Assign installation technician
+                          <select value={portalTechnicianDrafts[request.id] ?? request.assignedTechnicianId ?? ''} onChange={event => setPortalTechnicianDrafts(current => ({ ...current, [request.id]: event.target.value }))}>
+                            <option value="">Unassigned</option>
+                            {staff.filter(member => member.active).map(member => <option key={member.id} value={member.id}>{member.displayName}</option>)}
+                          </select>
+                        </label>
+                        <label>Private admin notes
+                          <textarea rows={2} maxLength={1000} value={portalAdminNoteDrafts[request.id] ?? request.adminNotes ?? ''} onChange={event => setPortalAdminNoteDrafts(current => ({ ...current, [request.id]: event.target.value }))} placeholder="Internal notes for K&B staff only" />
+                        </label>
+                        <button className="btn secondary compact" onClick={async () => {
+                          try {
+                            await api.put('/api/customer-portal/requests/' + encodeURIComponent(request.id), {
+                              assignedTechnicianId: portalTechnicianDrafts[request.id] ?? request.assignedTechnicianId ?? '',
+                              adminNotes: portalAdminNoteDrafts[request.id] ?? request.adminNotes ?? ''
+                            });
+                            flash('Technician assignment and private notes saved.');
+                            await load(true);
+                          } catch (error) { flash(error instanceof Error ? error.message : 'Could not save technician assignment and notes.'); }
+                        }}>Save assignment & notes</button>
+                      </div>
                       <div className="portal-request-scheduling">
                         <label>Installation / visit time
                           <input type="datetime-local" value={portalAppointmentDrafts[request.id] ?? (request.appointmentAt ? new Date(request.appointmentAt).toISOString().slice(0, 16) : '')} onChange={event => setPortalAppointmentDrafts(current => ({ ...current, [request.id]: event.target.value }))} />
