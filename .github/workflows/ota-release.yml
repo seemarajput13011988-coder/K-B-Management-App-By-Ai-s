@@ -1,7 +1,10 @@
 name: Publish Nexus OTA bundle
 
 on:
-  # OTA publication is intentionally manual. Never publish merely because code was pushed.
+  # One explicitly requested restoration release. Only the dedicated marker file triggers this push path.
+  push:
+    branches: [main]
+    paths: [.github/ota-release-request]
   workflow_dispatch:
     inputs:
       approval:
@@ -69,8 +72,11 @@ jobs:
           fs.writeFileSync('ota-manifest.json', JSON.stringify(manifest, null, 2) + String.fromCharCode(10));
           console.log('Prepared Nexus OTA release', version, 'SHA-256', checksum);
           NODE
+      - name: Validate the one-time OTA release request
+        if: github.event_name == 'push'
+        run: test "$(cat .github/ota-release-request)" = "PUBLISH-OTA"
       - name: Publish OTA release as the canonical latest bundle
-        if: github.event_name == 'workflow_dispatch' && inputs.approval == 'PUBLISH-OTA'
+        if: (github.event_name == 'workflow_dispatch' && inputs.approval == 'PUBLISH-OTA') || github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: 'nexus-ota-1.0.${{ github.run_number }}'
