@@ -9,7 +9,7 @@ export default function SiteHeader({ language, onLanguageChange, appearance, onT
         <span><b>K&B Customer Nexus</b><small>POWERED BY K&B NET SERVICE</small></span>
       </button>
       <div className="header-actions">
-        <span className="online-pill preview-pill"><i aria-hidden="true" /> Portal preview</span>
+        <span className="online-pill preview-pill"><i aria-hidden="true" /> K&amp;B NETWORK</span>
         <label className="language-picker" aria-label="Language">
           <Globe size={15} aria-hidden="true" />
           <select value={language} aria-label="Language" onChange={event => onLanguageChange(event.target.value as Language)}>
