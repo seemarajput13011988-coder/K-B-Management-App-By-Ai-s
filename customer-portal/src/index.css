@@ -5834,3 +5834,13 @@ width: 56px;
 .auth-options button:disabled, .primary-button:disabled, .auth-mode-switch:disabled { opacity:.58; cursor:not-allowed; }
 #customer-otp-code { width:100%; min-height:48px; border:1px solid #dce4ef; border-radius:12px; padding:12px 14px; background:#fbfcff; color:#24344e; font-size:18px; font-weight:700; letter-spacing:.28em; text-align:center; }
 .theme-dark #customer-otp-code { background:#101a2a; border-color:#34435c; color:#edf3ff; }
+
+
+/* Original K&B recognition media block. */
+.recognition-card { display:grid; grid-template-columns:minmax(0, .82fr) minmax(0, 1.18fr); gap:clamp(18px, 3vw, 34px); align-items:center; padding:clamp(18px, 3vw, 30px); border:1px solid rgba(104,132,171,.16); border-radius:24px; background:linear-gradient(135deg, var(--surface, #fff) 0%, rgba(235,244,255,.78) 100%); box-shadow:0 18px 48px rgba(34,63,104,.08); }
+.recognition-copy h2 { margin:8px 0 10px; font-size:clamp(22px, 3vw, 32px); line-height:1.12; letter-spacing:-.035em; color:var(--text, #1c2b43); }
+.recognition-copy p { margin:0; max-width:38ch; color:var(--muted, #68788f); line-height:1.65; }
+.recognition-caption { display:inline-flex; align-items:center; gap:7px; margin-top:18px; color:var(--accent, #287b67); font-size:12px; font-weight:700; }
+.recognition-photo { overflow:hidden; border-radius:17px; background:#f4e7e7; border:1px solid rgba(40,58,82,.1); }
+.recognition-photo img { display:block; width:100%; height:auto; aspect-ratio:4 / 3; object-fit:cover; }
+@media (max-width:680px) { .recognition-card { grid-template-columns:1fr; gap:16px; border-radius:20px; } .recognition-photo img { aspect-ratio:4 / 3; } }
