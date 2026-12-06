@@ -1,28 +1,13 @@
 name: Publish Nexus OTA bundle
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'src/**'
-      - 'public/**'
-      - 'scripts/**'
-      - 'index.html'
-      - 'package.json'
-      - 'vite.config.ts'
-      - 'capacitor.config.ts'
-      - '.github/workflows/ota-release.yml'
-  pull_request:
-    branches: [main]
-    paths:
-      - 'src/**'
-      - 'public/**'
-      - 'scripts/**'
-      - 'index.html'
-      - 'package.json'
-      - 'vite.config.ts'
-      - 'capacitor.config.ts'
-      - '.github/workflows/ota-release.yml'
+  # OTA publication is intentionally manual. Never publish merely because code was pushed.
+  workflow_dispatch:
+    inputs:
+      approval:
+        description: 'Type PUBLISH-OTA after reviewing the release contents'
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -85,7 +70,7 @@ jobs:
           console.log('Prepared Nexus OTA release', version, 'SHA-256', checksum);
           NODE
       - name: Publish OTA release as the canonical latest bundle
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[skip-ota]')
+        if: github.event_name == 'workflow_dispatch' && inputs.approval == 'PUBLISH-OTA'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: 'nexus-ota-1.0.${{ github.run_number }}'
