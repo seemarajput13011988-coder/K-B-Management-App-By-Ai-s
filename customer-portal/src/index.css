@@ -5770,3 +5770,36 @@ width: 56px;
   .invoice-empty-state, .request-tracker-card { padding: 16px; border-radius: 15px; }
   .request-tracker-status b { font-size: 14px; }
 }
+
+
+/* Customer invoice lookup and print-ready bill. */
+.invoice-lookup { display:flex; flex-direction:column; gap:11px; }
+.invoice-lookup > label { margin:3px 0 -6px; color:#35445e; font-size:11px; font-weight:800; }
+.invoice-lookup > input { width:100%; min-width:0; box-sizing:border-box; padding:12px 13px; border:1px solid #dce4ef; border-radius:11px; background:#fbfcff; color:#24344e; font:inherit; font-size:13px; }
+.customer-invoice { display:flex; flex-direction:column; gap:14px; padding:20px; border:1px solid #dce5f0; border-radius:16px; background:#fff; color:#263650; }
+.customer-invoice-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding-bottom:13px; border-bottom:1px solid #e7edf5; }
+.customer-invoice-head h3 { margin:4px 0 0; color:#1d2d47; font-size:18px; }
+.paid-stamp { padding:6px 10px; border:1px solid #a8ddbf; border-radius:8px; color:#16804a; background:#effaf3; font-size:10px; font-weight:900; letter-spacing:1px; }
+.customer-invoice-meta { display:grid; grid-template-columns:1fr auto; gap:7px 12px; font-size:11px; }
+.customer-invoice-meta span { color:#7b8aa0; }
+.customer-invoice-meta b { color:#35445e; text-align:right; overflow-wrap:anywhere; }
+.customer-invoice-party { display:flex; flex-direction:column; gap:4px; padding:12px; border-radius:11px; background:#f6f8fc; }
+.customer-invoice-party b { color:#263650; font-size:13px; }
+.customer-invoice-party span { color:#64738a; font-size:11px; overflow-wrap:anywhere; }
+.customer-invoice-line,.customer-invoice-total { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; font-size:12px; }
+.customer-invoice-line span { color:#52627b; }
+.customer-invoice-line b,.customer-invoice-total b { color:#243a5c; white-space:nowrap; }
+.customer-invoice-total { padding-top:13px; border-top:1px solid #e5ebf3; font-weight:800; }
+.customer-invoice-total b { font-size:19px; }
+.customer-invoice-note { margin:0; color:#71809a; font-size:10px; line-height:1.5; }
+.theme-dark .invoice-lookup > label { color:#d1dced; }
+.theme-dark .invoice-lookup > input { background:#101a2a; border-color:#34435c; color:#edf3ff; }
+.theme-dark .customer-invoice { background:#fff; color:#263650; }
+.theme-dark .customer-invoice-head h3,.theme-dark .customer-invoice-party b { color:#1d2d47; }
+@media print {
+  @page { size:A4; margin:16mm; }
+  body * { visibility:hidden !important; }
+  .print-invoice,.print-invoice * { visibility:visible !important; }
+  .print-invoice { position:absolute !important; left:0 !important; top:0 !important; width:100% !important; box-sizing:border-box !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; }
+  .print-invoice .no-print { display:none !important; }
+}
