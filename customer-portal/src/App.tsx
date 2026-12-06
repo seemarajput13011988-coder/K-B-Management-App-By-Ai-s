@@ -809,11 +809,11 @@ function App() {
       <div className="agent-call-card">
         <div className="agent-call-icon"><Phone size={21} /></div>
         <div>
-          <b>Talk to your assigned support agent</b>
-          <small>Request a callback. Your agent's verified number and private calling PIN will appear after Management Nexus assignment.</small>
+          <b>Contact K&amp;B support</b>
+          <small>Call K&amp;B directly or open the official contact page.</small>
         </div>
         <button onClick={() => setModal('callback')}>
-          Request call <ChevronRight size={16} />
+          Contact support <ChevronRight size={16} />
         </button>
       </div>
       <div className="contact-strip">
@@ -1000,7 +1000,7 @@ function App() {
                               : modal === 'advisor'
                                 ? 'K&B AI plan advisor'
                                 : modal === 'callback'
-                                  ? 'Request an agent call'
+                                  ? 'Contact K&B support'
                                   : modal === 'terms'
                                     ? 'Terms & booking protocol'
                                     : modal === 'admin'
