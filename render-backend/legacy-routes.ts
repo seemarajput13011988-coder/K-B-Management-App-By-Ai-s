@@ -82,6 +82,22 @@ const cleanText = (value: unknown, max = 300) =>
   typeof value === 'string' ? value.trim().slice(0, max) : '';
 const validMoney = (value: unknown) =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1000000;
+const portalLookupRateLimits = new Map<string, { count: number; resetAt: number }>();
+const allowPortalLookup = (request: { ip?: string; socket?: { remoteAddress?: string } }) => {
+  const key = request.ip || request.socket?.remoteAddress || 'unknown';
+  const now = Date.now();
+  let bucket = portalLookupRateLimits.get(key);
+  if (!bucket || bucket.resetAt <= now) {
+    bucket = { count: 0, resetAt: now + 60_000 };
+    portalLookupRateLimits.set(key, bucket);
+  }
+  if (bucket.count >= 30) return false;
+  bucket.count += 1;
+  if (portalLookupRateLimits.size > 5000) {
+    for (const [entry, value] of portalLookupRateLimits) if (value.resetAt <= now) portalLookupRateLimits.delete(entry);
+  }
+  return true;
+};
 const safeUser = (user: UserRecord): SafeUser => ({
   id: user.id,
   userId: user.userId,
@@ -607,7 +623,8 @@ export const handler = router({
   // returned at submission and the same mobile number used for that request.
   // Return a deliberately small, customer-safe projection; never expose admin notes,
   // addresses, internal IDs, or other customers' records.
-  'POST /api/portal/connection-requests/track': [async ({ body }) => {
+  'POST /api/portal/connection-requests/track': [async ({ body, request }) => {
+    if (!allowPortalLookup(request)) return error('Too many lookup attempts. Please wait a minute and try again.', 429);
     const input = (body || {}) as Record<string, unknown>;
     const requestId = cleanText(input.requestId, 128);
     const phone = cleanText(input.phone, 10);
@@ -657,7 +674,8 @@ export const handler = router({
   // Customer invoice lookup is bound to the private request reference and the
   // same mobile number used to create the request. Only customer-safe bill fields
   // are returned; internal payment and audit records remain server-side.
-  'POST /api/portal/invoices/lookup': [async ({ body }) => {
+  'POST /api/portal/invoices/lookup': [async ({ body, request }) => {
+    if (!allowPortalLookup(request)) return error('Too many lookup attempts. Please wait a minute and try again.', 429);
     const input = (body || {}) as Record<string, unknown>;
     const requestId = cleanText(input.requestId, 128);
     const phone = cleanText(input.phone, 10);
@@ -694,7 +712,8 @@ export const handler = router({
 
   // Customer notifications are disclosed only after the request reference and
   // matching mobile number are verified. No cross-customer inbox is exposed.
-  'POST /api/portal/notifications/lookup': [async ({ body }) => {
+  'POST /api/portal/notifications/lookup': [async ({ body, request }) => {
+    if (!allowPortalLookup(request)) return error('Too many lookup attempts. Please wait a minute and try again.', 429);
     const input = (body || {}) as Record<string, unknown>;
     const requestId = cleanText(input.requestId, 128);
     const phone = cleanText(input.phone, 10);
