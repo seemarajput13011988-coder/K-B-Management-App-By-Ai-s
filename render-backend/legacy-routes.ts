@@ -406,7 +406,9 @@ function validPortalCampaignContent(value: unknown): value is Record<string, any
       typeof promo.body !== 'string' || promo.body.length > 500 ||
       typeof promo.badge !== 'string' || promo.badge.length > 60 ||
       typeof promo.cta !== 'string' || promo.cta.length > 50 ||
-      typeof promo.active !== 'boolean') return false;
+      typeof promo.active !== 'boolean' ||
+      (promo.videoUrl !== undefined && (typeof promo.videoUrl !== 'string' || promo.videoUrl.length > 3000 ||
+        (promo.videoUrl !== '' && !/^https:\/\//i.test(promo.videoUrl))))) return false;
   return content.heroImages.every((image: any) =>
     image && typeof image.src === 'string' && image.src.length <= 3000 &&
     (image.path
@@ -522,6 +524,42 @@ export const handler = router({
     if (!validPortalCampaignContent(body?.content)) return error('Some campaign text or image details are invalid. Review the fields and try again.', 400);
     await savePortalCampaignContent(body.content);
     return json({ saved: true, content: await readPortalCampaignContent() });
+  }],
+
+  'POST /api/admin/video': [async ({ body }) => {
+    if (!await portalAdminSessionValid(body?.token)) return error('Admin session expired. Sign in again.', 401);
+    const contentType = cleanText(body?.contentType, 40).toLowerCase();
+    const contentBase64 = typeof body?.contentBase64 === 'string' ? body.contentBase64 : '';
+    if (contentType !== 'video/mp4' || !contentBase64 || contentBase64.length > 42_000_000 ||
+        !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(contentBase64)) {
+      return error('Choose a genuine MP4 video up to 30 MB.', 400);
+    }
+    const bytes = Buffer.from(contentBase64, 'base64');
+    if (!bytes.length || bytes.length > 30 * 1024 * 1024 ||
+        bytes.length < 12 || bytes.subarray(4, 8).toString('ascii') !== 'ftyp') {
+      return error('The selected file is not a valid MP4 video under 30 MB.', 400);
+    }
+    const bucket = firebaseStorage.bucket();
+    const objectPath = 'portal-media/video/' + randomBytes(16).toString('hex') + '.mp4';
+    const downloadToken = randomBytes(32).toString('hex');
+    try {
+      await bucket.file(objectPath).save(bytes, {
+        resumable: false,
+        validation: 'md5',
+        metadata: {
+          contentType: 'video/mp4',
+          cacheControl: 'public, max-age=31536000, immutable',
+          metadata: { firebaseStorageDownloadTokens: downloadToken },
+        },
+      });
+      const src = 'https://firebasestorage.googleapis.com/v0/b/' +
+        encodeURIComponent(bucket.name) + '/o/' + encodeURIComponent(objectPath) +
+        '?alt=media&token=' + downloadToken;
+      return json({ video: { src, path: objectPath, alt: 'K&B NET SERVICE introduction video' } }, 201);
+    } catch (uploadError) {
+      console.error('[PORTAL_VIDEO_UPLOAD_ERROR]', uploadError instanceof Error ? uploadError.name : 'unknown');
+      return error('The video could not be saved to K&B media storage. Please try again.', 503);
+    }
   }],
 
   'POST /api/admin/image': [async ({ body }) => {
