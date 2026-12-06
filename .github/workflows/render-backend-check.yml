@@ -67,6 +67,7 @@ jobs:
           grep -Fq "'POST /api/portal/invoices/lookup'" render-backend/legacy-routes.ts
           grep -Fq "'POST /api/portal/notifications/lookup'" render-backend/legacy-routes.ts
           grep -Fq "'GET /api/portal/complaints/my'" render-backend/legacy-routes.ts
+          grep -Fq "'GET /api/portal/content'" render-backend/legacy-routes.ts
           grep -Fq "'GET /api/portal/connection-requests/my'" render-backend/legacy-routes.ts
           grep -Fq "'GET /api/portal/invoices/my'" render-backend/legacy-routes.ts
           grep -Fq "'GET /api/portal/notifications/my'" render-backend/legacy-routes.ts
@@ -228,6 +229,9 @@ jobs:
               exit 1
             fi
           done
+          # Public campaign content must be available without exposing admin-only controls.
+          curl --fail --silent --show-error --retry 3 --retry-delay 3 --retry-all-errors --max-time 45 "$base/api/portal/content" -o /tmp/kb-portal-content.json
+          node -e "const c=require('/tmp/kb-portal-content.json').content; if(!c || !Array.isArray(c.plans) || !Array.isArray(c.heroImages) || !c.promo || typeof c.promo.title !== 'string') process.exit(1); console.log('Public portal content includes plans, campaign images and promotion fields.');"
           # Portal campaign image and video uploads must require an admin session.
           status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-admin-video.json -w '%{http_code}' -X POST "$base/api/admin/video" -H 'Content-Type: application/json' --data '{}')
           if [ "$status" != "401" ]; then
