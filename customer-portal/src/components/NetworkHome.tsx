@@ -27,6 +27,8 @@ type Props = {
 };
 
 const partnerNames = ['RailWire / RailTel', 'BSNL', 'Tikona', 'One Broadband', 'Air Fibre'];
+const connectionLabels = ['NIOH', 'EPFO', 'Railway Station', 'Bullet Train Project', 'Bank of India', 'Canara Bank', 'Bank of Baroda', 'Union Bank', 'Airport', 'UGVCL', 'IPR Ahmedabad'];
+const connectionNotes = ['National health research', 'Public services', 'Railway infrastructure', 'Rail infrastructure project', 'Banking', 'Banking', 'Banking', 'Banking', 'Aviation', 'Power utility', 'Research institution'];
 const quickActions = [
   { title: 'Get a new connection', description: 'Find a plan and request installation', icon: Wifi, action: 'booking', tone: 'lime' },
   { title: 'My connection', description: 'Service details and request progress', icon: Router, action: 'connection', tone: 'clay' },
@@ -45,6 +47,32 @@ export default function NetworkHome({
   const visiblePlans = (activePlans.some(plan => plan.featured) ? activePlans.filter(plan => plan.featured) : activePlans).slice(0, 3);
   const references = portalContent.institutionImages;
   const awardImage = portalContent.awardImages[0]?.src || '/media/kb-awards-original.webp';
+  const renderConnectionCard = (item: (typeof references)[number], imageIndex: number, key: string) => {
+    const title = connectionLabels[imageIndex] || item.alt || 'K&B connection';
+    const note = connectionNotes[imageIndex] || 'Connection showcase';
+    const spritePosition = `${(imageIndex % 3) * 50}% ${Math.floor(imageIndex / 3) * (100 / 3)}%`;
+    const usesOriginalSprite = imageIndex >= 0 && imageIndex < 11;
+    const isLogo = /NIOH|Bank|UGVCL|Plasma Research/i.test(title);
+    return (
+      <figure className="n26-connection-card" key={key}>
+        <div
+          className={'n26-connection-media ' + (isLogo ? 'is-logo' : 'is-photo') + (usesOriginalSprite ? ' uses-sprite' : '')}
+          style={usesOriginalSprite ? { backgroundPosition: spritePosition } : undefined}
+          role="img"
+          aria-label={item.alt || title}
+        >
+          {!usesOriginalSprite && <img src={item.src} alt="" loading="lazy" />}
+          <span className="n26-connection-image-glint" />
+          <span className="n26-connection-index">{String(imageIndex + 1).padStart(2, '0')}</span>
+        </div>
+        <figcaption>
+          <span>{note}</span>
+          <b>{title}</b>
+          <ArrowUpRight size={15} aria-hidden="true" />
+        </figcaption>
+      </figure>
+    );
+  };
 
   const runAction = (action: string) => {
     if (action === 'booking') onRequestConnection();
@@ -105,20 +133,61 @@ export default function NetworkHome({
         <div className="n26-plan-grid">{visiblePlans.length ? visiblePlans.map(plan=><PlanCard key={plan.id} plan={plan} onSelect={onSelectPlan}/>) : <div className="n26-empty-plans"><b>{planSource==='loading'?'Loading current plans…':'No active plans are published right now.'}</b><p>Contact K&amp;B to confirm current availability and pricing.</p><button type="button" onClick={onSupport}>Talk to the team <ArrowRight size={15}/></button></div>}</div>
       </section>
 
+      <section className="n26-awards-feature">
+        <div className="n26-awards-orbit n26-awards-orbit-one" />
+        <div className="n26-awards-orbit n26-awards-orbit-two" />
+        <div className="n26-awards-glow n26-awards-glow-one" />
+        <div className="n26-awards-glow n26-awards-glow-two" />
+        <div className="n26-awards-copy">
+          <span className="n26-awards-kicker"><Award size={15} /> RECOGNITION &amp; APPRECIATION</span>
+          <span className="n26-awards-eyebrow">MOMENTS WE KEEP CLOSE</span>
+          <h2>A little recognition.<br /><em>A lot of gratitude.</em></h2>
+          <p>Every milestone is made possible by people, partners and the trust built along the way. These moments remind us to keep showing up, keep improving and keep every connection personal.</p>
+          <div className="n26-awards-signoff"><span className="n26-awards-signoff-mark"><BadgeCheck size={17} /></span><span><b>K&amp;B NET SERVICE</b><small>Our journey, captured in one original photograph</small></span></div>
+          <button type="button" className="n26-awards-cta" onClick={onSupport}>Connect with our team <ArrowRight size={16} /></button>
+        </div>
+        <div className="n26-awards-visual">
+          <div className="n26-awards-photo-shadow" />
+          <div className="n26-awards-photo-frame">
+            <img src={awardImage} alt="Original K&B award and certificate photograph, preserved as supplied" loading="lazy" />
+          </div>
+          <span className="n26-awards-sticker"><Sparkles size={13} /> ORIGINAL K&amp;B PHOTO</span>
+          <span className="n26-awards-side-note">THE PEOPLE<br />BEHIND THE SIGNAL</span>
+          <span className="n26-awards-orbit-dot n26-awards-dot-one" />
+          <span className="n26-awards-orbit-dot n26-awards-dot-two" />
+        </div>
+        <div className="n26-awards-footer"><span>01 / RECOGNITION WALL</span><span>GRATEFUL FOR EVERY MILESTONE</span></div>
+      </section>
+
+      <section className="n26-connections-section" aria-label="Top connections">
+        <div className="n26-connections-bg-grid" />
+        <div className="n26-connections-header">
+          <div>
+            <span className="n26-overline">K&amp;B NETWORK SHOWCASE</span>
+            <h2>Top connections<span>.</span></h2>
+            <p>Institutions, infrastructure and service locations represented in the K&amp;B connection network.</p>
+          </div>
+          <div className="n26-connections-loop-label"><span className="n26-loop-indicator" /> CONTINUOUS SHOWCASE</div>
+        </div>
+        <div className="n26-connections-marquee" aria-label="Animated showcase of K&B top connections">
+          <div className="n26-connections-track n26-track-forward" role="list">
+            {[...references, ...references].map((item, index) =>
+              renderConnectionCard(item, index % references.length, 'top-a-' + index)
+            )}
+          </div>
+          <div className="n26-connections-track n26-track-reverse" aria-hidden="true">
+            {[...references.slice().reverse(), ...references.slice().reverse()].map((item, index) =>
+              renderConnectionCard(item, references.length - 1 - (index % references.length), 'top-b-' + index)
+            )}
+          </div>
+        </div>
+        <div className="n26-connections-footer"><span>REAL PLACES. REAL CONNECTIONS.</span><span>AHMEDABAD, GUJARAT <MapPin size={13}/></span></div>
+      </section>
+
       <section className="n26-account-callout">
         <div className="n26-callout-copy"><span className="n26-overline">YOUR CUSTOMER SPACE</span><h2>{hasLinkedService?'Your connection, all in one place.':'A simpler way to manage your connection.'}</h2><p>{hasLinkedService?'See your service details, track requests and stay up to date.':'Sign in to see verified service details, request updates, notifications and confirmed invoices.'}</p></div>
         <div className="n26-callout-actions"><button type="button" onClick={isSignedIn?onConnection:onSignIn}>{isSignedIn?'Open my connection':'Sign in securely'} <ArrowUpRight size={16}/></button>{isSignedIn&&<button type="button" className="n26-callout-secondary" onClick={onAccount}>Account preferences</button>}</div>
         <div className="n26-callout-decoration"><Network size={110}/></div>
-      </section>
-
-      <section className="n26-reference-section">
-        <div className="n26-section-heading"><div><span className="n26-overline">OUR CONNECTIVITY FOOTPRINT</span><h2>Where connections matter.</h2><p>Project and institutional photographs provided by K&amp;B.</p></div><div className="n26-reference-count"><b>{references.length.toString().padStart(2,'0')}</b><small>photo references</small></div></div>
-        <div className="n26-reference-grid">{references.map((item,index)=><figure className={'n26-reference-card n26-ref-'+(index%4)} key={item.path||item.src||index}><div className="n26-reference-image"><img src={item.src} alt={item.alt||'K&B project reference'} loading="lazy"/></div><figcaption><span>0{index+1}</span><b>{item.alt||'K&B project reference'}</b><ArrowUpRight size={14}/></figcaption></figure>)}</div>
-      </section>
-
-      <section className="n26-award-story">
-        <div className="n26-award-photo"><img src={awardImage} alt="Original K&B award and recognition photograph" loading="lazy"/><span><Award size={15}/> K&amp;B recognition</span></div>
-        <div className="n26-award-copy"><span className="n26-overline">BUILT ON TRUST, NOT JUST SIGNAL</span><h2>Behind every connection, there are people doing the work.</h2><p>K&amp;B NET SERVICE helps customers navigate provider options, installation requests and ongoing support. The portal keeps the process clear while our team handles the details with you.</p><div className="n26-award-actions"><button type="button" onClick={onSupport}>Meet the support team <ArrowRight size={16}/></button><small><BadgeCheck size={14}/> Local service coordination</small></div></div>
       </section>
 
       {promoVideoUrl && <section className="n26-video-section"><div><span className="n26-overline">A CLOSER LOOK</span><h2>Discover K&amp;B.</h2><p>Get to know the service and the people behind your connection.</p><span className="n26-video-caption"><Sparkles size={14}/> Discover K&amp;B</span></div><video controls playsInline preload="metadata" poster={awardImage}><source src={promoVideoUrl} type="video/mp4"/>Your browser does not support HTML video.</video></section>}
