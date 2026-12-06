@@ -17,7 +17,8 @@ export function getSelfHostedAiConfig(env: Record<string, string | undefined>): 
     if (!['http:', 'https:'].includes(url.protocol)) return null;
     if (url.username || url.password || url.search || url.hash) return null;
     const internalToken = (env.KB_AI_INTERNAL_TOKEN || '').trim();
-    if (!internalToken && !['localhost', '127.0.0.1', '::1'].includes(url.hostname)) return null;
+    if (internalToken && internalToken.length < 32) return null;
+    if (!internalToken && !['localhost', '127.0.0.1', '::1', '[::1]'].includes(url.hostname)) return null;
     const baseUrl = url.toString().replace(/\/+$/, '');
     return {
       baseUrl,
