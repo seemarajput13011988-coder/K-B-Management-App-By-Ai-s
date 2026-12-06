@@ -551,7 +551,7 @@ function App() {
         <div className="plans-grid">
           {portalPlans.length ? (portalPlans.filter(plan => plan.featured).length ? portalPlans.filter(plan => plan.featured) : portalPlans).slice(0, 3).map(p => (
             <PlanCard key={p.id} plan={p} onSelect={openPlan} />
-          )) : <div className="invoice-empty-state"><h3>Live plans are temporarily unavailable</h3><p>Plan prices and availability must come directly from K&amp;B Management Nexus. Please try again shortly.</p></div>}
+          )) : <div className="invoice-empty-state"><h3>{planSource === 'loading' ? 'Loading current K&B plans…' : planSource === 'unavailable' ? 'Live plans are temporarily unavailable' : 'No active plans are currently published'}</h3><p>{planSource === 'loading' ? 'Getting the latest plan prices and availability from K&B Management Nexus.' : planSource === 'unavailable' ? 'Plan prices and availability must come directly from K&B Management Nexus. Please try again shortly.' : 'Please contact K&B to confirm when the next plan will be available.'}</p></div>}
         </div>
       </section>
       <section className="promo-banner">
@@ -702,7 +702,7 @@ function App() {
         {visiblePlans.map(p => (
           <PlanCard key={p.id} plan={p} onSelect={openPlan} />
         ))}
-        {!visiblePlans.length && <div className="invoice-empty-state"><h3>{portalPlans.length ? 'No plans match your search' : 'Live plan catalogue unavailable'}</h3><p>{portalPlans.length ? 'Try another search or clear the current filter.' : 'The portal will not substitute sample plans or outdated prices. Please refresh or contact K&amp;B for current availability.'}</p></div>}
+        {!visiblePlans.length && <div className="invoice-empty-state"><h3>{portalPlans.length ? 'No plans match your search' : planSource === 'loading' ? 'Loading current K&B plans…' : planSource === 'unavailable' ? 'Live plan catalogue unavailable' : 'No active plans are currently published'}</h3><p>{portalPlans.length ? 'Try another search or clear the current filter.' : planSource === 'loading' ? 'Getting the latest plan prices and availability from K&B Management Nexus.' : planSource === 'unavailable' ? 'The portal will not substitute sample plans or outdated prices. Please refresh or contact K&B for current availability.' : 'Please contact K&B to confirm when the next plan will be available.'}</p></div>}
       </div>
       <div className="plan-info-card">
         <span className="plan-info-icon"><ShieldCheck size={18} /></span>
