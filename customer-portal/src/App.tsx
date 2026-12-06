@@ -118,12 +118,39 @@ function App() {
         const [given, ...family] = (user.displayName || '').split(' ');
         setFirstName(given || '');
         setLastName(family.join(' '));
+        // Do not carry request, invoice, complaint or booking data across accounts.
         setCustomerProfile(null);
         setCustomerProfileError('');
         setCustomerInvoice(null);
         setCustomerNotices([]);
+        setInvoiceRequestId('');
+        setInvoiceError('');
+        setNoticeRequestId('');
+        setNoticeLookupError('');
         setTrackedRequest(null);
+        setTrackRequestId('');
+        setTrackError('');
         setComplaintTrackResult(null);
+        setComplaintTrackReferenceInput('');
+        setComplaintTrackCodeInput('');
+        setComplaintTrackError('');
+        setComplaintTicketReference('');
+        setComplaintTrackingCode('');
+        setComplaintPhoto(null);
+        setPhotoName('');
+        setComplaintText('');
+        setComplaintSent(false);
+        setBookingFullName('');
+        setBookingState('');
+        setBookingCity('');
+        setBookingPincode('');
+        setBookingAddress('');
+        setBookingMessage('');
+        setBookingTermsAccepted(false);
+        setBookingRequestSubmitted(false);
+        setBookingRequestId('');
+        setBookingStep(1);
+        setModal(current => current === 'admin' ? current : null);
       } else {
         // A signed-out or switched session must never retain another customer's data.
         setPhone('');
@@ -350,7 +377,7 @@ function App() {
     if (otpSending) return;
     if (registerMode && !firstName.trim()) { toast('Please enter your first name.'); return; }
     if (registerMode && !lastName.trim()) { toast('Please enter your last name.'); return; }
-    if (!/^\\d{10}$/.test(phone)) { toast('Enter a valid 10-digit Indian mobile number.'); return; }
+    if (!/^[0-9]{10}$/.test(phone)) { toast('Enter a valid 10-digit Indian mobile number.'); return; }
     setOtpSending(true);
     setOtpError('');
     try {
@@ -386,7 +413,7 @@ function App() {
 
   const verifyCustomerOtp = async () => {
     if (!otpConfirmation || otpVerifying) return;
-    if (!/^\\d{6}$/.test(otpCode.trim())) { setOtpError('Enter the 6-digit code sent by SMS.'); return; }
+    if (!/^[0-9]{6}$/.test(otpCode.trim())) { setOtpError('Enter the 6-digit code sent by SMS.'); return; }
     setOtpVerifying(true);
     setOtpError('');
     try {
