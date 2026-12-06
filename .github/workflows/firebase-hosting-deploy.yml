@@ -11,6 +11,7 @@ on:
       - 'package.json'
       - 'vite.config.*'
       - 'firebase.json'
+      - '.firebaserc'
       - 'firestore.rules'
       - '.github/workflows/firebase-hosting-deploy.yml'
 
@@ -59,6 +60,9 @@ jobs:
           node -e "const fs=require('node:fs'); const c=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/firebase-service-account.json','utf8')); if(c.type!=='service_account'||c.project_id!=='kandb-net-sevice') throw new Error('Firebase service account project mismatch.'); console.log('Firebase deployment identity validated.');"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
 
+      - name: Verify the intended Management Nexus Hosting site
+        run: npx --yes firebase-tools hosting:sites:get kandbnexus --project kandb-net-sevice --non-interactive
+
       - name: Attempt Firestore rules deployment
         id: deploy_firestore_rules
         continue-on-error: true
@@ -78,4 +82,5 @@ jobs:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KANDB_NET_SEVICE }}
           projectId: kandb-net-sevice
+          target: management
           channelId: live
