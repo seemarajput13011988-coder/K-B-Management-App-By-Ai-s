@@ -2,6 +2,7 @@ export type SelfHostedAiConfig = {
   baseUrl: string;
   chatUrl: string;
   model: string;
+  internalToken: string;
 };
 
 /**
@@ -19,7 +20,8 @@ export function getSelfHostedAiConfig(env: Record<string, string | undefined>): 
     return {
       baseUrl,
       chatUrl: baseUrl + '/api/chat',
-      model: (env.KB_AI_MODEL || 'qwen2.5:3b').trim().slice(0, 100) || 'qwen2.5:3b'
+      model: (env.KB_AI_MODEL || 'qwen2.5:3b').trim().slice(0, 100) || 'qwen2.5:3b',
+      internalToken: (env.KB_AI_INTERNAL_TOKEN || '').trim()
     };
   } catch {
     return null;
