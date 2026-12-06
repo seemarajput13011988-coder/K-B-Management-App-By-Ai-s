@@ -130,12 +130,7 @@ function App() {
         setTrackedRequest(null);
         setTrackRequestId('');
         setTrackError('');
-        setComplaintTrackResult(null);
-        setComplaintTrackReferenceInput('');
-        setComplaintTrackCodeInput('');
         setComplaintTrackError('');
-        setComplaintTicketReference('');
-        setComplaintTrackingCode('');
         setComplaintPhoto(null);
         setPhotoName('');
         setComplaintText('');
@@ -174,12 +169,7 @@ function App() {
         setTrackedRequest(null);
         setTrackRequestId('');
         setTrackError('');
-        setComplaintTrackResult(null);
-        setComplaintTrackReferenceInput('');
-        setComplaintTrackCodeInput('');
         setComplaintTrackError('');
-        setComplaintTicketReference('');
-        setComplaintTrackingCode('');
         setComplaintPhoto(null);
         setPhotoName('');
         setComplaintText('');
@@ -265,12 +255,7 @@ function App() {
   const [complaintSent, setComplaintSent] = useState(false);
   const [complaintSubmitting, setComplaintSubmitting] = useState(false);
   const [complaintMessage, setComplaintMessage] = useState('');
-  const [complaintTicketReference, setComplaintTicketReference] = useState('');
-  const [complaintTrackingCode, setComplaintTrackingCode] = useState('');
-  const [complaintTrackReferenceInput, setComplaintTrackReferenceInput] = useState('');
-  const [complaintTrackCodeInput, setComplaintTrackCodeInput] = useState('');
-  const [complaintTrackPhoneInput, setComplaintTrackPhoneInput] = useState('');
-  const [complaintTrackResult, setComplaintTrackResult] = useState<{ ticketReference: string; status: string; subject: string; createdAt: string; updatedAt: string | null; resolvedAt: string | null } | null>(null);
+  const [complaintTickets, setComplaintTickets] = useState<{ id: string; status: string; subject: string; createdAt: string; updatedAt: string | null; resolvedAt: string | null }[]>([]);
   const [complaintTrackError, setComplaintTrackError] = useState('');
   const [complaintTrackLoading, setComplaintTrackLoading] = useState(false);
   const [notice, setNotice] = useState('');
@@ -712,9 +697,11 @@ function App() {
         dataBase64
       });
       setComplaintMessage(String(response.data?.message || 'Your support request was submitted.'));
-      setComplaintTicketReference(String(response.data?.ticketReference || ''));
-      setComplaintTrackingCode(String(response.data?.trackingCode || ''));
       setComplaintSent(true);
+      setComplaintTrackError('');
+      api.get('/api/portal/complaints/my').then(result => {
+        setComplaintTickets(Array.isArray(result.data?.tickets) ? result.data.tickets : []);
+      }).catch(() => setComplaintTrackError('Your complaint was submitted, but the ticket list could not refresh. Open Support again to retry.'));
     } catch (error) {
       toast(error instanceof Error ? error.message : 'Your support request could not be submitted. Please try again.');
     } finally {
@@ -723,30 +710,38 @@ function App() {
   };
 
 
-  const trackCustomerComplaint = async () => {
-    if (!requireVerifiedCustomer(complaintTrackPhoneInput)) return;
-    const ticketReference = complaintTrackReferenceInput.trim();
-    const trackingCode = complaintTrackCodeInput.trim();
-    const mobile = complaintTrackPhoneInput.replace(/\D/g, '').slice(0, 10);
-    if (!/^[A-Za-z0-9_-]{15,128}$/.test(ticketReference) || !/^[A-Za-z0-9_-]{24,64}$/.test(trackingCode) || !/^\d{10}$/.test(mobile)) {
-      setComplaintTrackError('Enter the ticket reference, private tracking code and registered 10-digit mobile number.');
-      setComplaintTrackResult(null);
-      return;
-    }
+  const loadCustomerComplaints = async () => {
+    if (!requireVerifiedCustomer()) return;
     setComplaintTrackLoading(true);
     setComplaintTrackError('');
-    setComplaintTrackResult(null);
     try {
-      const response = await api.post('/api/portal/complaints/track', { ticketReference, trackingCode, phone: mobile });
-      const result = response.data;
-      if (!result?.ticketReference || !result?.status) throw new Error('The support tracking response could not be verified.');
-      setComplaintTrackResult(result);
+      const response = await api.get('/api/portal/complaints/my');
+      setComplaintTickets(Array.isArray(response.data?.tickets) ? response.data.tickets : []);
     } catch (error) {
-      setComplaintTrackError(error instanceof Error ? error.message : 'We could not verify this ticket. Check the details and try again.');
+      setComplaintTrackError(error instanceof Error ? error.message : 'Your support tickets could not be loaded. Please try again.');
     } finally {
       setComplaintTrackLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!firebaseUser) {
+      setComplaintTickets([]);
+      setComplaintTrackError('');
+      return;
+    }
+    let active = true;
+    setComplaintTrackLoading(true);
+    api.get('/api/portal/complaints/my')
+      .then(response => {
+        if (active) setComplaintTickets(Array.isArray(response.data?.tickets) ? response.data.tickets : []);
+      })
+      .catch(error => {
+        if (active) setComplaintTrackError(error instanceof Error ? error.message : 'Your support tickets could not be loaded. Please refresh.');
+      })
+      .finally(() => { if (active) setComplaintTrackLoading(false); });
+    return () => { active = false; };
+  }, [firebaseUser?.uid]);
 
   const navItems: { label: Tab; icon: typeof Home }[] = [
     { label: 'Home', icon: Home },
@@ -1161,32 +1156,42 @@ function App() {
       <section className="section-block">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">YOUR RECENT REQUEST</span>
+            <span className="eyebrow">YOUR RECENT REQUESTS</span>
             <h2>Support tickets</h2>
           </div>
+          <button className="secondary-button" onClick={() => void loadCustomerComplaints()} disabled={complaintTrackLoading}>
+            {complaintTrackLoading ? 'Refreshing…' : 'Refresh'}
+          </button>
         </div>
-        <div className="invoice-empty-state">
-          <span className="quick-icon violet"><Ticket size={24} /></span>
-          <h3>Track a support ticket</h3>
-          <p>After submitting a complaint, use the ticket reference and private tracking code shown once in the confirmation. Keep the code private.</p>
-          <label>Ticket reference</label>
-          <input value={complaintTrackReferenceInput} onChange={e => setComplaintTrackReferenceInput(e.target.value.trim().slice(0, 128))} placeholder="Enter ticket reference" autoComplete="off" />
-          <label>Private tracking code</label>
-          <input value={complaintTrackCodeInput} onChange={e => setComplaintTrackCodeInput(e.target.value.trim().slice(0, 64))} placeholder="Enter tracking code" autoComplete="off" />
-          <label>Registered mobile number</label>
-          <input type="tel" inputMode="numeric" value={complaintTrackPhoneInput} onChange={e => setComplaintTrackPhoneInput(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit mobile number" autoComplete="tel" />
-          <button className="primary-button" disabled={complaintTrackLoading} onClick={() => void trackCustomerComplaint()}>{complaintTrackLoading ? 'Checking ticket…' : 'Track complaint'} <ChevronRight size={16} /></button>
-          {complaintTrackError && <p role="alert">{complaintTrackError}</p>}
-          {complaintTrackResult && <div className="support-ticket-result" role="status">
-            <b>Ticket status: {complaintTrackResult.status}</b>
-            <p>Reference: {complaintTrackResult.ticketReference}</p>
-            <p>Issue: {complaintTrackResult.subject}</p>
-            <small>Submitted: {new Date(complaintTrackResult.createdAt).toLocaleString('en-IN')}</small>
-            {complaintTrackResult.updatedAt && <small>Last updated: {new Date(complaintTrackResult.updatedAt).toLocaleString('en-IN')}</small>}
-            {complaintTrackResult.resolvedAt && <small>Resolved: {new Date(complaintTrackResult.resolvedAt).toLocaleString('en-IN')}</small>}
-          </div>}
-          <button className="primary-button" onClick={() => { setComplaintSent(false); setComplaintTicketReference(''); setComplaintTrackingCode(''); setModal('complaint'); }}>Raise a complaint <ChevronRight size={16} /></button>
-        </div>
+        {!firebaseUser ? (
+          <div className="invoice-empty-state">
+            <span className="quick-icon violet"><Ticket size={24} /></span>
+            <h3>Sign in to view your tickets</h3>
+            <p>Your support tickets are private and can only be viewed after signing in with the same mobile number used when the complaint was submitted.</p>
+            <button className="primary-button" onClick={() => setModal('login')}>Sign in to continue <ChevronRight size={16} /></button>
+          </div>
+        ) : complaintTrackLoading && complaintTickets.length === 0 ? (
+          <div className="invoice-empty-state"><h3>Loading your support tickets…</h3></div>
+        ) : complaintTickets.length === 0 ? (
+          <div className="invoice-empty-state">
+            <span className="quick-icon violet"><Ticket size={24} /></span>
+            <h3>No support tickets yet</h3>
+            <p>When you submit a complaint using this verified mobile number, its status will appear here automatically.</p>
+          </div>
+        ) : (
+          <div className="support-ticket-list">
+            {complaintTickets.map(ticket => (
+              <article className="support-ticket-result" key={ticket.id}>
+                <b>{ticket.subject}</b>
+                <p>Ticket status: <strong>{ticket.status}</strong></p>
+                <small>Submitted: {ticket.createdAt ? new Date(ticket.createdAt).toLocaleString('en-IN') : 'Date unavailable'}</small>
+                {ticket.updatedAt && <small>Last updated: {new Date(ticket.updatedAt).toLocaleString('en-IN')}</small>}
+                {ticket.resolvedAt && <small>Resolved: {new Date(ticket.resolvedAt).toLocaleString('en-IN')}</small>}
+              </article>
+            ))}
+          </div>
+        )}
+        {complaintTrackError && <p role="alert">{complaintTrackError}</p>}
       </section>
       <div className="agent-call-card">
         <div className="agent-call-icon"><Phone size={21} /></div>
@@ -1834,13 +1839,7 @@ function App() {
                   <span><CheckCircle2 size={38} /></span>
                   <h3>Support request received</h3>
                   <p>{complaintMessage}</p>
-                  {complaintTicketReference && complaintTrackingCode && <div className="support-ticket-result">
-                    <b>Your private ticket details</b>
-                    <p>Ticket reference: <strong>{complaintTicketReference}</strong></p>
-                    <p>Tracking code: <strong>{complaintTrackingCode}</strong></p>
-                    <p className="fine-print">Save both values now. The tracking code is shown only in this confirmation and cannot be recovered later.</p>
-                    <button className="secondary-button" onClick={() => { void navigator.clipboard?.writeText('Ticket reference: ' + complaintTicketReference + '\\nTracking code: ' + complaintTrackingCode); }}>Copy ticket details</button>
-                  </div>}
+                  <p className="fine-print">You can view this ticket anytime from Support after signing in with the same mobile number used for this complaint. No reference number or tracking code is needed.</p>
                   <p className="fine-print">K&B may contact you to verify the account before taking action. This confirmation does not mean the issue has been resolved.</p>
                   <button className="primary-button full" onClick={close}>Done</button>
                 </div>
