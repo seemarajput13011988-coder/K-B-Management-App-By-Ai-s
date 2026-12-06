@@ -138,20 +138,27 @@ async function runRequiredUpdate(updateWasPreviouslyRequired = false): Promise<v
     showUpdateChecking();
     const latest = await requestLatestOtaSafely();
     if (!latest?.url || !latest.version) {
+      if (updateWasPreviouslyRequired) {
+        showUpdateRequired('K&B Nexus could not confirm that the required update is ready. Check your internet connection and try again.', () => {
+          void runRequiredUpdate(true);
+        });
+        return;
+      }
       mountApp(true);
       return;
     }
+
     updateWasAdvertised = true;
-    // Never install a bundle without an explicit action from the person using the app.
-    mountApp(true);
-    const approved = window.confirm(
-      'A K&B Management Nexus update (' + latest.version + ') is available. Install it now? Your existing data will be preserved.'
-    );
-    if (!approved) return;
-    showUpdateRequired('You approved this update. Please keep the app open while it downloads and installs.', () => {
+    // Required updates install automatically. The app remains on this screen
+    // until the newest bundle is downloaded, verified and activated.
+    showUpdateRequired('A required update (' + latest.version + ') is downloading automatically. Please keep K&B Nexus open.', () => {
       void runRequiredUpdate(true);
     }, false);
+
+    // Mark the currently running bundle as healthy before attempting the new one,
+    // so a failed download never leaves the app without its previous working version.
     await CapacitorUpdater.notifyAppReady();
+
     let downloadListener: { remove: () => Promise<void> } | undefined;
     try {
       downloadListener = await CapacitorUpdater.addListener('download', ({ percent }) => {
@@ -168,11 +175,12 @@ async function runRequiredUpdate(updateWasPreviouslyRequired = false): Promise<v
         if (percentage) percentage.textContent = safePercent + '% downloaded';
         if (detail) detail.textContent = safePercent >= 100
           ? 'Download complete. Preparing the update…'
-          : 'Downloading the update. Keep K&B Nexus open.';
+          : 'Downloading the required update. Keep K&B Nexus open.';
       });
     } catch (listenerError) {
       console.warn('Nexus OTA progress listener could not be attached:', listenerError);
     }
+
     let bundle: Awaited<ReturnType<typeof CapacitorUpdater.download>>;
     try {
       bundle = await CapacitorUpdater.download({
@@ -188,13 +196,12 @@ async function runRequiredUpdate(updateWasPreviouslyRequired = false): Promise<v
     await CapacitorUpdater.set({ id: bundle.id });
   } catch (error) {
     console.error('Nexus OTA update check/install failed:', error);
-    if (updateWasAdvertised) {
-      showUpdateRequired('The update could not be installed. Check your internet connection and retry. The previous app version is kept safely.', () => {
-        void runRequiredUpdate(true);
-      });
-      return;
-    }
-    mountApp(true);
+    showUpdateRequired(
+      updateWasAdvertised
+        ? 'The required update could not be installed. Check your internet connection and retry. Your previous app version is safely kept.'
+        : 'K&B Nexus could not check for its required update. Connect to the internet and retry to continue.',
+      () => { void runRequiredUpdate(updateWasAdvertised); },
+    );
   }
 }
 
