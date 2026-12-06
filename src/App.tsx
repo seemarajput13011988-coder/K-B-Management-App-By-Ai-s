@@ -204,6 +204,11 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [portalRequests, setPortalRequests] = useState<any[]>([]);
   const [portalPlanChangeRequests, setPortalPlanChangeRequests] = useState<any[]>([]);
+  const [portalAppointmentDrafts, setPortalAppointmentDrafts] = useState<Record<string, string>>({});
+  const [portalPaymentAmounts, setPortalPaymentAmounts] = useState<Record<string, string>>({});
+  const [portalPaymentMethods, setPortalPaymentMethods] = useState<Record<string, string>>({});
+  const [portalPaymentDates, setPortalPaymentDates] = useState<Record<string, string>>({});
+  const [portalPaymentBusyId, setPortalPaymentBusyId] = useState('');
   const [plans, setPlans] = useState<Plan[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
@@ -332,6 +337,39 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       if (!silent) setLoading(false);
     }
   }
+
+  async function updatePortalRequestStatus(requestId: string, status: string, appointmentAt?: string) {
+    try {
+      await api.put('/api/customer-portal/requests/' + encodeURIComponent(requestId), {
+        status,
+        ...(appointmentAt ? { appointmentAt } : {}),
+      });
+      flash(status === 'Rejected' ? 'Customer request rejected.' : 'Customer request updated. The customer will receive an update.');
+      await load(true);
+    } catch (error) {
+      flash(error instanceof Error ? error.message : 'Could not update this customer request.');
+    }
+  }
+
+  async function confirmPortalPayment(request: any) {
+    const amount = Number(portalPaymentAmounts[request.id] ?? request.monthlyFee ?? 0);
+    const method = portalPaymentMethods[request.id] || 'UPI';
+    const paidAt = portalPaymentDates[request.id] || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    if (!Number.isFinite(amount) || amount <= 0) { flash('Enter the actual amount received before confirming payment.'); return; }
+    if (!window.confirm('Confirm that ₹' + amount.toFixed(2) + ' was actually received from ' + String(request.name || 'this customer') + ' by ' + method + ' on ' + paidAt + '? This will create the invoice and notify the customer.')) return;
+    setPortalPaymentBusyId(request.id);
+    try {
+      const result = await api.post('/api/customer-portal/requests/' + encodeURIComponent(request.id) + '/confirm-payment', { amount, method, paidAt });
+      const invoiceId = String(result.data?.invoiceId || request.invoiceId || '');
+      flash(result.data?.alreadyConfirmed ? 'Payment was already confirmed. Existing invoice: ' + invoiceId : 'Payment confirmed and invoice generated: ' + invoiceId);
+      await load(true);
+    } catch (error) {
+      flash(error instanceof Error ? error.message : 'Payment confirmation failed. No invoice was reported as created.');
+    } finally {
+      setPortalPaymentBusyId('');
+    }
+  }
+
   useEffect(() => {
     load();
   }, []);
@@ -926,7 +964,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                 {!notifications.length && <p className="notification-empty">You’re all caught up.</p>}
               </div>}
             </div>
-            {isAdmin && <button type="button" className="icon-button portal-control-trigger" title="Open Customer Portal Control" aria-label="Open Customer Portal Control" onClick={() => { const token = getToken(); if (!token) { flash('Your admin session has expired. Please sign in again.'); return; } const url = 'https://kb-customer-nexus-migration-staging.onrender.com/#admin-sso=' + encodeURIComponent(token); const opened = window.open(url, '_blank'); if (opened) opened.opener = null; else window.location.assign(url); }}><Globe size={18}/></button>}
+            {isAdmin && <button type="button" className="icon-button portal-control-trigger" title="Open Customer Nexus requests" aria-label="Open Customer Nexus requests" onClick={() => setPage('Customers')}><Globe size={18}/></button>}
             <button type="button" className="icon-button account-trigger" title="Account settings" aria-label="Account settings" onClick={() => { setNotificationsOpen(false); setShowAccountSettings(true); }}><div className="avatar small-avatar">{session.user.displayName.slice(0, 2).toUpperCase()}</div></button>
           </div>
         </header>
@@ -1224,27 +1262,61 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
             </section>
           )}
 
-          {page === 'Customers' && isAdmin && portalRequests.some(request => request.status === 'Pending') && (
+          {page === 'Customers' && isAdmin && portalRequests.length > 0 && (
             <section className="panel portal-request-panel">
               <div className="portal-request-heading">
-                <div><span className="eyebrow">CUSTOMER NEXUS · LIVE INTAKE</span><h2>New connection requests</h2><p>These requests were submitted through the customer portal and are not active customer accounts yet.</p></div>
+                <div><span className="eyebrow">CUSTOMER NEXUS · LIVE INTAKE</span><h2>Customer connection requests</h2><p>Review incoming requests, contact customers, convert confirmed requests, schedule visits and issue invoices only after payment is received.</p></div>
                 <span className="portal-request-count">{portalRequests.filter(request => request.status === 'Pending').length} pending</span>
               </div>
               <div className="portal-request-list">
-                {portalRequests.filter(request => request.status === 'Pending').map(request => (
+                {portalRequests.map(request => (
                   <article className="portal-request-card" key={request.id}>
                     <div className="portal-request-main">
                       <strong>{request.name}</strong>
                       <span>{request.phone} · {request.plan} · {money(Number(request.monthlyFee || 0))}/month</span>
                       <small>{[request.address, request.city, request.state, request.pincode].filter(Boolean).join(', ')}</small>
                       <small>Received {dateLabel(request.createdAt)}</small>
+                      <small>Status: <b>{request.status || 'Pending'}</b> · Payment: <b>{request.paymentStatus || 'Pending'}</b></small>
+                      {request.appointmentAt && <small>Appointment: {dateLabel(request.appointmentAt)}</small>}
+                      {request.adminNotes && <p>{request.adminNotes}</p>}
                       {request.notes && <p>{request.notes}</p>}
                     </div>
                     <div className="portal-request-actions">
-                      <button className="btn primary compact" onClick={async () => { try { await api.post('/api/portal/connection-requests/' + encodeURIComponent(request.id) + '/convert', {}); flash('Request converted to an inactive customer record. Confirm service details before activation.'); await load(true); } catch (error) { flash(error instanceof Error ? error.message : 'Could not convert this request.'); } }}>Convert to customer</button>
-                      <button className="btn secondary compact" onClick={async () => { try { await api.put('/api/portal/connection-requests/' + encodeURIComponent(request.id), { status: 'Contacted' }); flash('Request marked as contacted.'); await load(true); } catch (error) { flash(error instanceof Error ? error.message : 'Could not update this request.'); } }}>Mark contacted</button>
-                      <button className="btn danger compact" onClick={async () => { try { await api.put('/api/portal/connection-requests/' + encodeURIComponent(request.id), { status: 'Rejected' }); flash('Request marked as rejected.'); await load(true); } catch (error) { flash(error instanceof Error ? error.message : 'Could not update this request.'); } }}>Reject</button>
+                      {!request.customerId && !['Rejected', 'Cancelled', 'Converted'].includes(String(request.status || '')) && <button className="btn primary compact" onClick={async () => { try { await api.post('/api/portal/connection-requests/' + encodeURIComponent(request.id) + '/convert', {}); flash('Request converted to an inactive customer record. Confirm service details before activation.'); await load(true); } catch (error) { flash(error instanceof Error ? error.message : 'Could not convert this request.'); } }}>Convert to customer</button>}
+                      {!['Customer Contacted', 'Approved', 'Installation Scheduled', 'Technician Assigned', 'Installation Completed', 'Connection Activated', 'Rejected', 'Cancelled'].includes(String(request.status || '')) && <button className="btn secondary compact" onClick={() => void updatePortalRequestStatus(request.id, 'Customer Contacted')}>Mark contacted</button>}
+                      {!['Rejected', 'Cancelled', 'Connection Activated'].includes(String(request.status || '')) && <button className="btn danger compact" onClick={() => void updatePortalRequestStatus(request.id, 'Rejected')}>Reject</button>}
                     </div>
+                    {!['Rejected', 'Cancelled'].includes(String(request.status || '')) && (
+                      <div className="portal-request-scheduling">
+                        <label>Installation / visit time
+                          <input type="datetime-local" value={portalAppointmentDrafts[request.id] ?? (request.appointmentAt ? new Date(request.appointmentAt).toISOString().slice(0, 16) : '')} onChange={event => setPortalAppointmentDrafts(current => ({ ...current, [request.id]: event.target.value }))} />
+                        </label>
+                        <button className="btn secondary compact" disabled={!(portalAppointmentDrafts[request.id] ?? request.appointmentAt)} onClick={() => {
+                          const value = portalAppointmentDrafts[request.id] ?? request.appointmentAt;
+                          const date = new Date(value);
+                          if (!Number.isFinite(date.getTime()) || date.getTime() <= Date.now()) { flash('Choose a future appointment time.'); return; }
+                          void updatePortalRequestStatus(request.id, 'Installation Scheduled', date.toISOString());
+                        }}>Save appointment</button>
+                      </div>
+                    )}
+                    {request.customerId && request.paymentStatus !== 'Paid' && !['Rejected', 'Cancelled'].includes(String(request.status || '')) && (
+                      <div className="portal-payment-confirm">
+                        <b>Confirm received payment and issue invoice</b>
+                        <label>Amount received (₹)
+                          <input type="number" min="1" step="0.01" value={portalPaymentAmounts[request.id] ?? String(request.monthlyFee || '')} onChange={event => setPortalPaymentAmounts(current => ({ ...current, [request.id]: event.target.value }))} />
+                        </label>
+                        <label>Payment method
+                          <select value={portalPaymentMethods[request.id] || 'UPI'} onChange={event => setPortalPaymentMethods(current => ({ ...current, [request.id]: event.target.value }))}>
+                            <option>UPI</option><option>Cash</option><option>Bank transfer</option><option>Cheque</option><option>Other</option>
+                          </select>
+                        </label>
+                        <label>Payment date
+                          <input type="date" value={portalPaymentDates[request.id] || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })} onChange={event => setPortalPaymentDates(current => ({ ...current, [request.id]: event.target.value }))} />
+                        </label>
+                        <button className="btn primary compact" disabled={portalPaymentBusyId === request.id} onClick={() => void confirmPortalPayment(request)}>{portalPaymentBusyId === request.id ? 'Confirming…' : 'Confirm payment & issue invoice'}</button>
+                      </div>
+                    )}
+                    {request.paymentStatus === 'Paid' && <div className="portal-payment-confirmed"><b>Payment confirmed</b><span>Invoice: {request.invoiceId || 'Generated'}</span></div>}
                   </article>
                 ))}
               </div>
