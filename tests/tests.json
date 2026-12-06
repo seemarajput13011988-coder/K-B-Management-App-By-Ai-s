@@ -230,5 +230,35 @@
     ],
     "expected": "Names remain readable; an off-shift request is stopped before a location request is sent; GPS-off and successful states are explained in simple language.",
     "sanity": true
+  },
+  {
+    "name": "Mandatory OTA update installs automatically on Android launch",
+    "viewport": "android-device",
+    "covers": [
+      "latest OTA is checked before app access",
+      "available OTA starts downloading automatically",
+      "no cancel or skip option",
+      "update progress is visible",
+      "failed update blocks app access and offers retry",
+      "previous working bundle is retained until update succeeds",
+      "previously released GPS fixes are included in the next bundle"
+    ],
+    "description": "Manual Android acceptance test for required OTA updates. The current app must not open while an available required update is waiting to be installed.",
+    "setup": [
+      "Use a test Android device with an older K&B Management Nexus bundle installed",
+      "Publish a newer OTA release and verify it is the latest release",
+      "Ensure the test device has a stable internet connection"
+    ],
+    "steps": [
+      "Open K&B Management Nexus while the newer OTA is available",
+      "Verify the app immediately shows the update screen and begins downloading without asking for confirmation",
+      "Verify there is no Cancel, Skip, Later or Okay/Cancel choice and that the normal app dashboard cannot be opened before installation",
+      "Wait for download and installation to complete, then verify the app restarts into the updated version",
+      "Verify the restored purple/indigo design and the latest GPS name, off-shift and GPS-off message fixes are present",
+      "Repeat with internet disconnected before opening the app and verify the app shows a clear retry message instead of opening an outdated version",
+      "Restore internet and tap Retry update; verify the required update installs successfully"
+    ],
+    "expected": "An available OTA is installed automatically before app access. Users cannot skip an available required release. If the update check or download fails, the app remains on a clear retry screen and the previous installed bundle is preserved until the new bundle is activated.",
+    "sanity": true
   }
 ]
