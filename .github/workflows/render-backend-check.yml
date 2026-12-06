@@ -67,6 +67,9 @@ jobs:
           grep -Fq "'POST /api/portal/invoices/lookup'" render-backend/legacy-routes.ts
           grep -Fq "'POST /api/portal/notifications/lookup'" render-backend/legacy-routes.ts
           grep -Fq "'GET /api/portal/complaints/my'" render-backend/legacy-routes.ts
+          grep -Fq "'GET /api/portal/connection-requests/my'" render-backend/legacy-routes.ts
+          grep -Fq "'GET /api/portal/invoices/my'" render-backend/legacy-routes.ts
+          grep -Fq "'GET /api/portal/notifications/my'" render-backend/legacy-routes.ts
           grep -Fq "'POST /api/admin/image'" render-backend/legacy-routes.ts
           grep -Fq "firebaseStorage.bucket()" render-backend/legacy-routes.ts
           grep -Fq "firebaseStorageDownloadTokens" render-backend/legacy-routes.ts
@@ -229,6 +232,15 @@ jobs:
             echo "::error::Expected the campaign image upload route to require an admin session (401), received HTTP $status."
             exit 1
           fi
+          # All customer self-service feeds must reject requests without Firebase OTP identity.
+          for endpoint in connection-requests/my invoices/my notifications/my complaints/my; do
+            status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-customer-feed.json -w '%{http_code}' "$base/api/portal/$endpoint")
+            if [ "$status" != "401" ]; then
+              cat /tmp/kb-customer-feed.json
+              echo "::error::Expected unauthenticated customer feed $endpoint to return HTTP 401, received HTTP $status."
+              exit 1
+            fi
+          done
           # Support ticket history is private to the Firebase OTP-authenticated customer.
           status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-complaint-track.json -w '%{http_code}' "$base/api/portal/complaints/my")
           if [ "$status" != "401" ]; then
