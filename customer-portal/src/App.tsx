@@ -1309,7 +1309,7 @@ function App() {
                   <label htmlFor="renew-phone">Registered mobile number</label>
                   <div className="phone-input">
                     <span>🇮🇳 +91</span>
-                    <input id="renew-phone" className="phone-number-field" type="tel" inputMode="numeric" autoComplete="tel-national" value={renewPhone} onChange={event => setRenewPhone(event.target.value.replace(/\\D/g, '').slice(0, 10))} placeholder="10-digit mobile number" />
+                    <input id="renew-phone" className="phone-number-field" type="tel" inputMode="numeric" autoComplete="tel-national" value={renewPhone} onChange={event => setRenewPhone(event.target.value.replace(/[^0-9]/g, '').slice(0, 10))} placeholder="10-digit mobile number" />
                   </div>
                   <label htmlFor="renew-plan">Requested plan</label>
                   <select id="renew-plan" value={renewPlanId} onChange={event => setRenewPlanId(event.target.value)} disabled={!portalPlans.length}>
