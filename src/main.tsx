@@ -152,3 +152,7 @@ async function bootstrap() {
 }
 
 void bootstrap();
+
+// Release fingerprint: 2026-12-06.1932-firebase-cache-revalidation
+// Keep browser entry documents fresh while allowing hashed Vite assets to cache immutably.
+document.documentElement.dataset.kbManagementRelease = '2026-12-06.1932-firebase-cache-revalidation';
