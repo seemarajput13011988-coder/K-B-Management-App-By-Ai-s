@@ -524,7 +524,7 @@ function App() {
     }
     setBookingSubmitting(true);
     try {
-      const response = await api.post('/api/portal/connection-requests', {
+      await api.post('/api/portal/connection-requests', {
         name: bookingFullName.trim(),
         phone: bookingPhone,
         state: bookingState.trim(),
