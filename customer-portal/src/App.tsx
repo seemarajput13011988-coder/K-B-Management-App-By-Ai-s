@@ -318,6 +318,7 @@ function App() {
         ...content,
         plans: items,
         heroImages: Array.isArray(content.heroImages) ? content.heroImages : defaultPortalContent.heroImages,
+        institutionImages: Array.isArray(content.institutionImages) ? content.institutionImages : defaultPortalContent.institutionImages,
         promo: { ...defaultPortalContent.promo, ...(content.promo || {}) },
       });
       setPlanSource('management-nexus');
@@ -869,6 +870,21 @@ function App() {
           ))}
         </div>
       </section>
+      {portalContent.institutionImages.length > 0 && (
+        <section className="institution-photo-gallery" aria-labelledby="institution-photo-gallery-title">
+          <div className="section-heading">
+            <div><span className="eyebrow">K&amp;B PROJECT GALLERY</span><h2 id="institution-photo-gallery-title">Institutional connectivity in action</h2></div>
+          </div>
+          <div className="institution-photo-grid">
+            {portalContent.institutionImages.map((image, index) => (
+              <figure className="institution-photo-card" key={image.path || image.src || index}>
+                <img src={image.src} alt={image.alt || 'K&B institutional connectivity project'} loading="lazy" />
+                {image.alt && <figcaption>{image.alt}</figcaption>}
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
       {promoVideoUrl && (
         <section className="promo-video-card" aria-labelledby="discover-video-title">
           <div className="section-heading">
