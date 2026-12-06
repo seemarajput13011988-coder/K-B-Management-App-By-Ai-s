@@ -1,76 +1,25 @@
-import { ArrowRight, CheckCircle2, Clock3, Database, Gauge, Sparkles, Wifi } from 'lucide-react';
+import { ArrowRight, Check, Clock3, Database, Gauge, Wifi } from 'lucide-react';
 import { money } from '../data/catalog';
 import type { Plan } from '../data/catalog';
-
-type Props = {
-  plan: Plan;
-  onSelect: (plan: Plan) => void;
-};
-
+type Props = { plan: Plan; onSelect: (plan: Plan) => void };
 export default function PlanCard({ plan, onSelect }: Props) {
   return (
-    <article className={'plan-card kb-plan-card ' + plan.color + (plan.featured ? ' is-featured' : '')}>
-      <div className="kb-plan-card-top">
-        <span className="kb-plan-brand"><Wifi size={14} /> K&B FIBRE</span>
-        <div className="kb-plan-labels">
-          {plan.featured && <span className="kb-plan-featured-label">MOST POPULAR</span>}
-          {plan.tag && <span className="kb-plan-tag-label">{plan.tag}</span>}
-          {plan.offerLabel && <span className="kb-plan-offer-label"><Sparkles size={12} /> {plan.offerLabel}</span>}
-        </div>
+    <article className={'plan-card nx-plan-card ' + plan.color + (plan.featured ? ' is-featured' : '')}>
+      <div className="nx-plan-topline">
+        <span className="nx-plan-brand"><span><Wifi size={14} /></span> K&amp;B FIBRE</span>
+        <div className="nx-plan-labels">{plan.featured && <span className="nx-plan-featured">POPULAR</span>}{plan.tag && <span className="nx-plan-tag">{plan.tag}</span>}</div>
       </div>
-
-      <div className="kb-plan-name-block">
-        <h3>{plan.name}</h3>
-        <p>{plan.tagline || 'Reliable broadband for your connected home.'}</p>
+      <div className="nx-plan-intro"><h3>{plan.name}</h3><p>{plan.tagline || 'A reliable connection for your everyday digital life.'}</p></div>
+      <div className="nx-plan-price-row"><div><small>MONTHLY FROM</small><strong>{money(plan.price)}</strong><span> / {plan.validity}</span></div>{plan.offerLabel && <span className="nx-plan-offer">{plan.offerLabel}</span>}</div>
+      <div className="nx-plan-speed-panel"><div><Gauge size={17} /><small>DOWNLOAD SPEED</small></div><strong>{plan.speed}</strong><div className="nx-speed-track"><i /></div></div>
+      <div className="nx-plan-facts">
+        <div><Database size={15} /><span><small>MONTHLY DATA</small><b>{plan.data}</b></span></div>
+        <div><Clock3 size={15} /><span><small>VALIDITY</small><b>{plan.validity}</b></span></div>
       </div>
-
-      <div className="kb-plan-price-block">
-        <span className="kb-price-caption">MONTHLY PLAN PRICE</span>
-        <div>
-          <strong>{money(plan.price)}</strong>
-          <span>/ {plan.validity}</span>
-        </div>
-        <small>GST extra · Final charges confirmed before booking</small>
-      </div>
-
-      <div className="kb-plan-specs">
-        <div className="kb-plan-speed">
-          <span><Gauge size={14} /> SPEED</span>
-          <b>{plan.speed}</b>
-        </div>
-        <div className="kb-plan-data">
-          <span><Database size={14} /> MONTHLY DATA</span>
-          <b>{plan.data}</b>
-        </div>
-        <div className="kb-plan-validity">
-          <span><Clock3 size={13} /> PLAN VALIDITY</span>
-          <b>{plan.validity}</b>
-        </div>
-      </div>
-
-      {plan.idealFor && (
-        <div className="kb-plan-ideal">
-          <span>IDEAL FOR</span>
-          <b>{plan.idealFor}</b>
-        </div>
-      )}
-
-      {plan.features.length > 0 && (
-        <div className="kb-plan-benefits">
-          <span className="kb-plan-benefits-title">PLAN HIGHLIGHTS</span>
-          {plan.features.map((feature, index) => (
-            <div key={plan.id + '-feature-' + index}>
-              <CheckCircle2 size={15} />
-              <span>{feature}</span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <button className="plan-button kb-plan-select" onClick={() => onSelect(plan)}>
-        Choose this plan <ArrowRight size={17} />
-      </button>
-      <span className="kb-plan-footnote">Availability and fair-use terms apply</span>
+      {plan.idealFor && <p className="nx-plan-fit"><b>Works well for</b> {plan.idealFor}</p>}
+      {plan.features.length > 0 && <ul className="nx-plan-benefits">{plan.features.slice(0, 3).map((feature, index) => <li key={plan.id + '-feature-' + index}><Check size={14} />{feature}</li>)}</ul>}
+      <button className="nx-plan-cta" type="button" onClick={() => onSelect(plan)}>Explore this plan <ArrowRight size={16} /></button>
+      <small className="nx-plan-disclaimer">Coverage, taxes and fair-use terms are confirmed by K&amp;B.</small>
     </article>
   );
 }

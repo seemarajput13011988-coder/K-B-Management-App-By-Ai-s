@@ -1871,7 +1871,7 @@ function App() {
           <span>✧</span>
         </div>
       )}
-      <SiteHeader language={language} onLanguageChange={next => { setLanguage(next); window.localStorage.setItem('kb-customer-language', next); document.documentElement.lang = next; }} appearance={appearance} onToggleAppearance={() => setAppearance(current => current === 'light' ? 'dark' : 'light')} onOpenNotifications={() => setModal('notifications')} onGoHome={() => setTab('Home')} onGoAccount={() => setTab('Account')} signedIn={Boolean(firebaseUser)} onSignIn={() => setModal('login')} />
+      <SiteHeader language={language} onLanguageChange={next => { setLanguage(next); window.localStorage.setItem('kb-customer-language', next); document.documentElement.lang = next; }} appearance={appearance} onToggleAppearance={() => setAppearance(current => current === 'light' ? 'dark' : 'light')} onOpenNotifications={() => setModal('notifications')} activeTab={tab} onTabChange={next => setTab(next)} onGoHome={() => setTab('Home')} onGoAccount={() => setTab('Account')} signedIn={Boolean(firebaseUser)} onSignIn={() => setModal('login')} />
       <main className="main-layout">
         <aside className="desktop-nav" aria-label="Customer navigation">
           <div className="nav-caption">CUSTOMER MENU</div>
