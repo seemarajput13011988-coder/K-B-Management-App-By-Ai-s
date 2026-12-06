@@ -10,6 +10,8 @@ import SiteHeader from './components/SiteHeader';
 import { LanguageLayer, type Language } from './i18n/LanguageLayer';
 import {
   Wifi,
+  Building2,
+  Award,
   Home,
   Router,
   Compass,
@@ -767,146 +769,118 @@ function App() {
   const HomeScreen = () => (
     <div className="screen-stack">
       {planSource === 'unavailable' && <div className="integration-notice" role="status"><ShieldCheck size={16} /><span>Live K&amp;B plans could not be loaded. We are not showing cached or sample prices. Please refresh or contact K&amp;B before submitting a connection request.</span></div>}
-      <section className="welcome-row">
+      <section className="welcome-row network-welcome">
         <div>
-          <span className="eyebrow">{todayLabel}</span>
-          <h1>
-            {customerGreeting} <span>✦</span>
-          </h1>
-          <p>Explore your K&B customer portal.</p>
+          <span className="eyebrow">{todayLabel} · K&amp;B NETWORK</span>
+          <h1>{customerGreeting} <span>✦</span></h1>
+          <p>Your gateway to K&amp;B connectivity, service and support.</p>
         </div>
-        <div className="welcome-art">
-          <div className="orbit orbit-one" />
-          <div className="orbit orbit-two" />
-          <Wifi size={58} />
-          <span className="art-dot d1" />
-          <span className="art-dot d2" />
+        <div className="welcome-art network-welcome-art" aria-hidden="true">
+          <div className="orbit orbit-one" /><div className="orbit orbit-two" />
+          <Wifi size={58} /><span className="art-dot d1" /><span className="art-dot d2" />
         </div>
       </section>
-      <section className="hero-card">
+      <section className="hero-card network-hero">
         <div className="hero-copy">
-          <span className="hero-label">
-            <i /> YOUR K&B PORTAL PREVIEW
-          </span>
-          <h2>
-            Fast internet.
-            <br />
-            <span>More possibilities.</span>
-          </h2>
-          <p>Stay connected to everything that matters.</p>
-          <button
-            className="white-button"
-            onClick={() => setTab('My Connection')}
-          >
-            View my connection <ChevronRight size={17} />
-          </button>
+          <span className="hero-label"><i /> K&amp;B NET SERVICE · CONNECTIVITY NETWORK</span>
+          <h2>Connection is more than speed.<br /><span>It is the network behind you.</span></h2>
+          <p>Explore K&amp;B services, network references and customer support in one place.</p>
+          <div className="network-hero-actions">
+            <button className="white-button" onClick={() => setTab('Explore')}>Explore connections <ChevronRight size={17} /></button>
+            <button className="network-outline-button" onClick={() => setModal(firebaseUser ? 'booking' : 'login')}>Request a connection <ArrowUpRight size={16} /></button>
+          </div>
         </div>
-        <div className="hero-visual">
-          <div className="hero-photo">
-            <img
-              key={heroImageIndex}
-              src={portalImages[heroImageIndex % portalImages.length]?.src || heroImages[0]}
-              alt="K&B home internet, fiber and network technology"
-            />
-          </div>
-          <div className="hero-floating-image float-router" aria-hidden="true">
-            <img
-              src="https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=300&q=75"
-              alt=""
-            />
-          </div>
-          <div className="hero-floating-image float-network" aria-hidden="true">
-            <img
-              src="https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=300&q=75"
-              alt=""
-            />
-          </div>
-          <div className="wifi-rings">
-            <Wifi size={54} />
-          </div>
-          <div className="speed-chip">
-            <Zap size={14} /> {featuredPlan?.speed || 'Fiber broadband'}
-          </div>
-          <span className="spark s1">✦</span>
-          <span className="spark s2">✧</span>
+        <div className="hero-visual network-hero-visual">
+          <div className="network-orbit network-orbit-a" /><div className="network-orbit network-orbit-b" /><div className="network-orbit network-orbit-c" />
+          <div className="network-core"><Wifi size={46} /><span>K&amp;B</span></div>
+          <span className="network-node node-one"><Router size={17} /></span>
+          <span className="network-node node-two"><Globe size={17} /></span>
+          <span className="network-node node-three"><Signal size={17} /></span>
+          <span className="network-node node-four"><ShieldCheck size={17} /></span>
+          <div className="speed-chip"><Zap size={14} /> {featuredPlan?.speed || 'Fiber broadband'}</div>
         </div>
+        <div className="network-hero-gridline" aria-hidden="true" />
       </section>
-      <section className="recognition-card" aria-labelledby="recognition-title">
-        <div className="recognition-copy">
-          <span className="eyebrow">K&amp;B MILESTONES</span>
-          <h2 id="recognition-title">Built through trust and recognition.</h2>
-          <p>These are original photographs of K&amp;B’s framed appreciation and recognition certificates, shared by the K&amp;B team.</p>
-          <span className="recognition-caption"><ShieldCheck size={15} /> Original K&amp;B certificate photograph</span>
+      <section className="network-proof-strip" aria-label="K&B network overview">
+        <div><span className="proof-icon"><Wifi size={18} /></span><span><b>Multi-network services</b><small>Broadband and connectivity</small></span></div>
+        <div><span className="proof-icon"><Building2 size={18} /></span><span><b>Institutional references</b><small>Selected projects and locations</small></span></div>
+        <div><span className="proof-icon"><Award size={18} /></span><span><b>Original recognition</b><small>Photos shared by K&amp;B</small></span></div>
+      </section>
+      <section className="network-partner-panel" aria-labelledby="network-partner-title">
+        <div className="network-section-heading">
+          <div><span className="eyebrow">THE K&amp;B NETWORK ECOSYSTEM</span><h2 id="network-partner-title">Connected through established service networks.</h2><p>Explore the network providers represented in K&amp;B's service portfolio.</p></div>
+          <span className="network-count">04 <small>provider logos</small></span>
         </div>
-        <div className="recognition-photo">
-          <img src="/media/kb-awards-original.webp" alt="Original K&B NET SERVICE photograph showing five framed appreciation and recognition certificates" loading="lazy" />
+        <div className="network-partner-visual"><img src="/media/kb-network-partners.webp" alt="Original provider logos for BSNL, One Broadband, RailTel and Tikona" loading="lazy" /></div>
+        <div className="network-partner-names"><span>BSNL</span><span>One Broadband</span><span>RailTel</span><span>Tikona</span></div>
+      </section>
+      <section className="network-connections-panel" aria-labelledby="institution-connections-title">
+        <div className="network-section-heading">
+          <div><span className="eyebrow">SELECTED CONNECTIVITY REFERENCES</span><h2 id="institution-connections-title">A network footprint across key institutions and infrastructure.</h2><p>Original project and location photographs supplied by K&amp;B are presented as visual references.</p></div>
+          <span className="network-count">11 <small>references</small></span>
+        </div>
+        {portalContent.institutionImages.length > 0 ? (
+          <div className="network-photo-grid">
+            {portalContent.institutionImages.map((image, index) => (
+              <figure className="network-photo-card" key={image.path || image.src || index}>
+                <div className="network-photo-frame"><img src={image.src} alt={image.alt || 'K&B institutional connectivity reference'} loading="lazy" /></div>
+                <figcaption>{image.alt || 'K&amp;B project reference'}</figcaption>
+              </figure>
+            ))}
+          </div>
+        ) : (
+          <div className="network-reference-grid">
+            {[
+              ['NIOH', 'Institutional campus', 'institution'],
+              ['EPFO', 'Government office', 'institution'],
+              ['Railway Station', 'Transport infrastructure', 'transport'],
+              ['Bullet Train Project', 'Rail infrastructure', 'transport'],
+              ['Bank of India', 'Banking location', 'bank'],
+              ['Canara Bank', 'Banking location', 'bank'],
+              ['Bank of Baroda', 'Banking location', 'bank'],
+              ['Union Bank', 'Banking location', 'bank'],
+              ['Airport', 'Transport infrastructure', 'transport'],
+              ['UGVCL', 'Power utility', 'utility'],
+              ['IPR Ahmedabad', 'Research institution', 'institution'],
+            ].map(([name, description, kind]) => (
+              <article className={'network-reference-card network-reference-' + kind} key={name}>
+                <span className="reference-signal"><span /><span /><span /></span>
+                <b>{name}</b><small>{description}</small>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+      <section className="network-awards-panel" aria-labelledby="awards-photo-gallery-title">
+        <div className="network-awards-copy">
+          <span className="eyebrow">K&amp;B ACHIEVEMENTS &amp; RECOGNITION</span>
+          <h2 id="awards-photo-gallery-title">The work. The milestones. The recognition.</h2>
+          <p>Original K&amp;B award and appreciation photographs, displayed as supplied. Award names and certificate details are not recreated or altered.</p>
+          <span className="recognition-caption"><ShieldCheck size={15} /> Original K&amp;B recognition photographs</span>
+        </div>
+        <div className="network-awards-gallery">
+          {portalContent.awardImages.length > 0 ? portalContent.awardImages.map((image, index) => (
+            <figure className="network-award-card" key={image.path || image.src || index}>
+              <img src={image.src} alt={image.alt || 'Original K&B award and recognition photograph'} loading="lazy" />
+            </figure>
+          )) : (
+            <figure className="network-award-card network-award-feature">
+              <img src="/media/kb-awards-original.webp" alt="Original K&B NET SERVICE award and recognition display" loading="lazy" />
+            </figure>
+          )}
         </div>
       </section>
       {portalContent.promo.active && (
         <section className="kb-offer-banner">
           <span className="kb-offer-icon"><Sparkles size={25} /></span>
-          <div className="kb-offer-copy">
-            <span>{portalContent.promo.badge}</span>
-            <h2>{portalContent.promo.title}</h2>
-            <p>{portalContent.promo.body}</p>
-          </div>
+          <div className="kb-offer-copy"><span>{portalContent.promo.badge}</span><h2>{portalContent.promo.title}</h2><p>{portalContent.promo.body}</p></div>
           <button onClick={() => setTab('Explore')}>{portalContent.promo.cta} <ArrowUpRight size={16} /></button>
-        </section>
-      )}
-      <section className="partner-network-card" aria-labelledby="partner-network-title">
-        <div>
-          <span className="eyebrow">NETWORK ECOSYSTEM</span>
-          <h2 id="partner-network-title">Connectivity through established network partners.</h2>
-          <p>K&amp;B works with multiple broadband and network providers to support service availability across its coverage areas.</p>
-        </div>
-        <img src="/media/kb-network-partners.webp" alt="BSNL, One Broadband, RailTel and Tikona network partner logos" loading="lazy" />
-      </section>
-      <section className="institution-connections-card" aria-labelledby="institution-connections-title">
-        <div className="section-heading">
-          <div><span className="eyebrow">SELECTED CONNECTIVITY REFERENCES</span><h2 id="institution-connections-title">Institutional and infrastructure connections</h2></div>
-        </div>
-        <div className="institution-connections-grid">
-          {['NIOH', 'EPFO', 'Railway Station', 'Bullet Train Project', 'Bank of India', 'Canara Bank', 'Bank of Baroda', 'Union Bank', 'Airport', 'UGVCL', 'IPR Ahmedabad'].map(name => (
-            <span className="institution-connection-chip" key={name}>{name}</span>
-          ))}
-        </div>
-      </section>
-      {portalContent.institutionImages.length > 0 && (
-        <section className="institution-photo-gallery" aria-labelledby="institution-photo-gallery-title">
-          <div className="section-heading">
-            <div><span className="eyebrow">K&amp;B PROJECT GALLERY</span><h2 id="institution-photo-gallery-title">Institutional connectivity in action</h2></div>
-          </div>
-          <div className="institution-photo-grid">
-            {portalContent.institutionImages.map((image, index) => (
-              <figure className="institution-photo-card" key={image.path || image.src || index}>
-                <img src={image.src} alt={image.alt || 'K&B institutional connectivity project'} loading="lazy" />
-                {image.alt && <figcaption>{image.alt}</figcaption>}
-              </figure>
-            ))}
-          </div>
-        </section>
-      )}
-      {portalContent.awardImages.length > 0 && (
-        <section className="institution-photo-gallery awards-photo-gallery" aria-labelledby="awards-photo-gallery-title">
-          <div className="section-heading">
-            <div><span className="eyebrow">K&amp;B ACHIEVEMENTS</span><h2 id="awards-photo-gallery-title">Awards and recognition</h2><p>Original award photos supplied by K&amp;B, displayed without changing award names or details.</p></div>
-          </div>
-          <div className="institution-photo-grid">
-            {portalContent.awardImages.map((image, index) => (
-              <figure className="institution-photo-card" key={image.path || image.src || index}>
-                <img src={image.src} alt={image.alt || 'Original K&B award and recognition photo'} loading="lazy" />
-                {image.alt && <figcaption>{image.alt}</figcaption>}
-              </figure>
-            ))}
-          </div>
         </section>
       )}
       {promoVideoUrl && (
         <section className="promo-video-card" aria-labelledby="discover-video-title">
-          <div className="section-heading">
-            <div><span className="eyebrow">DISCOVER K&amp;B</span><h2 id="discover-video-title">A closer look at K&amp;B NET SERVICE</h2></div>
-          </div>
-          <video controls playsInline preload="metadata" poster="/media/kb-awards-original.webp">
+          <div className="section-heading"><div><span className="eyebrow">DISCOVER K&amp;B</span><h2 id="discover-video-title">A closer look at K&amp;B NET SERVICE</h2></div></div>
+          <video controls playsInline preload="metadata" preload="metadata" poster="/media/kb-awards-original.webp">
             <source src={promoVideoUrl} type="video/mp4" />
             Your browser does not support HTML video.
           </video>
