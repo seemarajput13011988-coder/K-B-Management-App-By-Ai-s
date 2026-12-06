@@ -114,7 +114,6 @@ function App() {
         setTrackPhone(verifiedMobile);
         setInvoicePhone(verifiedMobile);
         setNoticePhone(verifiedMobile);
-        setComplaintTrackPhoneInput(verifiedMobile);
         const [given, ...family] = (user.displayName || '').split(' ');
         setFirstName(given || '');
         setLastName(family.join(' '));
@@ -155,7 +154,6 @@ function App() {
         setTrackPhone('');
         setInvoicePhone('');
         setNoticePhone('');
-        setComplaintTrackPhoneInput('');
         setFirstName('');
         setLastName('');
         setCustomerProfile(null);
@@ -424,7 +422,6 @@ function App() {
         setTrackPhone(verifiedMobile);
         setInvoicePhone(verifiedMobile);
         setNoticePhone(verifiedMobile);
-        setComplaintTrackPhoneInput(verifiedMobile);
       }
       setOtpConfirmation(null);
       setOtpCode('');
