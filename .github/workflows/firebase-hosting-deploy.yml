@@ -63,15 +63,7 @@ jobs:
 
       - name: Configure Firebase Phone Authentication for the Customer Nexus portal
         id: configure_phone_auth
-        continue-on-error: true
         run: node scripts/configure-firebase-phone-auth.mjs
-
-      - name: Report Firebase Phone Authentication configuration status
-        if: steps.configure_phone_auth.outcome == 'failure'
-        run: |
-          echo "::warning::Phone Authentication could not be configured automatically. The service account needs Identity Toolkit config read/update permissions, and the Identity Toolkit API must be enabled."
-          echo "## Customer Nexus phone authentication" >> "$GITHUB_STEP_SUMMARY"
-          echo "Phone Authentication settings were not changed. Grant the configured service account Identity Toolkit configuration read/update permissions and enable the Identity Toolkit API, then rerun." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Verify the intended Management Nexus Hosting site
         run: npx --yes firebase-tools hosting:sites:get kandbnexus --project kandb-net-sevice --non-interactive
@@ -89,7 +81,7 @@ jobs:
           echo "The Hosting release can proceed, but Firestore rules were not deployed. Grant Firebase Rules Admin to the configured service account and rerun this workflow." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Deploy production Hosting site
-        if: ${{ always() && steps.deploy_firestore_rules.outcome != 'cancelled' }}
+        if: ${{ success() && steps.deploy_firestore_rules.outcome != 'cancelled' }}
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}

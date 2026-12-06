@@ -209,6 +209,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   const [portalAdminNoteDrafts, setPortalAdminNoteDrafts] = useState<Record<string, string>>({});
   const [portalRequestSearch, setPortalRequestSearch] = useState('');
   const [portalRequestStatusFilter, setPortalRequestStatusFilter] = useState('all');
+  const portalControlFrameRef = useRef<HTMLIFrameElement | null>(null);
   const [portalPaymentAmounts, setPortalPaymentAmounts] = useState<Record<string, string>>({});
   const [portalPaymentMethods, setPortalPaymentMethods] = useState<Record<string, string>>({});
   const [portalPaymentDates, setPortalPaymentDates] = useState<Record<string, string>>({});
@@ -846,6 +847,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     { label: taskPage, icon: ClipboardList, count: pendingTasks || undefined },
     ...(isAdmin ? [{ label: 'Salary', icon: IndianRupee }] : [{ label: 'My Day', icon: CalendarDays }]),
     { label: 'Customers', icon: Users, count: customers.length },
+    ...(isAdmin ? [{ label: 'Portal Control', icon: Globe, count: portalRequests.filter(request => String(request.status || '').toLowerCase() === 'pending').length || undefined }] : []),
     { label: 'Subscriptions', icon: CalendarDays },
     { label: 'Inventory', icon: ClipboardList },
     { label: 'Installations', icon: MapPin },
@@ -968,7 +970,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                 {!notifications.length && <p className="notification-empty">You’re all caught up.</p>}
               </div>}
             </div>
-            {isAdmin && <button type="button" className="icon-button portal-control-trigger" title="Open Customer Nexus requests" aria-label="Open Customer Nexus requests" onClick={() => setPage('Customers')}><Globe size={18}/></button>}
+            {isAdmin && <button type="button" className="icon-button portal-control-trigger" title="Open Customer Portal Control" aria-label="Open Customer Portal Control" onClick={() => setPage('Portal Control')}><Globe size={18}/></button>}
             <button type="button" className="icon-button account-trigger" title="Account settings" aria-label="Account settings" onClick={() => { setNotificationsOpen(false); setShowAccountSettings(true); }}><div className="avatar small-avatar">{session.user.displayName.slice(0, 2).toUpperCase()}</div></button>
           </div>
         </header>
@@ -984,6 +986,8 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                   ? 'Here’s what is happening with your connections today.'
                   : page === 'Customers'
                     ? 'Manage customer details, connections and account status.'
+                    : page === 'Portal Control'
+                      ? 'Control the live Customer Nexus portal, published media, service plans and customer workflows.'
                     : page === 'Plans & Pricing'                      ? 'Your available internet packages and monthly pricing.'
                       : page === 'Subscriptions'
                         ? 'Manage customer renewals, subscription periods and expiry dates.'
@@ -1068,6 +1072,46 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
             {page === 'Installations' && <InstallationsWorkspace customers={customers} staff={staff} isAdmin={isAdmin} flash={flash} />}
             {page === 'Overview' && !isAdmin && <StaffOperations session={session} customers={customers} flash={flash} compact onDataChanged={() => { void load(true); }} />}
           </Suspense>
+
+          {page === 'Portal Control' && isAdmin && (
+            <section className="portal-control-workspace" aria-label="Customer Nexus portal control centre">
+              <div className="portal-control-intro">
+                <div>
+                  <span className="portal-control-kicker"><Globe size={15}/> CUSTOMER NEXUS · ADMIN CONSOLE</span>
+                  <h2>Portal Control Centre</h2>
+                  <p>Manage the customer-facing portal from this authenticated Management Nexus workspace. Content and media changes publish through the existing portal API.</p>
+                </div>
+                <span className="portal-control-secure"><ShieldCheck size={16}/> Secure admin session</span>
+              </div>
+              <div className="portal-control-metrics">
+                <article><span>Connection requests</span><strong>{portalRequests.length}</strong><small>{portalRequests.filter(request => String(request.status || '').toLowerCase() === 'pending').length} awaiting review</small></article>
+                <article><span>Plan change requests</span><strong>{portalPlanChangeRequests.length}</strong><small>{portalPlanChangeRequests.filter(request => String(request.status || '').toLowerCase() === 'pending').length} awaiting review</small></article>
+                <article><span>Open complaints</span><strong>{openComplaints}</strong><small>Customer support cases</small></article>
+              </div>
+              <div className="portal-control-shortcuts">
+                <button type="button" onClick={() => setPage('Customers')}><Users size={19}/><span><strong>Connection requests</strong><small>Approve, assign, schedule and confirm customer payments</small></span><ChevronDown size={16}/></button>
+                <button type="button" onClick={() => setPage('Plans & Pricing')}><Wifi size={19}/><span><strong>Plans &amp; pricing</strong><small>Manage the packages shown to customers</small></span><ChevronDown size={16}/></button>
+                <button type="button" onClick={() => setPage('Complaints')}><MessageSquare size={19}/><span><strong>Complaints &amp; support</strong><small>Review and resolve customer support cases</small></span><ChevronDown size={16}/></button>
+                <button type="button" onClick={() => setPage('Invoices')}><ReceiptText size={19}/><span><strong>Invoices &amp; billing</strong><small>Issue and manage customer invoices</small></span><ChevronDown size={16}/></button>
+              </div>
+              <div className="portal-control-editor">
+                <div className="portal-control-editor-heading">
+                  <div><span>LIVE PORTAL MANAGEMENT</span><h3>Customer portal content studio</h3><p>Photos, institutional references, award imagery, homepage messaging, offers, video and plan presentation.</p></div>
+                  <span className="portal-control-domain">kb-customer-nexus-migration-staging.onrender.com</span>
+                </div>
+                <iframe
+                  ref={portalControlFrameRef}
+                  src="https://kb-customer-nexus-migration-staging.onrender.com/?management-control=1"
+                  title="Customer Nexus secure portal content studio"
+                  loading="eager"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  onLoad={() => portalControlFrameRef.current?.contentWindow?.postMessage({ type: 'KB_MANAGEMENT_PORTAL_CONTROL', managementToken: session.token }, 'https://kb-customer-nexus-migration-staging.onrender.com')}
+                  allow="clipboard-read; clipboard-write"
+                />
+              </div>
+              <p className="portal-control-security-note"><ShieldCheck size={14}/> The editor receives a short-lived Management Nexus session message in memory. The admin token is not placed in the portal URL.</p>
+            </section>
+          )}
 
           {page === 'Overview' && (
             <section className="kb-overview" aria-label="Operations overview">

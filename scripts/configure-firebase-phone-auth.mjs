@@ -102,9 +102,23 @@ if (updateMask.length) {
   console.log('Firebase Phone Authentication, portal domain and India SMS region policy are already configured.');
 }
 
-console.log(JSON.stringify({
-  phoneProviderEnabled: true,
-  portalDomainAuthorized: domains.includes(portalDomain),
-  indiaSmsAllowed: true,
-  changedSettings: updates,
-}));
+const verificationResponse = await fetch(endpoint, { headers: authHeaders });
+const verifiedConfig = await verificationResponse.json();
+if (!verificationResponse.ok) {
+  throw new Error('Firebase Authentication settings could not be verified after update. HTTP ' + verificationResponse.status + ': ' + (verifiedConfig.error?.message || 'verification error'));
+}
+const phoneProviderEnabled = verifiedConfig.signIn?.phoneNumber?.enabled === true;
+const portalDomainAuthorized = Array.isArray(verifiedConfig.authorizedDomains) && verifiedConfig.authorizedDomains.includes(portalDomain);
+if (!phoneProviderEnabled || !portalDomainAuthorized) {
+  throw new Error('Firebase post-update verification failed: phoneProviderEnabled=' + phoneProviderEnabled + ', portalDomainAuthorized=' + portalDomainAuthorized);
+}
+const verifiedRegion = verifiedConfig.smsRegionConfig;
+let indiaSmsAllowed = null;
+if (verifiedRegion?.allowlistOnly && Array.isArray(verifiedRegion.allowlistOnly.allowedRegions)) {
+  indiaSmsAllowed = verifiedRegion.allowlistOnly.allowedRegions.includes('IN');
+} else if (verifiedRegion?.allowByDefault && Array.isArray(verifiedRegion.allowByDefault.disallowedRegions)) {
+  indiaSmsAllowed = !verifiedRegion.allowByDefault.disallowedRegions.includes('IN');
+}
+if (indiaSmsAllowed === false) throw new Error('Firebase SMS region policy still blocks India (+91).');
+console.log('Firebase Phone Authentication settings were read back and verified.');
+console.log(JSON.stringify({ phoneProviderEnabled, portalDomainAuthorized, indiaSmsAllowed, changedSettings: updates }));
