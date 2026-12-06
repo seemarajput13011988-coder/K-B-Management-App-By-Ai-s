@@ -94,8 +94,27 @@ export default function GpsTrackingWorkspace({flash}:{flash:(message:string)=>vo
     setGpsDeadline(null);
     setGpsCancelled(false);
     try {
-      // The server creates a request for this staff ID. The existing native
-      // shift tracker sends the next fresh phone fix, which completes this request.
+      // Check the current shift and phone GPS state before sending a request.
+      // This prevents a generic request error when the staff member is off shift.
+      const availability = await api.get<{status?:string;deadlineAt?:string;cancelled?:boolean}>(
+        '/api/staff/'+encodeURIComponent(member.id)+'/live-location'
+      );
+      const availabilityStatus = String(availability.data.status || '');
+      if (availabilityStatus === 'shift-not-active') {
+        setLocationStatus('shift-not-active');
+        flash(member.displayName+' is not on shift, so their location cannot be viewed right now.');
+        return;
+      }
+      if (availabilityStatus === 'gps-off') {
+        setLocationStatus('gps-off');
+        setGpsDeadline(availability.data.deadlineAt || null);
+        setGpsCancelled(availability.data.cancelled === true);
+        flash(availability.data.cancelled
+          ? 'GPS is turned off and this shift has ended. An administrator needs to restart the shift.'
+          : 'GPS is turned off on '+member.displayName+'’s phone. Their location cannot be viewed until it is turned back on.');
+        return;
+      }
+      // The staff app shares its next fresh phone location in response.
       const created = await api.post<{id:string;expiresAt?:string}>('/api/location-requests',{staffId:member.id});
       const requestId = created.data.id;
       if (!requestId) throw new Error('The server did not create a location request.');
@@ -131,7 +150,17 @@ export default function GpsTrackingWorkspace({flash}:{flash:(message:string)=>vo
       flash('No fresh response arrived from '+member.displayName+'’s phone. Check that their app is connected and the active shift is running.');
     } catch(error) {
       setLocationStatus('location-unavailable');
-      flash(error instanceof Error?error.message:'Could not request a fresh location from this staff phone.');
+      const message = error instanceof Error ? error.message : '';
+      if (/active.*shift|shift.*active|authorised shift/i.test(message)) {
+        setLocationStatus('shift-not-active');
+        flash(member.displayName+' is not on shift, so their location cannot be viewed right now.');
+      } else if (/gps|location.*disabled|location.*unavailable/i.test(message)) {
+        setLocationStatus('gps-off');
+        flash('GPS is turned off or unavailable on '+member.displayName+'’s phone. Check that phone’s location setting and try again.');
+      } else {
+        setLocationStatus('location-unavailable');
+        flash('Could not get '+member.displayName+'’s location. Check that their phone is connected and try again.');
+      }
     } finally { setBusyStaffId(''); }
   }
 
@@ -183,7 +212,7 @@ export default function GpsTrackingWorkspace({flash}:{flash:(message:string)=>vo
       <button className={section==='saved'?'active':''} onClick={()=>setSection('saved')}><Save size={15}/> Saved Locations <span>{saved.length}</span></button>
     </div>
     {section==='live' ? <>
-      <div className="gps-notice"><MapPin size={17}/><span>Live GPS runs only during an active shift with the staff member's location permission and visible Android location-sharing notification. View Location asks the server for a fresh point from that specific phone; the next shift-tracker update completes the request.</span></div>
+      <div className="gps-notice"><MapPin size={17}/><span>Staff location can be viewed only during an active shift, while location is turned on and the staff phone has an internet connection.</span></div>
       {loading?<p className="ops-empty">Loading staff…</p>:<div className="gps-staff-list">
         {staff.map(member=><article className="gps-staff-row" key={member.id}>
           <div className="gps-avatar"><MapPin size={17}/></div>
@@ -193,13 +222,13 @@ export default function GpsTrackingWorkspace({flash}:{flash:(message:string)=>vo
         {!staff.length&&<p className="ops-empty">No active staff accounts found.</p>}
       </div>}
       {selectedStaff&&<div className="gps-result">
-        <div className="gps-result-head"><div><strong>{selectedStaff.displayName}</strong><small>Latest phone location · {stamp(liveLocation?.capturedAt)}</small></div><span className={'gps-status '+(locationStatus==='gps-off'?'gps-off':locationStatus==='pending'?'pending':locationStatus==='live'&&liveLocation&&locationFresh?'captured':liveLocation?'pending':'unavailable')}>{locationStatus==='gps-off'?'GPS is OFF':locationStatus==='shift-not-active'?'Shift not active':locationStatus==='pending'?'Requesting phone GPS…':liveLocation?(locationFresh?'Live · Fresh':'Last known · Stale'):'Location unavailable'}</span></div>
+        <div className="gps-result-head"><div><strong>{selectedStaff.displayName}</strong><small>Latest phone location · {stamp(liveLocation?.capturedAt)}</small></div><span className={'gps-status '+(locationStatus==='gps-off'?'gps-off':locationStatus==='pending'?'pending':locationStatus==='live'&&liveLocation&&locationFresh?'captured':liveLocation?'pending':'unavailable')}>{locationStatus==='gps-off'?'GPS is turned off':locationStatus==='shift-not-active'?'Staff is not on shift':locationStatus==='pending'?'Waiting for phone location…':liveLocation?(locationFresh?'Live location':'Last known location'):'Location unavailable'}</span></div>
         {liveLocation?<>
           <div className="gps-address"><MapPin size={18}/><div><strong>{locationFresh?'Latest location received':'Showing last known location'}</strong><small>{locationAge===null?'':locationAge<60?locationAge+' seconds ago':Math.floor(locationAge/60)+' minutes ago'} · Accuracy ±{Math.round(liveLocation.accuracy||0)} m</small></div></div>
           {hasValidCoordinates(Number(liveLocation.latitude),Number(liveLocation.longitude))&&<div className="gps-map"><iframe title={'Google Map showing '+selectedStaff.displayName+' location'} src={mapsEmbedUrl(Number(liveLocation.latitude),Number(liveLocation.longitude))} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen/></div>}
           <div className="gps-coordinates"><div><small>Latitude</small><strong>{Number(liveLocation.latitude).toFixed(6)}</strong></div><div><small>Longitude</small><strong>{Number(liveLocation.longitude).toFixed(6)}</strong></div><div><small>Captured</small><strong>{stamp(liveLocation.capturedAt)}</strong></div></div>
           <div className="gps-result-actions"><a className="btn secondary" href={mapsUrl(Number(liveLocation.latitude),Number(liveLocation.longitude))} target="_blank" rel="noreferrer"><ExternalLink size={15}/> Open in Google Maps</a><button className="btn primary" onClick={()=>void saveLocation()}><Save size={15}/> Save Location</button></div>
-        </>:<p className="gps-error">{locationStatus==='gps-off'?(gpsCancelled?'GPS is OFF and the 15-minute grace period expired. The shift was automatically cancelled; an administrator must restart it.':'GPS is OFF on this staff phone. The shift GPS grace period is active. '+(gpsDeadline?'Restore GPS before '+stamp(gpsDeadline)+'.':'')):locationStatus==='shift-not-active'?'This staff member is not currently on an active shift.':locationStatus==='pending'?'The server has sent a request to this staff phone and is waiting for a new GPS fix.': 'No fresh location has been received. Check the staff app connection, location permission and shift status.'}</p>}
+        </>:<p className="gps-error">{locationStatus==='gps-off'?(gpsCancelled?'GPS was turned off and the shift has ended. Ask an administrator to restart the shift.':'GPS is turned off on this staff phone. Turn on Location to share the current position. '+(gpsDeadline?'Please turn it on before '+stamp(gpsDeadline)+'.':'')):locationStatus==='shift-not-active'?'This staff member is not on shift, so their location cannot be viewed right now.':locationStatus==='pending'?'Waiting for this staff phone to share its current location…': 'No location has come from this phone yet. Check that Location is turned on and the staff member has an internet connection.'}</p>}
       </div>}
     </>:<div className="gps-saved-list">
       {loading?<p className="ops-empty">Loading saved locations…</p>:saved.length?saved.map(item=><article className="gps-saved-card" key={item.id}>
@@ -214,7 +243,7 @@ export default function GpsTrackingWorkspace({flash}:{flash:(message:string)=>vo
       .gps-notice{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:12px;background:var(--surface-soft,#f7f9fc);color:var(--muted,#526176);font-size:13px;line-height:1.5;margin-bottom:14px}
       .gps-staff-list,.gps-saved-list{display:grid;gap:9px}.gps-staff-row,.gps-saved-card{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--border,#e2e8f0);border-radius:12px}
       .gps-avatar{width:36px;height:36px;border-radius:10px;background:var(--surface-soft,#eff6ff);display:grid;place-items:center;color:var(--accent,#2563eb)}
-      .gps-staff-name{display:grid;gap:3px;flex:1}.gps-row-actions{display:flex;gap:7px;flex-wrap:wrap}.gps-staff-name small,.gps-result-head small,.gps-address small,.gps-saved-card small{display:block;color:var(--muted,#64748b);font-size:11px;margin-top:3px}
+      .gps-staff-name{display:grid;gap:3px;flex:1 1 160px;min-width:0}.gps-staff-name strong{min-width:0;white-space:normal!important;word-break:normal!important;overflow-wrap:break-word!important;hyphens:none!important;letter-spacing:normal!important}.gps-row-actions{display:flex;gap:7px;flex-wrap:wrap}.gps-staff-name small,.gps-result-head small,.gps-address small,.gps-saved-card small{display:block;color:var(--muted,#64748b);font-size:11px;margin-top:3px}
       .gps-result{margin-top:16px;padding:15px;border:1px solid var(--border,#dbe2ec);border-radius:14px;background:var(--surface,#fff)}
       .gps-result-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.gps-status{font-size:11px;font-weight:800;border-radius:30px;padding:6px 9px;background:#f1f5f9;color:#475569;text-transform:capitalize}.gps-status.captured{background:#dcfce7;color:#166534}.gps-status.pending{background:#fef3c7;color:#92400e}.gps-status.gps-off,.gps-status.unavailable{background:#fee2e2;color:#991b1b}
       .gps-error{font-size:13px;color:#b91c1c;display:flex;align-items:center;gap:9px}
