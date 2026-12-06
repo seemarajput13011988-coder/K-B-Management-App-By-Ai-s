@@ -217,6 +217,27 @@ export default function AdminStudio({ managementSessionToken, initialContent, on
     setImageUrl('');
   };
 
+  const mediaCaption = (fileName: string) => {
+    const name = fileName.toLowerCase();
+    const captions: Array<[string, string]> = [
+      ['airport', 'Airport connectivity project'],
+      ['bob-bank', 'Bank of Baroda'],
+      ['boibank', 'Bank of India'],
+      ['bullet', 'Bullet Train Project'],
+      ['canerabank', 'Canara Bank'],
+      ['epfo', 'EPFO'],
+      ['ipr', 'IPR Ahmedabad'],
+      ['nioh', 'NIOH'],
+      ['station', 'Railway Station'],
+      ['ugvcl', 'UGVCL'],
+      ['union-bank', 'Union Bank'],
+      ['corporate achievements award wall', 'Corporate Achievements Award Wall'],
+      ['corporate awards showcase', 'Corporate Awards Showcase'],
+    ];
+    const match = captions.find(([prefix]) => name.startsWith(prefix));
+    return match?.[1] || fileName.replace(/\\.[^.]+$/, '').replace(/[-_]+/g, ' ').slice(0, 180);
+  };
+
   const uploadImage = async (file?: File, target: 'hero' | 'institution' | 'award' = 'hero') => {
     if (!file || !token) return;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
@@ -245,7 +266,7 @@ export default function AdminStudio({ managementSessionToken, initialContent, on
       });
       const uploaded = response.data?.image;
       if (!uploaded?.path) throw new Error('Image upload was not confirmed.');
-      const image = { ...uploaded, alt: file.name.replace(/\\.[^.]+$/, '').replace(/[-_]+/g, ' ').slice(0, 180) };
+      const image = { ...uploaded, alt: mediaCaption(file.name) };
       setDraft(current => target === 'institution'
         ? ({ ...current, institutionImages: [...current.institutionImages, image] })
         : target === 'award'
