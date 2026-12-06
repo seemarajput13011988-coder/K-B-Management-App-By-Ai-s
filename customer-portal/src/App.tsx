@@ -134,7 +134,7 @@ function App() {
   const [heroImageIndex, setHeroImageIndex] = useState(0);
   const [floatingOfferDismissed, setFloatingOfferDismissed] = useState(false);
   const [portalContent, setPortalContent] = useState<PortalContent>(defaultPortalContent);
-  const [planSource, setPlanSource] = useState<'management-nexus' | 'legacy-fallback'>('legacy-fallback');
+  const [planSource, setPlanSource] = useState<'management-nexus' | 'unavailable'>('unavailable');
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const [bookingRequestSubmitted, setBookingRequestSubmitted] = useState(false);
   const [bookingRequestId, setBookingRequestId] = useState('');
@@ -175,7 +175,7 @@ function App() {
         setSelectedPlan(current => items.find(plan => plan.id === current.id) || items[0]);
       }
     }).catch(() => {
-      if (active) setPlanSource('legacy-fallback');
+      if (active) { setPortalContent(current => ({ ...current, plans: [] })); setPlanSource('unavailable'); }
     });
     return () => { active = false; };
   }, []);
@@ -243,6 +243,10 @@ function App() {
   };
 
   const submitConnectionRequest = async () => {
+    if (planSource !== 'management-nexus' || !portalPlans.some(plan => plan.id === selectedPlan.id)) {
+      toast('The live K&B plan catalogue is not available yet. Please wait for plans to load before submitting.');
+      return;
+    }
     if (!bookingTermsAccepted) {
       toast('Please review and acknowledge the K&B terms first.');
       return;
@@ -404,7 +408,7 @@ function App() {
 
   const HomeScreen = () => (
     <div className="screen-stack">
-      {planSource === 'legacy-fallback' && <div className="integration-notice"><ShieldCheck size={16} /><span>Live plan sync is awaiting the Management Nexus backend release. Existing portal plans remain visible until the shared catalogue is available.</span></div>}
+      {planSource === 'unavailable' && <div className="integration-notice" role="status"><ShieldCheck size={16} /><span>Live K&amp;B plans could not be loaded. We are not showing cached or sample prices. Please refresh or contact K&amp;B before submitting a connection request.</span></div>}
       <section className="welcome-row">
         <div>
           <span className="eyebrow">{todayLabel}</span>
@@ -542,9 +546,9 @@ function App() {
           </button>
         </div>
         <div className="plans-grid">
-          {(portalPlans.filter(plan => plan.featured).length ? portalPlans.filter(plan => plan.featured) : portalPlans).slice(0, 3).map(p => (
+          {portalPlans.length ? (portalPlans.filter(plan => plan.featured).length ? portalPlans.filter(plan => plan.featured) : portalPlans).slice(0, 3).map(p => (
             <PlanCard key={p.id} plan={p} onSelect={openPlan} />
-          ))}
+          )) : <div className="invoice-empty-state"><h3>Live plans are temporarily unavailable</h3><p>Plan prices and availability must come directly from K&amp;B Management Nexus. Please try again shortly.</p></div>}
         </div>
       </section>
       <section className="promo-banner">
@@ -695,6 +699,7 @@ function App() {
         {visiblePlans.map(p => (
           <PlanCard key={p.id} plan={p} onSelect={openPlan} />
         ))}
+        {!visiblePlans.length && <div className="invoice-empty-state"><h3>{portalPlans.length ? 'No plans match your search' : 'Live plan catalogue unavailable'}</h3><p>{portalPlans.length ? 'Try another search or clear the current filter.' : 'The portal will not substitute sample plans or outdated prices. Please refresh or contact K&amp;B for current availability.'}</p></div>}
       </div>
       <div className="plan-info-card">
         <span className="plan-info-icon"><ShieldCheck size={18} /></span>
