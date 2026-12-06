@@ -746,6 +746,7 @@ export const handler = router({
       .limit(100)
       .get();
     const tickets = snapshot.docs
+      .filter(doc => doc.data()?.complaintFor === 'Customer')
       .map(doc => {
         const complaint = doc.data() || {};
         return {
