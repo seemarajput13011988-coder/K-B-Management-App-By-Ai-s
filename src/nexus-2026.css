@@ -1,3 +1,4 @@
+/* Production design deployment verification: restore the approved Nexus 2026 shell. */
 /* K&B Management Nexus — 2026 interface system
    Owns the application shell, navigation, surfaces, controls and motion.
    Screen-specific workspace styles are migrated into this token system incrementally. */
