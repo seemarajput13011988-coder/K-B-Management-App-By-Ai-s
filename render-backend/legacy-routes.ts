@@ -651,6 +651,11 @@ export const handler = router({
     });
   }],
 
+  // Public customer-facing content contains only approved campaign assets and active plans.
+  'GET /api/portal/content': [async () => {
+    return json({ content: await readPortalCampaignContent(), source: 'management-nexus' });
+  }],
+
   // Public, read-only customer catalogue. Management Nexus remains the source of truth.
   'GET /api/portal/plans': [async () => {
     // Catalogue reads must never seed or otherwise mutate production Firestore data.
