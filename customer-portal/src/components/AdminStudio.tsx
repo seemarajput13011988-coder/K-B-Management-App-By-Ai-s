@@ -257,6 +257,43 @@ export default function AdminStudio({ managementSessionToken, initialContent, on
     }
   };
 
+  const uploadVideo = async (file?: File) => {
+    if (!file || !token) return;
+    if (file.type !== 'video/mp4') {
+      setMessage('Choose an MP4 video file.');
+      return;
+    }
+    if (file.size > 30 * 1024 * 1024) {
+      setMessage('The Discover K&B video must be 30 MB or smaller.');
+      return;
+    }
+    setBusy(true);
+    setMessage('Uploading Discover K&B video… Keep this window open until the upload finishes.');
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Video could not be read.'));
+        reader.onerror = () => reject(new Error('Video could not be read.'));
+        reader.readAsDataURL(file);
+      });
+      const contentBase64 = dataUrl.split(',')[1] || '';
+      const response = await api.post('/api/admin/video', {
+        token,
+        contentBase64,
+        contentType: file.type,
+        filename: file.name
+      });
+      const video = response.data?.video;
+      if (!video?.src || !video?.path) throw new Error('Video upload was not confirmed.');
+      setDraft(current => ({ ...current, promo: { ...current.promo, videoUrl: video.src } }));
+      setMessage('Video uploaded securely. Save changes to publish it in Discover K&B.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Video upload failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const signOut = async () => {
     try {
       await api.post('/api/admin/logout', { token });
@@ -374,6 +411,16 @@ export default function AdminStudio({ managementSessionToken, initialContent, on
         <label>Button label</label>
         <input value={draft.promo.cta} onChange={event => setDraft(current => ({ ...current, promo: { ...current.promo, cta: event.target.value } }))} />
         <label className="kb-admin-check"><input type="checkbox" checked={draft.promo.active} onChange={event => setDraft(current => ({ ...current, promo: { ...current.promo, active: event.target.checked } }))} /> Show campaign banner on customer home</label>
+        <label className="kb-admin-upload">
+          <Upload size={19} /><span><b>Upload Discover K&amp;B video</b><small>MP4 · up to 30 MB · saved securely to K&amp;B media storage</small></span><Upload size={17} />
+          <input type="file" accept="video/mp4,.mp4" disabled={busy} onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; void uploadVideo(file); }} />
+        </label>
+        {draft.promo.videoUrl && (
+          <div className="kb-admin-video-preview">
+            <video controls playsInline preload="metadata" src={draft.promo.videoUrl} />
+            <button type="button" className="text-link" disabled={busy} onClick={() => setDraft(current => ({ ...current, promo: { ...current.promo, videoUrl: '' } }))}>Remove Discover K&amp;B video</button>
+          </div>
+        )}
       </section>
 
       <section className="kb-admin-section">
