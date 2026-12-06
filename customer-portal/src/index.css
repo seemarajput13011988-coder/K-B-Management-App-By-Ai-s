@@ -5823,3 +5823,6 @@ width: 56px;
 .theme-dark .customer-notice-item b { color:#edf3ff; }
 .theme-dark .customer-notice-item p { color:#b0bfd6; }
 .theme-dark .customer-notice-item small,.theme-dark .notification-empty-copy { color:#9aabc4; }
+
+.request-tracker-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:5px; }
+.request-tracker-actions .text-link { display:inline-flex; align-items:center; gap:3px; padding:0; font-size:11px; font-weight:800; }
