@@ -5867,3 +5867,13 @@ width: 56px;
 .customer-connection-grid > div { display:grid; gap:5px; padding:12px; border-radius:12px; background:rgba(105,139,177,.08); }
 .customer-connection-grid small { color:var(--muted,#68788f); font-size:10px; font-weight:700; letter-spacing:.06em; }
 .customer-connection-grid b { color:var(--text,#1c2b43); font-size:15px; overflow-wrap:anywhere; }
+
+/* Respect operating-system accessibility settings without changing the default motion design. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
