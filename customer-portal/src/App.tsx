@@ -52,6 +52,21 @@ type RequestTrackResult = {
   timeline: { status: string; at: string }[];
 };
 
+type CustomerInvoice = {
+  invoiceNumber: string;
+  customerName: string;
+  customerPhone: string;
+  customerAddress: string;
+  planName: string;
+  period: string;
+  issuedAt: string;
+  dueDate: string;
+  amount: number;
+  paidAmount: number;
+  status: string;
+  paymentStatus: string;
+};
+
 type Modal =
   | null
   | 'login'
@@ -126,6 +141,11 @@ function App() {
   const [trackingRequest, setTrackingRequest] = useState(false);
   const [trackedRequest, setTrackedRequest] = useState<RequestTrackResult | null>(null);
   const [trackError, setTrackError] = useState('');
+  const [invoiceRequestId, setInvoiceRequestId] = useState('');
+  const [invoicePhone, setInvoicePhone] = useState('');
+  const [invoiceLoading, setInvoiceLoading] = useState(false);
+  const [customerInvoice, setCustomerInvoice] = useState<CustomerInvoice | null>(null);
+  const [invoiceError, setInvoiceError] = useState('');
   const portalImages = portalContent.heroImages.length ? portalContent.heroImages : defaultPortalContent.heroImages;
   const portalPlans = portalContent.plans.filter(plan => plan.active !== false);
   const featuredPlan = portalPlans.find(plan => plan.featured) || portalPlans[0];
@@ -270,6 +290,29 @@ function App() {
       setTrackError(error instanceof Error ? error.message : 'We could not verify this request. Check the details and try again.');
     } finally {
       setTrackingRequest(false);
+    }
+  };
+
+  const lookupCustomerInvoice = async () => {
+    const requestId = invoiceRequestId.trim();
+    const mobile = invoicePhone.replace(/\\D/g, '').slice(0, 10);
+    if (!/^[A-Za-z0-9_-]{15,128}$/.test(requestId) || !/^\\d{10}$/.test(mobile)) {
+      setInvoiceError('Enter the request reference and the same 10-digit mobile number used when booking.');
+      setCustomerInvoice(null);
+      return;
+    }
+    setInvoiceLoading(true);
+    setInvoiceError('');
+    setCustomerInvoice(null);
+    try {
+      const response = await api.post('/api/portal/invoices/lookup', { requestId, phone: mobile });
+      const data = response.data as CustomerInvoice;
+      if (!data?.invoiceNumber || data.paymentStatus !== 'Paid') throw new Error('The invoice response could not be verified.');
+      setCustomerInvoice(data);
+    } catch (error) {
+      setInvoiceError(error instanceof Error ? error.message : 'We could not find a confirmed invoice. Please check the details and try again.');
+    } finally {
+      setInvoiceLoading(false);
     }
   };
 
@@ -1432,14 +1475,40 @@ function App() {
             </div>
           )}
           {modal === 'payments' && (
-            <div className="modal-content invoice-empty-state">
-              <span className="quick-icon green"><ReceiptText size={24} /></span>
-              <h3>Your invoices</h3>
-              <p>K&amp;B does not collect payment in this portal. After you submit a connection request, an authorised K&amp;B administrator will contact you directly to discuss the final charges and payment.</p>
+            <div className="modal-content invoice-lookup">
+              <div className="invoice-empty-state">
+                <span className="quick-icon green"><ReceiptText size={24} /></span>
+                <h3>Your K&amp;B invoice</h3>
+                <p>Invoices become available only after an authorised K&amp;B administrator confirms your payment in Management Nexus. No online payment is collected here.</p>
+              </div>
+              <label htmlFor="invoice-request-id">Connection request reference</label>
+              <input id="invoice-request-id" value={invoiceRequestId} onChange={event => { setInvoiceRequestId(event.target.value.trim().slice(0, 128)); setInvoiceError(''); }} placeholder="Paste your request reference" autoComplete="off" />
+              <label htmlFor="invoice-request-phone">Registered mobile number</label>
+              <div className="phone-input">
+                <span>🇮🇳 +91</span>
+                <input id="invoice-request-phone" className="phone-number-field" type="tel" inputMode="numeric" autoComplete="tel-national" value={invoicePhone} onChange={event => { setInvoicePhone(event.target.value.replace(/\\D/g, '').slice(0, 10)); setInvoiceError(''); }} placeholder="10-digit mobile number" />
+              </div>
+              <button className="primary-button full" type="button" disabled={invoiceLoading} onClick={() => void lookupCustomerInvoice()}>
+                {invoiceLoading ? 'Checking invoice…' : 'Find my invoice'} <ChevronRight size={16} />
+              </button>
+              {invoiceError && <p className="request-tracker-error" role="alert">{invoiceError}</p>}
+              {customerInvoice && (
+                <div className="customer-invoice print-invoice" aria-live="polite">
+                  <div className="customer-invoice-head">
+                    <div><span className="eyebrow">K&amp;B NET SERVICE</span><h3>Payment receipt &amp; invoice</h3></div>
+                    <span className="paid-stamp">PAID</span>
+                  </div>
+                  <div className="customer-invoice-meta"><span>Invoice reference</span><b>{customerInvoice.invoiceNumber}</b><span>Issued</span><b>{customerInvoice.issuedAt ? new Date(customerInvoice.issuedAt).toLocaleDateString('en-IN') : '—'}</b></div>
+                  <div className="customer-invoice-party"><b>{customerInvoice.customerName}</b><span>{customerInvoice.customerPhone}</span><span>{customerInvoice.customerAddress}</span></div>
+                  <div className="customer-invoice-line"><span>{customerInvoice.planName || 'Internet service'}{customerInvoice.period ? ' · ' + customerInvoice.period : ''}</span><b>{money(customerInvoice.amount)}</b></div>
+                  <div className="customer-invoice-total"><span>Amount received</span><b>{money(customerInvoice.paidAmount)}</b></div>
+                  <p className="customer-invoice-note">Payment has been recorded and confirmed by K&amp;B. Keep this invoice reference for your records.</p>
+                  <button className="primary-button full no-print" type="button" onClick={() => window.print()}><ReceiptText size={16} /> Print / Save as PDF</button>
+                </div>
+              )}
               <div className="payment-timing-card">
                 <b>When will my invoice be ready?</b>
                 <p>Your invoice is created only after an administrator records and confirms that your payment has been received in Management Nexus.</p>
-                <small>Secure customer sign-in and invoice delivery are being connected. No sample or unpaid invoice is shown as a real bill.</small>
               </div>
             </div>
           )}
