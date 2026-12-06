@@ -2342,39 +2342,83 @@ function StaffLocationResponder({ activeShift, userId }: { activeShift: boolean;
       }
     };
 
-    const publishBrowser = () => {
-      if (stopped || document.visibilityState !== 'visible') return;
+    let browserWatchId: number | null = null;
+    let browserUploadInFlight = false;
+    let lastBrowserUploadAt = 0;
+    let lastGpsError = '';
+
+    const publishBrowserPosition = async (position: GeolocationPosition) => {
+      if (stopped || document.visibilityState !== 'visible' || browserUploadInFlight) return;
+      const capturedMs = Number(position.timestamp);
+      const ageMs = Date.now() - capturedMs;
+      // Never upload cached/stale browser fixes or timestamps from the future.
+      if (!Number.isFinite(capturedMs) || ageMs < -60000 || ageMs > 15000) return;
+      if (Date.now() - lastBrowserUploadAt < 5000) return;
+      const latitude = Number(position.coords.latitude);
+      const longitude = Number(position.coords.longitude);
+      const accuracy = Number(position.coords.accuracy);
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+          Math.abs(latitude) > 90 || Math.abs(longitude) > 180 ||
+          !Number.isFinite(accuracy) || accuracy < 0) return;
+
+      browserUploadInFlight = true;
+      try {
+        await api.post('/api/staff/live-location', {
+          latitude, longitude, accuracy,
+          capturedAt: new Date(capturedMs).toISOString(),
+          source: 'staff-web-watch-position',
+        });
+        lastBrowserUploadAt = Date.now();
+        lastGpsError = '';
+      } catch {
+        // Do not advance the upload clock on failure; the next fresh fix retries.
+      } finally {
+        browserUploadInFlight = false;
+      }
+    };
+
+    const startBrowserWatch = () => {
+      if (stopped || document.visibilityState !== 'visible' || browserWatchId !== null) return;
       if (!navigator.geolocation) {
         reportGpsUnavailable('GPS location unavailable');
         return;
       }
-      navigator.geolocation.getCurrentPosition(async position => {
-        try {
-          await api.post('/api/staff/live-location', {
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-            accuracy: position.coords.accuracy,
-            capturedAt: new Date(position.timestamp).toISOString(),
-            source: 'staff-app-foreground',
-          });
-        } catch {
-          // Keep the last confirmed point; the admin screen displays its age.
-        }
-      }, error => {
-        reportGpsUnavailable(error.code === 1 ? 'Location permission denied' : 'GPS location unavailable');
-      }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 12000 });
+      browserWatchId = navigator.geolocation.watchPosition(
+        position => { void publishBrowserPosition(position); },
+        error => {
+          const reason = error.code === 1 ? 'Location permission denied' : 'GPS location unavailable';
+          if (lastGpsError !== reason) {
+            lastGpsError = reason;
+            reportGpsUnavailable(reason);
+          }
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
+      );
+    };
+
+    const stopBrowserWatch = () => {
+      if (browserWatchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(browserWatchId);
+        browserWatchId = null;
+      }
     };
 
     if (Capacitor.isNativePlatform()) {
       void publishNative();
     } else {
-      publishBrowser();
-      browserTimer = window.setInterval(publishBrowser, 15000);
-      const onVisibility = () => { if (document.visibilityState === 'visible') publishBrowser(); };
+      startBrowserWatch();
+      const onVisibility = () => {
+        if (document.visibilityState === 'visible') {
+          lastBrowserUploadAt = 0;
+          startBrowserWatch();
+        } else {
+          stopBrowserWatch();
+        }
+      };
       document.addEventListener('visibilitychange', onVisibility);
       return () => {
         stopped = true;
-        if (browserTimer !== null) window.clearInterval(browserTimer);
+        stopBrowserWatch();
         document.removeEventListener('visibilitychange', onVisibility);
       };
     }
