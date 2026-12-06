@@ -5853,3 +5853,17 @@ width: 56px;
 .promo-video-card { padding:22px; border-radius:22px; border:1px solid rgba(104,132,171,.16); background:var(--surface,#fff); box-shadow:0 14px 38px rgba(34,63,104,.06); }
 .promo-video-card video { display:block; width:100%; max-height:520px; border-radius:16px; background:#101827; }
 @media (max-width:680px) { .partner-network-card { grid-template-columns:1fr; gap:14px; } .partner-network-card img { max-width:100%; } .promo-video-card { padding:16px; } }
+
+
+.customer-profile-status,.customer-connection-card { display:grid; gap:12px; padding:16px; margin:14px 0; border:1px solid rgba(104,132,171,.18); border-radius:16px; background:var(--surface,#fff); box-shadow:0 10px 28px rgba(34,63,104,.05); }
+.customer-profile-status p,.customer-connection-card p { margin:0; color:var(--muted,#68788f); line-height:1.55; overflow-wrap:anywhere; }
+.customer-profile-status > div,.customer-connection-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.customer-profile-status > div b { color:var(--text,#1c2b43); }
+.customer-profile-status > div span { color:var(--accent,#287b67); font-weight:700; }
+.customer-profile-status small { color:var(--muted,#68788f); }
+.customer-connection-heading { justify-content:flex-start; }
+.customer-connection-heading h2 { margin:3px 0 0; color:var(--text,#1c2b43); font-size:20px; }
+.customer-connection-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; }
+.customer-connection-grid > div { display:grid; gap:5px; padding:12px; border-radius:12px; background:rgba(105,139,177,.08); }
+.customer-connection-grid small { color:var(--muted,#68788f); font-size:10px; font-weight:700; letter-spacing:.06em; }
+.customer-connection-grid b { color:var(--text,#1c2b43); font-size:15px; overflow-wrap:anywhere; }
