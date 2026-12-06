@@ -661,7 +661,7 @@ export const handler = router({
     const input = (body || {}) as Record<string, unknown>;
     const requestId = cleanText(input.requestId, 128);
     const phone = cleanText(input.phone, 10);
-    if (!/^[A-Za-z0-9_-]{15,128}$/.test(requestId) || !/^[0-9]{10}$/.test(phone)) {
+    if (!isValidPortalRequestReference(requestId) || !/^[0-9]{10}$/.test(phone)) {
       return error('Enter the invoice request reference and the same 10-digit mobile number used when booking.', 400);
     }
     const requestSnapshot = await firestore.collection('portal_connection_requests').doc(requestId).get();
@@ -698,7 +698,7 @@ export const handler = router({
     const input = (body || {}) as Record<string, unknown>;
     const requestId = cleanText(input.requestId, 128);
     const phone = cleanText(input.phone, 10);
-    if (!/^[A-Za-z0-9_-]{15,128}$/.test(requestId) || !/^[0-9]{10}$/.test(phone)) {
+    if (!isValidPortalRequestReference(requestId) || !/^[0-9]{10}$/.test(phone)) {
       return error('Enter the request reference and the same 10-digit mobile number used when booking.', 400);
     }
     const requestSnapshot = await firestore.collection('portal_connection_requests').doc(requestId).get();
