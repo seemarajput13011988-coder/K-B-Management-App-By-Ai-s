@@ -45,3 +45,7 @@ test('requires service authentication for non-local model hosts', () => {
   assert.equal(getSelfHostedAiConfig({ KB_AI_BASE_URL: 'https://ai.kandb.example' }), null);
   assert.notEqual(getSelfHostedAiConfig({ KB_AI_BASE_URL: 'https://ai.kandb.example', KB_AI_INTERNAL_TOKEN: 'x'.repeat(64) }), null);
 });
+
+test('rejects weak service tokens before attempting a remote model connection', () => {
+  assert.equal(getSelfHostedAiConfig({ KB_AI_BASE_URL: 'https://ai.kandb.example', KB_AI_INTERNAL_TOKEN: 'too-short' }), null);
+});
