@@ -15,3 +15,23 @@
 .theme-dark .kb-admin-plan-fields label { color:#b3c1d4; }
 .theme-dark .kb-admin-plan-fields input,.theme-dark .kb-admin-plan-fields textarea { border-color:#40516a; background:#17243a; color:#f0f4fa; }
 @media(max-width:600px) { .kb-admin-plan-fields { grid-template-columns:minmax(0,1fr); } .kb-admin-plan-editor,.kb-admin-new-plan { padding:12px; } }
+
+
+/* K&B Admin AI operations assistant. */
+.kb-admin-ai { border-color:#d8e5ff; background:linear-gradient(145deg,#f7faff,#fff); }
+.kb-admin-ai .kb-admin-section-head h4 { display:flex; align-items:center; gap:7px; }
+.kb-admin-ai .kb-admin-section-head h4 svg { color:#537bd2; }
+.kb-admin-ai-messages { display:flex; flex-direction:column; gap:9px; max-height:280px; overflow:auto; padding:12px; border:1px solid #e1e9f5; border-radius:13px; background:#fff; }
+.kb-admin-ai-message { max-width:92%; padding:10px 12px; border-radius:12px; }
+.kb-admin-ai-message.assistant { align-self:flex-start; background:#f0f5ff; border:1px solid #e1eaff; }
+.kb-admin-ai-message.user { align-self:flex-end; background:#eaf7f0; border:1px solid #d8eee2; }
+.kb-admin-ai-message span { display:block; margin-bottom:4px; color:#6d7e99; font-size:9px; font-weight:900; letter-spacing:.8px; }
+.kb-admin-ai-message p { margin:0; color:#30425f; font-size:12px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
+.kb-admin-ai-suggestions { display:flex; flex-wrap:wrap; gap:7px; }
+.kb-admin-ai-suggestions button { border:1px solid #dce6f7; border-radius:9px; padding:7px 10px; background:#fff; color:#4568a8; font-size:10px; font-weight:800; }
+.kb-admin-ai-compose { display:flex; gap:8px; }
+.kb-admin-ai-compose input { flex:1; min-width:0; border:1px solid #dce4ef; border-radius:10px; padding:11px 12px; color:#24344e; background:#fff; font:inherit; font-size:12px; }
+.kb-admin-ai-compose button { display:grid; width:42px; min-width:42px; place-items:center; border:0; border-radius:10px; background:#315fae; color:#fff; }
+.kb-admin-ai-compose button:disabled { opacity:.5; cursor:not-allowed; }
+.kb-admin-ai-footnote { display:flex; align-items:center; gap:6px; margin:0; color:#75839a; font-size:10px; }
+@media(max-width:560px) { .kb-admin-ai-messages { max-height:230px; padding:9px; } .kb-admin-ai-message { max-width:100%; } }
