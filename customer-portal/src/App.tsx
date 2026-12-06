@@ -440,8 +440,8 @@ function App() {
   const trackCustomerComplaint = async () => {
     const ticketReference = complaintTrackReferenceInput.trim();
     const trackingCode = complaintTrackCodeInput.trim();
-    const mobile = complaintTrackPhoneInput.replace(/\\D/g, '').slice(0, 10);
-    if (!/^[A-Za-z0-9_-]{15,128}$/.test(ticketReference) || !/^[A-Za-z0-9_-]{24,64}$/.test(trackingCode) || !/^\\d{10}$/.test(mobile)) {
+    const mobile = complaintTrackPhoneInput.replace(/\D/g, '').slice(0, 10);
+    if (!/^[A-Za-z0-9_-]{15,128}$/.test(ticketReference) || !/^[A-Za-z0-9_-]{24,64}$/.test(trackingCode) || !/^\d{10}$/.test(mobile)) {
       setComplaintTrackError('Enter the ticket reference, private tracking code and registered 10-digit mobile number.');
       setComplaintTrackResult(null);
       return;
@@ -843,7 +843,7 @@ function App() {
           <label>Private tracking code</label>
           <input value={complaintTrackCodeInput} onChange={e => setComplaintTrackCodeInput(e.target.value.trim().slice(0, 64))} placeholder="Enter tracking code" autoComplete="off" />
           <label>Registered mobile number</label>
-          <input type="tel" inputMode="numeric" value={complaintTrackPhoneInput} onChange={e => setComplaintTrackPhoneInput(e.target.value.replace(/\\D/g, '').slice(0, 10))} placeholder="10-digit mobile number" autoComplete="tel" />
+          <input type="tel" inputMode="numeric" value={complaintTrackPhoneInput} onChange={e => setComplaintTrackPhoneInput(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit mobile number" autoComplete="tel" />
           <button className="primary-button" disabled={complaintTrackLoading} onClick={() => void trackCustomerComplaint()}>{complaintTrackLoading ? 'Checking ticket…' : 'Track complaint'} <ChevronRight size={16} /></button>
           {complaintTrackError && <p role="alert">{complaintTrackError}</p>}
           {complaintTrackResult && <div className="support-ticket-result" role="status">
