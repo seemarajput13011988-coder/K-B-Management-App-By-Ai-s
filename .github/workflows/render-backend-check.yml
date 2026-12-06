@@ -69,6 +69,7 @@ jobs:
           grep -Fq "'GET /api/portal/complaints/my'" render-backend/legacy-routes.ts
           grep -Fq "'GET /api/portal/content'" render-backend/legacy-routes.ts
           grep -Fq "institutionImages" render-backend/legacy-routes.ts
+          grep -Fq "awardImages" render-backend/legacy-routes.ts
           grep -Fq "'GET /api/portal/connection-requests/my'" render-backend/legacy-routes.ts
           grep -Fq "'GET /api/portal/invoices/my'" render-backend/legacy-routes.ts
           grep -Fq "'GET /api/portal/notifications/my'" render-backend/legacy-routes.ts
@@ -232,7 +233,7 @@ jobs:
           done
           # Public campaign content must be available without exposing admin-only controls.
           curl --fail --silent --show-error --retry 3 --retry-delay 3 --retry-all-errors --max-time 45 "$base/api/portal/content" -o /tmp/kb-portal-content.json
-          node -e "const c=require('/tmp/kb-portal-content.json').content; if(!c || !Array.isArray(c.plans) || !Array.isArray(c.heroImages) || !Array.isArray(c.institutionImages) || !c.promo || typeof c.promo.title !== 'string') process.exit(1); console.log('Public portal content includes plans, campaign images, institution gallery and promotion fields.');"
+          node -e "const c=require('/tmp/kb-portal-content.json').content; if(!c || !Array.isArray(c.plans) || !Array.isArray(c.heroImages) || !Array.isArray(c.institutionImages) || !Array.isArray(c.awardImages) || !c.promo || typeof c.promo.title !== 'string') process.exit(1); console.log('Public portal content includes plans, campaign images, institution gallery and promotion fields.');"
           # Portal campaign image and video uploads must require an admin session.
           status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-admin-video.json -w '%{http_code}' -X POST "$base/api/admin/video" -H 'Content-Type: application/json' --data '{}')
           if [ "$status" != "401" ]; then
