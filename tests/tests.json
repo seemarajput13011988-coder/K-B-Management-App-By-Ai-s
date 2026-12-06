@@ -241,7 +241,9 @@
       "update progress is visible",
       "failed update blocks app access and offers retry",
       "previous working bundle is retained until update succeeds",
-      "previously released GPS fixes are included in the next bundle"
+      "previously released GPS fixes are included in the next bundle",
+      "active OTA bundle version is checked before requesting another update",
+      "already-installed current bundle is not downloaded or prompted again"
     ],
     "description": "Manual Android acceptance test for required OTA updates. The current app must not open while an available required update is waiting to be installed.",
     "setup": [
@@ -256,9 +258,10 @@
       "Wait for download and installation to complete, then verify the app restarts into the updated version",
       "Verify the restored purple/indigo design and the latest GPS name, off-shift and GPS-off message fixes are present",
       "Repeat with internet disconnected before opening the app and verify the app shows a clear retry message instead of opening an outdated version",
-      "Restore internet and tap Retry update; verify the required update installs successfully"
+      "Restore internet and tap Retry update; verify the required update installs successfully",
+      "After installation, close and reopen the app several times; verify the active bundle version is recognised and the same release is not offered or downloaded again"
     ],
-    "expected": "An available OTA is installed automatically before app access. Users cannot skip an available required release. If the update check or download fails, the app remains on a clear retry screen and the previous installed bundle is preserved until the new bundle is activated.",
+    "expected": "An available OTA is installed automatically before app access. Users cannot skip an available required release. If the update check or download fails, the app remains on a clear retry screen and the previous installed bundle is preserved until the new bundle is activated. Once the downloaded bundle is active, reopening the app must recognise its active version and must not repeat the same update prompt.",
     "sanity": true
   }
 ]
