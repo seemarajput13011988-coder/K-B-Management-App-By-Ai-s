@@ -5915,3 +5915,7 @@ width: 56px;
     transition-duration: 0.01ms !important;
   }
 }
+
+.institution-connections-card { padding:20px; border:1px solid var(--border,#e2e9f3); border-radius:22px; background:var(--surface,#fff); box-shadow:0 10px 28px rgba(30,55,90,.06); }
+.institution-connections-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:9px; margin-top:15px; }
+.institution-connection-chip { display:flex; min-height:42px; align-items:center; justify-content:center; padding:8px 11px; border:1px solid var(--border,#e2e9f3); border-radius:12px; background:var(--surface-soft,#f7f9fc); color:var(--text,#35445e); text-align:center; font-size:11px; font-weight:750; line-height:1.35; }
