@@ -330,7 +330,6 @@ function App() {
     await signOut(customerAuth);
     setFirebaseUser(null);
     setOtpConfirmation(null);
-    setOtpRequested(false);
     setOtpCode('');
     setModal(null);
     toast('You have signed out.');
@@ -1160,8 +1159,7 @@ function App() {
         recaptchaVerifierRef.current?.clear();
         recaptchaVerifierRef.current = null;
         setOtpConfirmation(null);
-        setOtpRequested(false);
-        setOtpCode('');
+            setOtpCode('');
         setOtpError('');
       }
       setModal(null);
@@ -1273,8 +1271,7 @@ function App() {
                   </button>
                   <button className="auth-mode-switch" disabled={otpVerifying} onClick={() => {
                     setOtpConfirmation(null);
-                    setOtpRequested(false);
-                    setOtpCode('');
+                                    setOtpCode('');
                     setOtpError('');
                     recaptchaVerifierRef.current?.clear();
                     recaptchaVerifierRef.current = null;
@@ -1293,8 +1290,7 @@ function App() {
                     className="auth-mode-switch"
                     onClick={() => {
                       setRegisterMode(!registerMode);
-                      setOtpRequested(false);
-                      setOtpError('');
+                                        setOtpError('');
                     }}
                   >
                     {registerMode ? 'Already registered? Sign in' : 'New customer? Create an account'}
