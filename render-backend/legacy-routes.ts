@@ -623,8 +623,8 @@ export const handler = router({
   // returned at submission and the same mobile number used for that request.
   // Return a deliberately small, customer-safe projection; never expose admin notes,
   // addresses, internal IDs, or other customers' records.
-  'POST /api/portal/connection-requests/track': [async ({ body, request }) => {
-    if (!allowPortalLookup(request)) return error('Too many lookup attempts. Please wait a minute and try again.', 429);
+  'POST /api/portal/connection-requests/track': [async ({ body, request: httpRequest }) => {
+    if (!allowPortalLookup(httpRequest)) return error('Too many lookup attempts. Please wait a minute and try again.', 429);
     const input = (body || {}) as Record<string, unknown>;
     const requestId = cleanText(input.requestId, 128);
     const phone = cleanText(input.phone, 10);
@@ -674,8 +674,8 @@ export const handler = router({
   // Customer invoice lookup is bound to the private request reference and the
   // same mobile number used to create the request. Only customer-safe bill fields
   // are returned; internal payment and audit records remain server-side.
-  'POST /api/portal/invoices/lookup': [async ({ body, request }) => {
-    if (!allowPortalLookup(request)) return error('Too many lookup attempts. Please wait a minute and try again.', 429);
+  'POST /api/portal/invoices/lookup': [async ({ body, request: httpRequest }) => {
+    if (!allowPortalLookup(httpRequest)) return error('Too many lookup attempts. Please wait a minute and try again.', 429);
     const input = (body || {}) as Record<string, unknown>;
     const requestId = cleanText(input.requestId, 128);
     const phone = cleanText(input.phone, 10);
@@ -712,8 +712,8 @@ export const handler = router({
 
   // Customer notifications are disclosed only after the request reference and
   // matching mobile number are verified. No cross-customer inbox is exposed.
-  'POST /api/portal/notifications/lookup': [async ({ body, request }) => {
-    if (!allowPortalLookup(request)) return error('Too many lookup attempts. Please wait a minute and try again.', 429);
+  'POST /api/portal/notifications/lookup': [async ({ body, request: httpRequest }) => {
+    if (!allowPortalLookup(httpRequest)) return error('Too many lookup attempts. Please wait a minute and try again.', 429);
     const input = (body || {}) as Record<string, unknown>;
     const requestId = cleanText(input.requestId, 128);
     const phone = cleanText(input.phone, 10);
