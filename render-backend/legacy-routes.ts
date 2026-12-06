@@ -1,4 +1,4 @@
-import { router, json, error, db, secrets, firestore, FieldValue } from './firestore-adapter.js';
+import { router, json, error, db, secrets, firestore, FieldValue, firebaseAuth } from './firestore-adapter.js';
 import type { RouterMiddleware } from './firestore-adapter.js';
 import { attendanceAbsenceDecision, computeShiftDeadline, isConfirmedGpsLossReason, isFreshLocationTimestamp, isGpsGraceExemptHolidayStatus, isValidDateRange } from './route-path.js';
 import { isValidPortalConnectionRequest, isValidPortalPlanChangeRequest, isValidPortalComplaintInput, isValidPortalImageSignature, isValidPortalRequestReference } from './portal-validation.js';
@@ -80,6 +80,22 @@ type Handler = (ctx: Parameters<RouterMiddleware>[0], user: UserRecord) => Promi
 
 const cleanText = (value: unknown, max = 300) =>
   typeof value === 'string' ? value.trim().slice(0, max) : '';
+
+const isVerifiedCustomerPhone = async (
+  request: { headers: Record<string, unknown> },
+  phone: string,
+): Promise<boolean> => {
+  const authorization = String(request.headers.authorization || '');
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!match) return false;
+  try {
+    const decoded = await firebaseAuth.verifyIdToken(match[1]);
+    const verifiedPhone = String(decoded.phone_number || '').replace(/^\+91/, '').replace(/\D/g, '').slice(-10);
+    return /^\d{10}$/.test(verifiedPhone) && verifiedPhone === phone;
+  } catch {
+    return false;
+  }
+};
 const validMoney = (value: unknown) =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1000000;
 const portalLookupRateLimits = new Map<string, { count: number; resetAt: number }>();
@@ -335,11 +351,12 @@ export const handler = router({
 
   // Customer plan changes are requests only. The customer's phone is matched server-side;
   // no account data is returned until K&B verifies the request and an administrator approves it.
-  'POST /api/portal/plan-change-requests': [async ({ body }) => {
+  'POST /api/portal/plan-change-requests': [async ({ body, request }) => {
     const input = (body || {}) as Record<string, unknown>;
     const phone = cleanText(input.phone, 10);
     const planId = cleanText(input.planId, 128);
     if (!isValidPortalPlanChangeRequest(input)) return error('Enter a valid 10-digit mobile number and choose a plan.', 400);
+    if (!(await isVerifiedCustomerPhone(request, phone))) return error('Verify this same mobile number with Firebase SMS OTP before continuing.', 401);
     const genericPlanRequestResponse = () => json({ accepted: true, message: 'If the details match an active K&B connection, the request will be reviewed by our team.' }, 202);
     const lockId = createHash('sha256').update(phone).digest('hex');
     const lockRef = firestore.collection('portal_plan_change_request_locks').doc(lockId);
@@ -408,7 +425,7 @@ export const handler = router({
     return genericPlanRequestResponse();
   }],
 
-  'POST /api/portal/complaints': [async ({ body }) => {
+  'POST /api/portal/complaints': [async ({ body, request }) => {
     const input = (body || {}) as Record<string, unknown>;
     const phone = cleanText(input.phone, 10);
     const subject = cleanText(input.subject, 150);
@@ -417,6 +434,7 @@ export const handler = router({
     const mimeType = cleanText(input.mimeType, 100).toLowerCase();
     const dataBase64 = typeof input.dataBase64 === 'string' ? input.dataBase64.trim() : '';
     if (!isValidPortalComplaintInput(input)) return error('Enter a valid mobile number, describe the issue and attach a JPG, PNG or WEBP router/modem photo (maximum 2 MB).', 400);
+    if (!(await isVerifiedCustomerPhone(request, phone))) return error('Verify this same mobile number with Firebase SMS OTP before submitting a complaint.', 401);
     const customerSnapshot = await firestore.collection('customers').where('phone', '==', phone).limit(2).get();
     const matches = customerSnapshot.docs.map(doc => ({ ...(doc.data() as Customer), id: doc.id }));
     const customer = matches.length === 1 && matches[0].status === 'Active' ? matches[0] : undefined;
@@ -472,7 +490,7 @@ export const handler = router({
   // Complaint tracking requires the unguessable ticket reference, one-time
   // tracking code and the registered phone. Only a minimal status projection
   // is returned; complaint details and customer records stay private.
-  'POST /api/portal/complaints/track': [async ({ body }) => {
+  'POST /api/portal/complaints/track': [async ({ body, request }) => {
     const input = (body || {}) as Record<string, unknown>;
     const ticketReference = cleanText(input.ticketReference, 128);
     const trackingCode = cleanText(input.trackingCode, 100);
@@ -480,6 +498,7 @@ export const handler = router({
     if (!/^[A-Za-z0-9_-]{15,128}$/.test(ticketReference) || !/^[A-Za-z0-9_-]{24,64}$/.test(trackingCode) || !/^[0-9]{10}$/.test(phone)) {
       return error('Enter the ticket reference, private tracking code and registered 10-digit mobile number.', 400);
     }
+    if (!(await isVerifiedCustomerPhone(request, phone))) return error('Verify this same mobile number with Firebase SMS OTP before tracking a complaint.', 401);
     const customerSnapshot = await firestore.collection('customers').where('phone', '==', phone).limit(2).get();
     const customers = customerSnapshot.docs.filter(doc => doc.data()?.status === 'Active');
     const complaintSnapshot = await firestore.collection('complaints').doc(ticketReference).get();
@@ -576,7 +595,7 @@ export const handler = router({
 
   // Customer-facing connection requests are leads, not active customer accounts.
   // They are reviewed by an administrator before being converted into a customer record.
-  'POST /api/portal/connection-requests': [async ({ body }) => {
+  'POST /api/portal/connection-requests': [async ({ body, request }) => {
     const input = (body || {}) as Record<string, unknown>;
     const name = cleanText(input.name, 100);
     const phone = cleanText(input.phone, 10);
@@ -590,6 +609,7 @@ export const handler = router({
     if (!isValidPortalConnectionRequest(input)) {
       return error('Enter your name, valid mobile number, complete address and choose an available plan.', 400);
     }
+    if (!(await isVerifiedCustomerPhone(request, phone))) return error('Verify this same mobile number with Firebase SMS OTP before submitting a connection request.', 401);
 
     // A deterministic phone lock makes duplicate prevention safe under concurrent submits.
     const lockId = createHash('sha256').update(phone).digest('hex');
@@ -671,6 +691,7 @@ export const handler = router({
     if (!isValidPortalRequestReference(requestId) || !/^[0-9]{10}$/.test(phone)) {
       return error('Enter the request reference and the same 10-digit mobile number used when booking.', 400);
     }
+    if (!(await isVerifiedCustomerPhone(httpRequest, phone))) return error('Sign in with Firebase OTP using the same mobile number to track this request.', 401);
     const snapshot = await firestore.collection('portal_connection_requests').doc(requestId).get();
     if (!snapshot.exists) return error('The request reference or mobile number could not be verified.', 404);
     const request = snapshot.data() || {};
@@ -722,6 +743,7 @@ export const handler = router({
     if (!isValidPortalRequestReference(requestId) || !/^[0-9]{10}$/.test(phone)) {
       return error('Enter the invoice request reference and the same 10-digit mobile number used when booking.', 400);
     }
+    if (!(await isVerifiedCustomerPhone(httpRequest, phone))) return error('Sign in with Firebase OTP using the same mobile number to view invoices.', 401);
     const requestSnapshot = await firestore.collection('portal_connection_requests').doc(requestId).get();
     if (!requestSnapshot.exists) return error('The invoice reference or mobile number could not be verified.', 404);
     const request = requestSnapshot.data() || {};
@@ -760,6 +782,7 @@ export const handler = router({
     if (!isValidPortalRequestReference(requestId) || !/^[0-9]{10}$/.test(phone)) {
       return error('Enter the request reference and the same 10-digit mobile number used when booking.', 400);
     }
+    if (!(await isVerifiedCustomerPhone(httpRequest, phone))) return error('Sign in with Firebase OTP using the same mobile number to view notifications.', 401);
     const requestSnapshot = await firestore.collection('portal_connection_requests').doc(requestId).get();
     if (!requestSnapshot.exists || cleanText(requestSnapshot.data()?.phone, 10) !== phone) {
       return error('The request reference or mobile number could not be verified.', 404);
