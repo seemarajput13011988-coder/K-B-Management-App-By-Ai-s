@@ -103,8 +103,10 @@ function App() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(customerAuth, user => {
       setFirebaseUser(user);
-      if (user?.phoneNumber?.startsWith('+91')) {
-        const verifiedMobile = user.phoneNumber.slice(3);
+      if (user) {
+        const verifiedMobile = user.phoneNumber?.startsWith('+91')
+          ? user.phoneNumber.slice(3).replace(/\D/g, '').slice(-10)
+          : '';
         setPhone(verifiedMobile);
         setBookingPhone(verifiedMobile);
         setRenewPhone(verifiedMobile);
@@ -113,12 +115,63 @@ function App() {
         setInvoicePhone(verifiedMobile);
         setNoticePhone(verifiedMobile);
         setComplaintTrackPhoneInput(verifiedMobile);
-      }
-      if (user?.displayName) {
-        const [given, ...family] = user.displayName.split(' ');
+        const [given, ...family] = (user.displayName || '').split(' ');
         setFirstName(given || '');
         setLastName(family.join(' '));
+        setCustomerProfile(null);
+        setCustomerProfileError('');
+        setCustomerInvoice(null);
+        setCustomerNotices([]);
+        setTrackedRequest(null);
+        setComplaintTrackResult(null);
+      } else {
+        // A signed-out or switched session must never retain another customer's data.
+        setPhone('');
+        setBookingPhone('');
+        setRenewPhone('');
+        setComplaintPhone('');
+        setTrackPhone('');
+        setInvoicePhone('');
+        setNoticePhone('');
+        setComplaintTrackPhoneInput('');
+        setFirstName('');
+        setLastName('');
+        setCustomerProfile(null);
+        setCustomerProfileError('');
+        setCustomerInvoice(null);
+        setCustomerNotices([]);
+        setInvoiceRequestId('');
+        setInvoiceError('');
+        setNoticeRequestId('');
+        setNoticeLookupError('');
+        setTrackedRequest(null);
+        setTrackRequestId('');
+        setTrackError('');
+        setComplaintTrackResult(null);
+        setComplaintTrackReferenceInput('');
+        setComplaintTrackCodeInput('');
+        setComplaintTrackError('');
+        setComplaintTicketReference('');
+        setComplaintTrackingCode('');
+        setComplaintPhoto(null);
+        setPhotoName('');
+        setComplaintText('');
+        setComplaintSent(false);
+        setBookingFullName('');
+        setBookingState('');
+        setBookingCity('');
+        setBookingPincode('');
+        setBookingAddress('');
+        setBookingMessage('');
+        setBookingTermsAccepted(false);
+        setBookingRequestSubmitted(false);
+        setBookingRequestId('');
+        setBookingStep(1);
+        setModal(current => current === 'admin' ? current : null);
       }
+      setOtpConfirmation(null);
+      setOtpCode('');
+      setOtpError('');
     });
     return () => {
       unsubscribe();
@@ -369,21 +422,26 @@ function App() {
   };
 
   const signOutCustomer = async () => {
-    await signOut(customerAuth);
-    setFirebaseUser(null);
-    setOtpConfirmation(null);
-    setOtpCode('');
-    setModal(null);
-    toast('You have signed out.');
+    try {
+      await signOut(customerAuth);
+      // onAuthStateChanged clears customer-specific state for this session.
+      setModal(null);
+      toast('You have signed out.');
+    } catch {
+      toast('K&B could not complete sign out. Please try again.');
+    }
   };
 
   const requireVerifiedCustomer = (submittedPhone?: string) => {
-    if (!firebaseUser?.phoneNumber) {
+    const verifiedNumber = firebaseUser?.phoneNumber || '';
+    const verifiedMobile = verifiedNumber.startsWith('+91')
+      ? verifiedNumber.slice(3).replace(/\D/g, '').slice(-10)
+      : '';
+    if (!firebaseUser || !/^\d{10}$/.test(verifiedMobile)) {
       setModal('login');
-      toast('Verify your mobile number with SMS OTP before continuing.');
+      toast('Sign in and verify an Indian mobile number with Firebase SMS OTP before continuing.');
       return false;
     }
-    const verifiedMobile = firebaseUser.phoneNumber.replace(/^\+91/, '').replace(/\D/g, '').slice(-10);
     if (submittedPhone && submittedPhone.replace(/\D/g, '').slice(-10) !== verifiedMobile) {
       toast('Use the same mobile number that you verified with Firebase OTP.');
       return false;
@@ -426,6 +484,11 @@ function App() {
     setBookingTermsAccepted(false);
     setBookingRequestSubmitted(false);
     setBookingRequestId('');
+    if (!firebaseUser?.phoneNumber) {
+      setModal('login');
+      toast('Sign in with your mobile number to continue booking this plan.');
+      return;
+    }
     setModal('booking');
   };
 
@@ -1154,7 +1217,7 @@ function App() {
         </div>
         {firebaseUser
           ? <button className="profile-verify-button" onClick={() => void signOutCustomer()}>Sign out <ChevronRight /></button>
-          : <button className="profile-verify-button" onClick={() => setModal('login')}>Verify mobile <ChevronRight /></button>}
+          : <button className="profile-verify-button" onClick={() => setModal('login')}>Sign in <ChevronRight /></button>}
       </div>
       {firebaseUser && (
         <section className="customer-profile-status" aria-live="polite">
@@ -1611,11 +1674,11 @@ function App() {
               <h3>Connection booking process</h3>
               <ol className="booking-protocol-list">
                 <li><b>Submit your details</b><span>Provide your full name, mobile number, and complete installation address.</span></li>
-                <li><b>OTP check</b><span>Complete the mobile verification step when live OTP service is enabled.</span></li>
+                <li><b>OTP check</b><span>Sign in with Firebase SMS OTP. Your verified mobile number is securely linked to your request.</span></li>
                 <li><b>Coverage and plan confirmation</b><span>K&amp;B checks availability and confirms the plan, charges and installation schedule.</span></li>
                 <li><b>Installation and activation</b><span>Your connection becomes active after K&amp;B confirms installation and activation.</span></li>
               </ol>
-              <p className="terms-disclaimer">This page is an informational summary, not a legal service agreement or an approved privacy/refund policy. Connection requests submitted through this form are saved in the K&amp;B request queue for administrator review. Live customer OTP verification is not active yet; the K&amp;B team will contact you to verify your number before service activation. No payment is collected in this portal.</p>
+              <p className="terms-disclaimer">This page is an informational summary, not a legal service agreement or an approved privacy/refund policy. Connection requests submitted through this form are saved in the K&amp;B request queue for administrator review. Booking submission requires Firebase phone OTP sign-in, and the verified mobile number is locked to the request. K&amp;B will confirm coverage, final charges and installation details before activation. No payment is collected in this portal.</p>
               <button className="primary-button full" onClick={close}>Close policies <CheckCircle2 size={16} /></button>
             </div>
           )}
@@ -1645,14 +1708,14 @@ function App() {
                   <label htmlFor="booking-mobile">Mobile number <span className="required">*</span></label>
                   <div className="phone-input">
                     <span>🇮🇳 +91</span>
-                    <input id="booking-mobile" className="phone-number-field" type="tel" inputMode="numeric" autoComplete="tel-national" value={bookingPhone} onChange={e => setBookingPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit mobile number" />
+                    <input id="booking-mobile" className="phone-number-field" type="tel" inputMode="numeric" autoComplete="tel-national" value={firebaseUser?.phoneNumber?.startsWith('+91') ? firebaseUser.phoneNumber.slice(3).replace(/\D/g, '').slice(-10) : ''} readOnly aria-readonly="true" aria-describedby="booking-mobile-verified" placeholder="Sign in to verify your mobile number" />
                   </div>
                   <div className="booking-otp-panel">
                     <div className="otp-panel-heading">
                       <span className="otp-preview-icon"><ShieldCheck size={17} /></span>
-                      <div><b>Mobile confirmation</b><small>Verified by K&amp;B before activation</small></div>
+                      <div><b>Verified mobile number</b><small>Firebase SMS OTP · Locked for this booking</small></div>
                     </div>
-                    <p className="otp-panel-copy">Live SMS OTP is not configured yet. You can submit a connection request now; the K&amp;B team will contact you to confirm your mobile number before service activation. Never share an OTP or password in this form.</p>
+                    <p className="otp-panel-copy" id="booking-mobile-verified">Your booking is tied to the mobile number verified with Firebase OTP. This number cannot be edited in the booking form. Never share an OTP or password with anyone.</p>
                   </div>
                   <label>State <span className="required">*</span></label>
                   <input value={bookingState} onChange={e => setBookingState(e.target.value)} placeholder="Enter state" autoComplete="address-level1" />
