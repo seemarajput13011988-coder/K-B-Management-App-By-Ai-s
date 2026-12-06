@@ -1621,7 +1621,7 @@ export const handler = router({
     if (!member || member.role !== 'staff' || !member.active) return error('Choose an active staff member.', 400);
     const [attendance, settings] = await Promise.all([listAttendanceForUser(member.id), getWorkforceSettings()]);
     const active = findActiveShift(attendance, member.id, Date.now(), settings.shiftEndTime);
-    if (!active || active.gpsRestartRequired) return error('A one-time location request is available only during an active, authorised shift.', 409);
+    if (!active || active.gpsRestartRequired) return error('This staff member is not currently on shift. Their location cannot be viewed right now.', 409);
     const gpsIssueStartedAt = Date.parse(String(active.gpsIssueStartedAt || ''));
     if (Number.isFinite(gpsIssueStartedAt) && Date.now() - gpsIssueStartedAt >= 15 * 60 * 1000) return error('The GPS restoration period has expired. Contact an administrator to restart your shift.', 409);
     const createdAt = new Date().toISOString();
