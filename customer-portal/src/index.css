@@ -5844,3 +5844,12 @@ width: 56px;
 .recognition-photo { overflow:hidden; border-radius:17px; background:#f4e7e7; border:1px solid rgba(40,58,82,.1); }
 .recognition-photo img { display:block; width:100%; height:auto; aspect-ratio:4 / 3; object-fit:cover; }
 @media (max-width:680px) { .recognition-card { grid-template-columns:1fr; gap:16px; border-radius:20px; } .recognition-photo img { aspect-ratio:4 / 3; } }
+
+
+.partner-network-card { display:grid; grid-template-columns:minmax(0,1fr) minmax(250px,.92fr); align-items:center; gap:22px; padding:22px clamp(18px,3vw,30px); border-radius:22px; background:var(--surface,#fff); border:1px solid rgba(104,132,171,.16); box-shadow:0 14px 38px rgba(34,63,104,.06); }
+.partner-network-card h2 { margin:7px 0 8px; color:var(--text,#1c2b43); font-size:clamp(19px,2.5vw,27px); line-height:1.2; letter-spacing:-.025em; }
+.partner-network-card p { margin:0; max-width:44ch; color:var(--muted,#68788f); line-height:1.6; font-size:14px; }
+.partner-network-card img { display:block; width:100%; height:auto; object-fit:contain; }
+.promo-video-card { padding:22px; border-radius:22px; border:1px solid rgba(104,132,171,.16); background:var(--surface,#fff); box-shadow:0 14px 38px rgba(34,63,104,.06); }
+.promo-video-card video { display:block; width:100%; max-height:520px; border-radius:16px; background:#101827; }
+@media (max-width:680px) { .partner-network-card { grid-template-columns:1fr; gap:14px; } .partner-network-card img { max-width:100%; } .promo-video-card { padding:16px; } }
