@@ -1089,7 +1089,9 @@ jobs:
               "private volatile boolean shiftServerConfirmed = false;",
               "private boolean hasValidCachedDeadline()",
               "if (stopping || !shiftServerConfirmed) return;",
-              "if (!shiftServerConfirmed || now - lastUploadAt < 9000L || stopping) return;",
+              "if (!shiftServerConfirmed || now - lastUploadAt < 5000L || stopping || !isFreshNativeFix(location)) return;",
+              "private boolean isFreshNativeFix(Location location)",
+              "fusedClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)",
               "shiftServerConfirmed = false;",
               "checkShiftStatus();",
           ]
