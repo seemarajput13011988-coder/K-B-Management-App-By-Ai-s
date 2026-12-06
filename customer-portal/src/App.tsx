@@ -1114,16 +1114,17 @@ function App() {
               </div>
               {otpRequested ? (
                 <>
-                  <div className="otp-preview-panel" role="status" aria-live="polite">
+                  <div className="otp-preview-panel" role="alert" aria-live="assertive">
                     <span className="otp-preview-icon">
                       <ShieldCheck size={18} />
                     </span>
                     <div>
-                      <b>Demo OTP request ready</b>
+                      <b>SMS verification is not configured</b>
                       <p>
-                        Real SMS, WhatsApp and Truecaller verification will be
-                        connected after backend approval. No real identity has
-                        been verified in this preview.
+                        No SMS has been sent and this mobile number has not been
+                        verified. Firebase Phone Authentication must be enabled
+                        before K&B can sign you in. You can still browse public
+                        plans without signing in.
                       </p>
                     </div>
                   </div>
@@ -1134,7 +1135,7 @@ function App() {
                       setOtpRequested(false);
                     }}
                   >
-                    Continue to preview <ChevronRight />
+                    Close sign-in <ChevronRight />
                   </button>
                 </>
               ) : (
