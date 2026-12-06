@@ -52,6 +52,8 @@ type RequestTrackResult = {
   timeline: { status: string; at: string }[];
 };
 
+type CustomerNotice = { id: string; title: string; message: string; type: string; createdAt: string; read: boolean };
+
 type CustomerInvoice = {
   invoiceNumber: string;
   customerName: string;
@@ -146,6 +148,11 @@ function App() {
   const [invoiceLoading, setInvoiceLoading] = useState(false);
   const [customerInvoice, setCustomerInvoice] = useState<CustomerInvoice | null>(null);
   const [invoiceError, setInvoiceError] = useState('');
+  const [noticeRequestId, setNoticeRequestId] = useState('');
+  const [noticePhone, setNoticePhone] = useState('');
+  const [noticeLoading, setNoticeLoading] = useState(false);
+  const [customerNotices, setCustomerNotices] = useState<CustomerNotice[]>([]);
+  const [noticeLookupError, setNoticeLookupError] = useState('');
   const portalImages = portalContent.heroImages.length ? portalContent.heroImages : defaultPortalContent.heroImages;
   const portalPlans = portalContent.plans.filter(plan => plan.active !== false);
   const featuredPlan = portalPlans.find(plan => plan.featured) || portalPlans[0];
@@ -313,6 +320,27 @@ function App() {
       setInvoiceError(error instanceof Error ? error.message : 'We could not find a confirmed invoice. Please check the details and try again.');
     } finally {
       setInvoiceLoading(false);
+    }
+  };
+
+  const lookupCustomerNotifications = async () => {
+    const requestId = noticeRequestId.trim();
+    const mobile = noticePhone.replace(/\\D/g, '').slice(0, 10);
+    if (!/^[A-Za-z0-9_-]{15,128}$/.test(requestId) || !/^\\d{10}$/.test(mobile)) {
+      setNoticeLookupError('Enter the request reference and the same 10-digit mobile number used when booking.');
+      setCustomerNotices([]);
+      return;
+    }
+    setNoticeLoading(true);
+    setNoticeLookupError('');
+    setCustomerNotices([]);
+    try {
+      const response = await api.post('/api/portal/notifications/lookup', { requestId, phone: mobile });
+      setCustomerNotices(Array.isArray(response.data?.items) ? response.data.items as CustomerNotice[] : []);
+    } catch (error) {
+      setNoticeLookupError(error instanceof Error ? error.message : 'We could not load your updates. Please check the details and try again.');
+    } finally {
+      setNoticeLoading(false);
     }
   };
 
@@ -1468,10 +1496,33 @@ function App() {
             </div>
           )}
           {modal === 'notifications' && (
-            <div className="modal-content invoice-empty-state">
-              <span className="quick-icon blue"><Bell size={24} /></span>
-              <h3>No customer notifications available</h3>
-              <p>Notifications will appear here when K&B Management Nexus publishes an update for a verified customer request, appointment or invoice.</p>
+            <div className="modal-content notification-lookup">
+              <div className="invoice-empty-state">
+                <span className="quick-icon blue"><Bell size={24} /></span>
+                <h3>Your K&amp;B updates</h3>
+                <p>View status, appointment and invoice notifications linked to your connection request. Your request reference and matching mobile number are required.</p>
+              </div>
+              <label htmlFor="notice-request-id">Connection request reference</label>
+              <input id="notice-request-id" value={noticeRequestId} onChange={event => { setNoticeRequestId(event.target.value.trim().slice(0, 128)); setNoticeLookupError(''); }} placeholder="Paste your request reference" autoComplete="off" />
+              <label htmlFor="notice-request-phone">Registered mobile number</label>
+              <div className="phone-input">
+                <span>🇮🇳 +91</span>
+                <input id="notice-request-phone" className="phone-number-field" type="tel" inputMode="numeric" autoComplete="tel-national" value={noticePhone} onChange={event => { setNoticePhone(event.target.value.replace(/\\D/g, '').slice(0, 10)); setNoticeLookupError(''); }} placeholder="10-digit mobile number" />
+              </div>
+              <button className="primary-button full" type="button" disabled={noticeLoading} onClick={() => void lookupCustomerNotifications()}>
+                {noticeLoading ? 'Loading updates…' : 'View my updates'} <ChevronRight size={16} />
+              </button>
+              {noticeLookupError && <p className="request-tracker-error" role="alert">{noticeLookupError}</p>}
+              {customerNotices.length > 0 ? (
+                <div className="customer-notice-list" aria-live="polite">
+                  {customerNotices.map(item => (
+                    <article className="customer-notice-item" key={item.id}>
+                      <span className="customer-notice-icon"><Bell size={16} /></span>
+                      <div><b>{item.title}</b><p>{item.message}</p><small>{item.createdAt ? new Date(item.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'Recently'}</small></div>
+                    </article>
+                  ))}
+                </div>
+              ) : (!noticeLookupError && !noticeLoading) ? <p className="notification-empty-copy">No updates have been issued for this request yet.</p> : null}
             </div>
           )}
           {modal === 'payments' && (
