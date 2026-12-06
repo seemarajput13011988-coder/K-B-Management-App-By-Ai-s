@@ -41,3 +41,53 @@
 
 .kb-admin-helper { margin:0 0 12px; color:var(--muted,#71809a); font-size:11px; line-height:1.55; }
 .kb-admin-image-item > span { display:block; max-width:100%; padding:4px 7px; overflow:hidden; color:var(--muted,#687892); font-size:9px; text-overflow:ellipsis; white-space:nowrap; }
+
+
+/* Admin Studio — visual language aligned with the K&B network portal. */
+.kb-admin-shell {
+  border: 1px solid rgba(104,132,171,.18);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 100% 0,rgba(18,184,166,.08),transparent 18rem),
+    linear-gradient(145deg,#fff,#f7faff);
+  box-shadow: 0 18px 48px rgba(32,57,96,.075);
+  overflow: hidden;
+}
+.kb-admin-toolbar {
+  padding: 18px 20px;
+  border-bottom: 1px solid rgba(104,132,171,.16);
+  background: rgba(245,249,255,.82);
+}
+.kb-admin-kicker { color: #2868ed; letter-spacing: 1.4px; }
+.kb-admin-section {
+  margin: 14px 16px;
+  padding: 18px;
+  border: 1px solid rgba(104,132,171,.16);
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 7px 22px rgba(32,57,96,.04);
+}
+.kb-admin-section-head { margin-bottom: 13px; }
+.kb-admin-section-head > div > span { color: #2868ed; letter-spacing: 1.1px; }
+.kb-admin-section-head h4 { color: #1d3150; font: 800 16px Manrope; letter-spacing: -.3px; }
+.kb-admin-upload {
+  min-height: 78px; border: 1px dashed #8eaddf; border-radius: 14px;
+  background: linear-gradient(110deg,#f4f8ff,#effaf8);
+  transition: border-color .18s ease,background .18s ease,transform .18s ease;
+}
+.kb-admin-upload:hover { border-color: #2868ed; background: #edf5ff; transform: translateY(-1px); }
+.kb-admin-image-grid { gap: 12px; }
+.kb-admin-image-item { overflow: hidden; border: 1px solid #e0e8f2; border-radius: 13px; background: #f8fafd; }
+.kb-admin-image-item img { aspect-ratio: 16/10; object-fit: cover; }
+.kb-admin-savebar { position: sticky; bottom: 0; z-index: 4; padding: 14px 16px; border-top: 1px solid #e1e8f2; background: rgba(255,255,255,.94); backdrop-filter: blur(14px); }
+.theme-dark .kb-admin-shell { background: #121f33; border-color: #30435f; }
+.theme-dark .kb-admin-toolbar { background: #17263d; border-color: #30435f; }
+.theme-dark .kb-admin-section { background: #17263b; border-color: #30435f; }
+.theme-dark .kb-admin-section-head h4 { color: #edf3ff; }
+.theme-dark .kb-admin-upload { background: linear-gradient(110deg,#192c47,#173a40); border-color: #55749b; }
+.theme-dark .kb-admin-image-item { background: #142238; border-color: #30435f; }
+.theme-dark .kb-admin-savebar { background: rgba(19,32,51,.96); border-color: #30435f; }
+@media(max-width:600px) {
+  .kb-admin-section { margin: 10px; padding: 13px; }
+  .kb-admin-toolbar { padding: 14px; }
+}
