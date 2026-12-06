@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
-import { CheckCircle2, ImagePlus, LogOut, Plus, Save, ShieldCheck, Upload, X } from 'lucide-react';
+import { CheckCircle2, ImagePlus, LogOut, MessageCircle, Plus, Save, Send, ShieldCheck, Sparkles, Upload, X } from 'lucide-react';
 import '../admin-studio.css';
 import type { PortalContent } from '../data/portalContent';
 
@@ -30,6 +30,11 @@ export default function AdminStudio({ managementSessionToken, initialContent, on
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
+  const [aiMessages, setAiMessages] = useState<{ role: 'user' | 'assistant'; content: string }[]>([
+    { role: 'assistant', content: 'K&B Admin AI is ready to help with aggregate request trends, active plan comparisons and operational questions. It is read-only and cannot change customer records or confirm payments.' }
+  ]);
+  const [aiInput, setAiInput] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
 
   const load = async (session: string) => {
     const response = await api.post('/api/admin/content/load', { token: session });
@@ -43,6 +48,30 @@ export default function AdminStudio({ managementSessionToken, initialContent, on
     if (response.data?.error) throw new Error(response.data?.error || 'Could not load the live plan catalogue.');
     const items = Array.isArray(response.data?.items) ? response.data.items as ManagementPlan[] : [];
     setManagementPlans(items.map(plan => ({ ...plan, id: String(plan.id), price: Number(plan.price), note: plan.note || '', details: plan.details || '', active: plan.active !== false, featured: plan.featured === true })));
+  };
+
+  const sendAdminAiMessage = async (suggested?: string) => {
+    const prompt = (suggested ?? aiInput).trim();
+    if (!prompt || aiLoading) return;
+    if (!managementToken) {
+      setAiMessages(current => [...current, { role: 'assistant', content: 'For security, open Customer Portal Control from the signed-in Management Nexus admin account to use the admin assistant.' }]);
+      return;
+    }
+    setAiMessages(current => [...current, { role: 'user', content: prompt }]);
+    setAiInput('');
+    setAiLoading(true);
+    try {
+      const response = await api.post('/api/ai/assist', { mode: 'admin', message: prompt, sessionToken: managementToken });
+      const answer = typeof response.data?.answer === 'string' ? response.data.answer : 'K&B Admin AI could not prepare an answer. Please try again.';
+      setAiMessages(current => [...current, { role: 'assistant', content: answer }]);
+    } catch (error) {
+      setAiMessages(current => [...current, {
+        role: 'assistant',
+        content: error instanceof Error ? error.message : 'K&B Admin AI is temporarily unavailable. Please try again later.'
+      }]);
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   const saveEditedPlan = async (source: ManagementPlan) => {
@@ -273,6 +302,24 @@ export default function AdminStudio({ managementSessionToken, initialContent, on
         <div><span className="kb-admin-kicker">K&B CONTROL CENTRE</span><h3>Customer app studio</h3></div>
         <button className="kb-admin-logout" onClick={signOut}><LogOut size={15} /> Sign out</button>
       </div>
+
+      <section className="kb-admin-section kb-admin-ai">
+        <div className="kb-admin-section-head"><div><span>AI OPERATIONS ASSISTANT</span><h4><Sparkles size={16} /> K&amp;B Admin AI</h4></div><small>{managementToken ? 'Admin session linked' : 'Management Nexus sign-in required'}</small></div>
+        <p className="kb-admin-help">Ask about active plan catalogue details and aggregate request trends. The assistant is read-only: it cannot approve requests, edit plans, schedule appointments, confirm payments or issue invoices.</p>
+        <div className="kb-admin-ai-messages" aria-live="polite">
+          {aiMessages.map((item, index) => <div className={item.role === 'user' ? 'kb-admin-ai-message user' : 'kb-admin-ai-message assistant'} key={item.role + index}><span>{item.role === 'user' ? 'YOU' : 'K&B AI'}</span><p>{item.content}</p></div>)}
+          {aiLoading && <div className="kb-admin-ai-message assistant"><span>K&amp;B AI</span><p>Reviewing the available K&amp;B data…</p></div>}
+        </div>
+        <div className="kb-admin-ai-suggestions">
+          <button type="button" onClick={() => void sendAdminAiMessage('Summarise current connection request volumes by status.')}>Request overview</button>
+          <button type="button" onClick={() => void sendAdminAiMessage('Compare the active plans by price, speed and connection type.')}>Compare active plans</button>
+        </div>
+        <div className="kb-admin-ai-compose">
+          <input value={aiInput} maxLength={1600} onChange={event => setAiInput(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void sendAdminAiMessage(); } }} placeholder="Ask K&B Admin AI…" />
+          <button type="button" aria-label="Send message to K&B Admin AI" disabled={aiLoading || !aiInput.trim()} onClick={() => void sendAdminAiMessage()}><Send size={16} /></button>
+        </div>
+        {!managementToken && <p className="kb-admin-ai-footnote"><MessageCircle size={13} /> Open this panel through the signed-in Management Nexus admin portal to connect your admin session.</p>}
+      </section>
 
       <section className="kb-admin-section">
         <div className="kb-admin-section-head"><div><span>01 · LIVE PLAN CATALOGUE</span><h4>Plans, pricing and availability</h4></div><small>{managementPlans.length} plans</small></div>
