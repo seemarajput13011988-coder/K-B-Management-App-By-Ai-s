@@ -207,6 +207,8 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   const [portalAppointmentDrafts, setPortalAppointmentDrafts] = useState<Record<string, string>>({});
   const [portalTechnicianDrafts, setPortalTechnicianDrafts] = useState<Record<string, string>>({});
   const [portalAdminNoteDrafts, setPortalAdminNoteDrafts] = useState<Record<string, string>>({});
+  const [portalRequestSearch, setPortalRequestSearch] = useState('');
+  const [portalRequestStatusFilter, setPortalRequestStatusFilter] = useState('all');
   const [portalPaymentAmounts, setPortalPaymentAmounts] = useState<Record<string, string>>({});
   const [portalPaymentMethods, setPortalPaymentMethods] = useState<Record<string, string>>({});
   const [portalPaymentDates, setPortalPaymentDates] = useState<Record<string, string>>({});
@@ -1264,14 +1266,32 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
             </section>
           )}
 
-          {page === 'Customers' && isAdmin && portalRequests.length > 0 && (
+          {page === 'Customers' && isAdmin && (
             <section className="panel portal-request-panel">
               <div className="portal-request-heading">
                 <div><span className="eyebrow">CUSTOMER NEXUS · LIVE INTAKE</span><h2>Customer connection requests</h2><p>Review incoming requests, contact customers, convert confirmed requests, schedule visits and issue invoices only after payment is received.</p></div>
                 <span className="portal-request-count">{portalRequests.filter(request => request.status === 'Pending').length} pending</span>
               </div>
+              <div className="portal-request-filters">
+                <input value={portalRequestSearch} onChange={event => setPortalRequestSearch(event.target.value)} placeholder="Search request, customer, mobile or address" aria-label="Search customer connection requests" />
+                <select value={portalRequestStatusFilter} onChange={event => setPortalRequestStatusFilter(event.target.value)} aria-label="Filter connection requests by status">
+                  <option value="all">All statuses</option><option value="pending">Pending review</option><option value="scheduled">Appointment scheduled</option><option value="assigned">Technician assigned</option><option value="completed">Installation completed</option><option value="rejected">Rejected / cancelled</option>
+                </select>
+              </div>
               <div className="portal-request-list">
-                {portalRequests.map(request => (
+                {portalRequests.filter(request => {
+                  const query = portalRequestSearch.trim().toLowerCase();
+                  const haystack = [request.name, request.phone, request.address, request.city, request.state, request.pincode, request.plan, request.id].join(' ').toLowerCase();
+                  const status = String(request.status || 'Pending').toLowerCase();
+                  const matchesSearch = !query || haystack.includes(query);
+                  const matchesStatus = portalRequestStatusFilter === 'all' ||
+                    (portalRequestStatusFilter === 'pending' && ['pending','request submitted','under admin review','contact pending','customer contacted','approved'].includes(status)) ||
+                    (portalRequestStatusFilter === 'scheduled' && status === 'installation scheduled') ||
+                    (portalRequestStatusFilter === 'assigned' && status === 'technician assigned') ||
+                    (portalRequestStatusFilter === 'completed' && ['installation completed','connection activated'].includes(status)) ||
+                    (portalRequestStatusFilter === 'rejected' && ['rejected','cancelled'].includes(status));
+                  return matchesSearch && matchesStatus;
+                }).map(request => (
                   <article className="portal-request-card" key={request.id}>
                     <div className="portal-request-main">
                       <strong>{request.name}</strong>
@@ -1345,6 +1365,15 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                     {request.paymentStatus === 'Paid' && <div className="portal-payment-confirmed"><b>Payment confirmed</b><span>Invoice: {request.invoiceId || 'Generated'}</span></div>}
                   </article>
                 ))}
+                {portalRequests.length === 0 && <p className="portal-request-empty">No connection requests have arrived yet. New customer bookings will appear here automatically.</p>}
+                {portalRequests.length > 0 && !portalRequests.some(request => {
+                  const query = portalRequestSearch.trim().toLowerCase();
+                  const haystack = [request.name, request.phone, request.address, request.city, request.state, request.pincode, request.plan, request.id].join(' ').toLowerCase();
+                  const status = String(request.status || 'Pending').toLowerCase();
+                  const matchesSearch = !query || haystack.includes(query);
+                  const matchesStatus = portalRequestStatusFilter === 'all' || (portalRequestStatusFilter === 'pending' && ['pending','request submitted','under admin review','contact pending','customer contacted','approved'].includes(status)) || (portalRequestStatusFilter === 'scheduled' && status === 'installation scheduled') || (portalRequestStatusFilter === 'assigned' && status === 'technician assigned') || (portalRequestStatusFilter === 'completed' && ['installation completed','connection activated'].includes(status)) || (portalRequestStatusFilter === 'rejected' && ['rejected','cancelled'].includes(status));
+                  return matchesSearch && matchesStatus;
+                }) && <p className="portal-request-empty">No requests match the current search and status filter.</p>}
               </div>
             </section>
           )}
