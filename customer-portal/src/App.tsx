@@ -734,7 +734,7 @@ function App() {
         <div>
           <span>NEED A HAND?</span>
           <h2>We’re just a message away.</h2>
-          <p>Raise a ticket and follow every update.</p>
+          <p>Send a support request with a clear router or modem photo. K&amp;B will review it.</p>
         </div>
       </div>
       <div className="support-actions">
@@ -1587,9 +1587,9 @@ function App() {
                     <p>
                       {
                         [
-                          'Open My Connection or tap Renew plan, then follow the payment steps.',
+                          'Contact K&B using the details in this portal. The team will verify your account, confirm the renewal amount and discuss payment directly. This portal does not collect online payments.',
                           'Check that your router is powered on and cables are connected. If the issue continues, raise a complaint with a router photo.',
-                          'Open Support to view your ticket number, status and latest updates.',
+                          'Customer-safe complaint tracking is not enabled yet. Keep your registered mobile available so K&B can contact you after reviewing your request.',
                           'Explore available plans and submit a plan-change request. K&B will confirm availability.',
                         ][i]
                       }
