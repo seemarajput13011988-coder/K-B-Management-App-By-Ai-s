@@ -59,4 +59,5 @@ Save and deploy the backend. No `OPENAI_API_KEY` or third-party AI-provider cred
 - Admin AI requires a Management Nexus admin session and receives aggregate request metrics only. It is read-only.
 - Keep the token out of Git, browser code, screenshots, and customer-visible logs. Rotate it if exposed.
 - The current K&B AI integration is an inference gateway, not a newly trained foundation model. K&B can later fine-tune or replace the model while keeping the same gateway contract.
-- Real SMS OTP, complaint tracking tied to verified customer identity, and real-world payment verification remain separate production tasks.
+- Customer Nexus now contains the Firebase SMS OTP flow and the Render backend verifies Firebase ID tokens against the submitted phone number for private customer actions. The Firebase Console still needs Phone provider enablement, the Render staging domain added to Authorized domains, India (+91) SMS allowed, and a controlled real/test-number verification.
+- Complaint tracking is tied to both the verified customer identity and the private ticket tracking code. Management Nexus now supports request status updates, appointment scheduling, conversion to a customer record, and idempotent admin payment confirmation that generates an invoice. Payment receipt itself must always be confirmed by an authorised K&B admin.
