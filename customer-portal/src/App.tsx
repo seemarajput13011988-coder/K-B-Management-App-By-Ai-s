@@ -55,6 +55,18 @@ type RequestTrackResult = {
 
 type CustomerNotice = { id: string; title: string; message: string; type: string; createdAt: string; read: boolean };
 
+type CustomerProfile = {
+  id: string;
+  name: string;
+  phone: string;
+  address: string;
+  plan: string;
+  monthlyFee: number;
+  status: string;
+  joinedAt: string;
+  dueDate: string;
+};
+
 type CustomerInvoice = {
   invoiceNumber: string;
   customerName: string;
@@ -133,7 +145,37 @@ function App() {
   const [otpVerifying, setOtpVerifying] = useState(false);
   const [otpError, setOtpError] = useState('');
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [customerProfile, setCustomerProfile] = useState<CustomerProfile | null>(null);
+  const [customerProfileLoading, setCustomerProfileLoading] = useState(false);
+  const [customerProfileError, setCustomerProfileError] = useState('');
+  const [profileRefreshKey, setProfileRefreshKey] = useState(0);
   const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
+  useEffect(() => {
+    let active = true;
+    if (!firebaseUser) {
+      setCustomerProfile(null);
+      setCustomerProfileError('');
+      setCustomerProfileLoading(false);
+      return () => { active = false; };
+    }
+    setCustomerProfileLoading(true);
+    setCustomerProfileError('');
+    api.get('/api/portal/profile')
+      .then(result => {
+        if (!active) return;
+        setCustomerProfile(result.data?.customerLinked ? result.data.profile as CustomerProfile : null);
+        if (result.data?.multipleRecords) {
+          setCustomerProfileError('K&B found more than one service record for this verified number. Please contact support so the records can be checked.');
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setCustomerProfile(null);
+        setCustomerProfileError('Your phone is verified, but the K&B service record could not be loaded. Please refresh or contact support.');
+      })
+      .finally(() => { if (active) setCustomerProfileLoading(false); });
+    return () => { active = false; };
+  }, [firebaseUser?.uid, profileRefreshKey]);
   const [complaintType, setComplaintType] = useState('No internet');
   const [complaintText, setComplaintText] = useState('');
   const [complaintPhone, setComplaintPhone] = useState('');
@@ -763,7 +805,7 @@ function App() {
         <div className="invoice-empty-state">
           <span className="quick-icon blue"><Router size={24} /></span>
           <h3>Your connection details will appear here</h3>
-          <p>{firebaseUser ? 'Your mobile number is verified. K&B will link your confirmed service record before showing plan, renewal or usage information.' : 'Verify your mobile number to begin a secure account session. No sample customer ID, plan, renewal date or usage is presented as real account information.'}</p>
+          <p>{customerProfile ? 'Your verified K&B service record is linked. Open My Connection for your current plan and service details.' : firebaseUser ? 'Your mobile number is verified. Your K&B service record will appear after the team confirms and activates the connection.' : 'Verify your mobile number to begin a secure account session. No sample customer ID, plan, renewal date or usage is presented as real account information.'}</p>
           <button className="primary-button" onClick={() => setModal('login')}>Verify mobile <ChevronRight size={16} /></button>
         </div>
       </section>
@@ -818,12 +860,26 @@ function App() {
         <h1>My Connection</h1>
         <p>Your verified service details and request updates will appear here.</p>
       </div>
-      <div className="invoice-empty-state">
-        <span className="quick-icon blue"><Router size={24} /></span>
-        <h3>No verified connection is linked yet</h3>
-        <p>{firebaseUser ? 'Your mobile number is verified, but a matching K&B service record has not been linked yet. We will show your plan, installation address, router information, data usage and subscription history only after the service record is confirmed.' : 'Verify your mobile number to begin a secure account session. We will show your real plan, installation address, router information, data usage and subscription history only after the service record is confirmed.'}</p>
-        <button className="primary-button" onClick={() => setModal('login')}>Verify mobile <ChevronRight size={16} /></button>
-      </div>
+      {customerProfile ? (
+        <section className="customer-connection-card">
+          <div className="customer-connection-heading"><span className="quick-icon blue"><Router size={24} /></span><div><span className="eyebrow">ACTIVE K&amp;B SERVICE</span><h2>{customerProfile.plan}</h2></div></div>
+          <div className="customer-connection-grid">
+            <div><small>MONTHLY PLAN</small><b>₹{Number(customerProfile.monthlyFee || 0).toLocaleString('en-IN')}</b></div>
+            <div><small>ACCOUNT STATUS</small><b>{customerProfile.status}</b></div>
+            {customerProfile.dueDate && <div><small>NEXT DUE DATE</small><b>{customerProfile.dueDate}</b></div>}
+          </div>
+          <p>{customerProfile.address}</p>
+          <button className="text-link" onClick={() => setProfileRefreshKey(value => value + 1)}>Refresh service details <RefreshCw size={14} /></button>
+        </section>
+      ) : (
+        <div className="invoice-empty-state">
+          <span className="quick-icon blue"><Router size={24} /></span>
+          <h3>{customerProfileLoading ? 'Checking your K&B account…' : 'No active service record is linked yet'}</h3>
+          <p>{customerProfileError || (firebaseUser ? 'Your mobile is verified. An active K&B service record will appear here after the team confirms and activates your connection.' : 'Verify your mobile number to begin a secure account session. We will show your real plan, installation address and subscription details only after the service record is confirmed.')}</p>
+          {!firebaseUser && <button className="primary-button" onClick={() => setModal('login')}>Verify mobile <ChevronRight size={16} /></button>}
+          {firebaseUser && <button className="text-link" onClick={() => setProfileRefreshKey(value => value + 1)}>Refresh account <RefreshCw size={14} /></button>}
+        </div>
+      )}
       <section className="request-tracker-card" aria-labelledby="request-tracker-title">
         <div className="request-tracker-heading">
           <span className="quick-icon violet"><Ticket size={22} /></span>
@@ -1088,18 +1144,32 @@ function App() {
         </div>
       </section>
       <div className="profile-card">
-        <div className="profile-avatar">{firebaseUser?.displayName?.slice(0, 1).toUpperCase() || 'K'}</div>
+        <div className="profile-avatar">{(customerProfile?.name || firebaseUser?.displayName)?.slice(0, 1).toUpperCase() || 'K'}</div>
         <div>
-          <h2>{firebaseUser?.displayName || (firebaseUser ? 'K&B customer' : 'Guest customer')}</h2>
+          <h2>{customerProfile?.name || firebaseUser?.displayName || (firebaseUser ? 'Verified customer' : 'Guest customer')}</h2>
           <p>{firebaseUser?.phoneNumber || 'Customer account not verified'}</p>
           <span className="verified">
-            <ShieldCheck size={14} /> {firebaseUser ? 'Mobile verified by Firebase' : 'Sign-in verification not active'}
+            <ShieldCheck size={14} /> {customerProfile ? 'K&B service record linked' : firebaseUser ? 'Mobile verified · service record not linked' : 'Sign-in verification not active'}
           </span>
         </div>
         {firebaseUser
           ? <button className="profile-verify-button" onClick={() => void signOutCustomer()}>Sign out <ChevronRight /></button>
           : <button className="profile-verify-button" onClick={() => setModal('login')}>Verify mobile <ChevronRight /></button>}
       </div>
+      {firebaseUser && (
+        <section className="customer-profile-status" aria-live="polite">
+          {customerProfileLoading ? <p>Checking your verified K&amp;B service record…</p> : customerProfile ? (
+            <>
+              <div><b>{customerProfile.plan || 'K&amp;B connection'}</b><span>₹{Number(customerProfile.monthlyFee || 0).toLocaleString('en-IN')} / month</span></div>
+              <p>{customerProfile.address}</p>
+              <small>Service status: {customerProfile.status}{customerProfile.dueDate ? ' · Due date: ' + customerProfile.dueDate : ''}</small>
+            </>
+          ) : (
+            <p>{customerProfileError || 'Your number is verified. An active K&amp;B service record will appear here once K&amp;B confirms and activates the connection.'}</p>
+          )}
+          <button type="button" className="text-link" onClick={() => setProfileRefreshKey(value => value + 1)}>Refresh service details <RefreshCw size={14} /></button>
+        </section>
+      )}
       <div className="account-menu">
         {managementHandoffToken && <button onClick={() => setModal('admin')}>
           <span className="menu-icon"><ShieldCheck /></span>
