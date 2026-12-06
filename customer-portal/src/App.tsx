@@ -127,7 +127,6 @@ function App() {
   const [lastName, setLastName] = useState('');
   const [selectedPlan, setSelectedPlan] = useState(plans[0]);
   const [phone, setPhone] = useState('');
-  const [otpRequested, setOtpRequested] = useState(false);
   const [otpConfirmation, setOtpConfirmation] = useState<ConfirmationResult | null>(null);
   const [otpCode, setOtpCode] = useState('');
   const [otpSending, setOtpSending] = useState(false);
@@ -269,7 +268,6 @@ function App() {
       }
       const result = await signInWithPhoneNumber(customerAuth, '+91' + phone, recaptchaVerifierRef.current);
       setOtpConfirmation(result);
-      setOtpRequested(true);
       setOtpCode('');
       toast('Firebase sent a verification code to +91 ' + phone + '.');
     } catch (error) {
@@ -314,7 +312,6 @@ function App() {
         setComplaintTrackPhoneInput(verifiedMobile);
       }
       setOtpConfirmation(null);
-      setOtpRequested(false);
       setOtpCode('');
       setOtpError('');
       setModal(null);
