@@ -35,3 +35,6 @@
 .kb-admin-ai-compose button:disabled { opacity:.5; cursor:not-allowed; }
 .kb-admin-ai-footnote { display:flex; align-items:center; gap:6px; margin:0; color:#75839a; font-size:10px; }
 @media(max-width:560px) { .kb-admin-ai-messages { max-height:230px; padding:9px; } .kb-admin-ai-message { max-width:100%; } }
+
+.kb-admin-video-preview { display:flex; flex-direction:column; gap:8px; margin-top:10px; padding:12px; border:1px solid var(--kb-border,#dfe6f1); border-radius:14px; background:var(--kb-surface,#fff); }
+.kb-admin-video-preview video { display:block; width:100%; max-height:280px; border-radius:10px; background:#101828; }
