@@ -1911,6 +1911,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .portal-request-heading p { margin:0; color:var(--muted,#64748b); font-size:13px; line-height:1.5; }
 .portal-request-count { flex:0 0 auto; padding:6px 10px; border-radius:999px; background:#eef5ff; color:#285d9a; font-size:12px; font-weight:700; }
 .portal-request-list { display:grid; gap:12px; }
+.portal-request-filters { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(180px,.8fr); gap:10px; margin:0 0 14px; }
+.portal-request-filters input,.portal-request-filters select { width:100%; min-width:0; min-height:40px; padding:9px 11px; border:1px solid var(--border,#d8e0eb); border-radius:10px; background:var(--surface,#fff); color:var(--text,#17253b); }
+.portal-request-empty { margin:0; padding:20px; border:1px dashed var(--border,#d8e0eb); border-radius:12px; color:var(--muted,#64748b); text-align:center; line-height:1.55; }
 .portal-request-card { display:grid; gap:14px; padding:16px; border:1px solid var(--border,#e2e8f0); border-radius:14px; background:var(--surface,#fbfcfe); }
 .portal-request-main { display:grid; gap:5px; min-width:0; }
 .portal-request-main strong { font-size:15px; color:var(--text,#17253b); }
@@ -1924,4 +1927,4 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .portal-payment-confirm b { flex:1 0 100%; color:var(--text,#17253b); font-size:13px; }
 .portal-payment-confirmed { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:10px 12px; border-radius:10px; background:#edf8f2; color:#176343; font-size:13px; }
 .portal-payment-confirmed span { overflow-wrap:anywhere; }
-@media (max-width:700px) { .portal-request-panel { padding:14px; } .portal-request-heading { flex-direction:column; } .portal-request-card { padding:12px; } .portal-request-actions .btn { flex:1 1 100%; justify-content:center; } .portal-request-scheduling .btn,.portal-payment-confirm .btn { width:100%; justify-content:center; } .portal-request-scheduling textarea { min-height:64px; resize:vertical; font:inherit; } .portal-request-scheduling select,.portal-request-scheduling textarea { min-width:0; max-width:100%; } }
+@media (max-width:700px) { .portal-request-panel { padding:14px; } .portal-request-heading { flex-direction:column; } .portal-request-filters { grid-template-columns:1fr; } .portal-request-card { padding:12px; } .portal-request-actions .btn { flex:1 1 100%; justify-content:center; } .portal-request-scheduling .btn,.portal-payment-confirm .btn { width:100%; justify-content:center; } .portal-request-scheduling textarea { min-height:64px; resize:vertical; font:inherit; } .portal-request-scheduling select,.portal-request-scheduling textarea { min-width:0; max-width:100%; } }
