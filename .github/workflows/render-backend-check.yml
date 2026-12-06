@@ -255,7 +255,7 @@ jobs:
               exit 1
             fi
           done
-          for path in "/api/portal/connection-requests" "/api/portal/plan-change-requests"; do
+          for path in "/api/portal/profile" "/api/portal/connection-requests" "/api/portal/plan-change-requests"; do
             status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-portal-admin.json -w '%{http_code}' "$base$path")
             if [ "$status" != "401" ]; then
               cat /tmp/kb-portal-admin.json
