@@ -29,7 +29,7 @@ jobs:
             console.log(JSON.stringify({ package: name, severity: item.severity, range: item.range, via: item.via, isDirect: item.isDirect, fixAvailable: item.fixAvailable }));
           }
           NODE
-          npm audit --omit=dev --audit-level=high
+          npm audit --audit-level=high
       - run: npm run typecheck
       - name: Repeat backend unit tests five times
         run: |
