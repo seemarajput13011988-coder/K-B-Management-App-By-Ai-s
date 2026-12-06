@@ -697,6 +697,25 @@ function App() {
           <button onClick={() => setTab('Explore')}>{portalContent.promo.cta} <ArrowUpRight size={16} /></button>
         </section>
       )}
+      <section className="partner-network-card" aria-labelledby="partner-network-title">
+        <div>
+          <span className="eyebrow">NETWORK ECOSYSTEM</span>
+          <h2 id="partner-network-title">Connectivity through established network partners.</h2>
+          <p>K&amp;B works with multiple broadband and network providers to support service availability across its coverage areas.</p>
+        </div>
+        <img src="/media/kb-network-partners.webp" alt="BSNL, One Broadband, RailTel and Tikona network partner logos" loading="lazy" />
+      </section>
+      {import.meta.env.VITE_KB_PROMO_VIDEO_URL && (
+        <section className="promo-video-card" aria-labelledby="discover-video-title">
+          <div className="section-heading">
+            <div><span className="eyebrow">DISCOVER K&amp;B</span><h2 id="discover-video-title">A closer look at K&amp;B NET SERVICE</h2></div>
+          </div>
+          <video controls playsInline preload="metadata" poster="/media/kb-awards-original.webp">
+            <source src={import.meta.env.VITE_KB_PROMO_VIDEO_URL} type="video/mp4" />
+            Your browser does not support HTML video.
+          </video>
+        </section>
+      )}
       <section className="quick-grid">
         <button className="quick-card" onClick={() => { setRenewPhone(''); setRenewPlanId(portalPlans[0]?.id || ''); setRenewSubmitted(false); setRenewMessage(''); setModal('renew'); }}>
           <span className="quick-icon violet">
