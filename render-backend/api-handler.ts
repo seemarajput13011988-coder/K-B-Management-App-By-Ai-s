@@ -251,7 +251,7 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
           } else if (/payment|pay online|checkout|upi|card/.test(q)) {
             answer = 'K&B Customer Nexus does not collect online payments. Submit a connection request first. The K&B team will contact you directly to discuss payment. An invoice is generated only after the administrator confirms receipt of payment.';
           } else if (/complaint|router|modem|no internet|slow internet|support|technician/.test(q)) {
-            answer = 'To raise a support complaint, open Support and submit the issue description with a clear photo of your router or modem (JPG, PNG or WebP, up to 2 MB). Save the ticket reference and private tracking code shown after submission so you can check its status.';
+            answer = 'To raise a support complaint, open Support and submit the issue description with a clear photo of your router or modem (JPG, PNG or WebP, up to 2 MB). After submitting, open Support tickets while signed in with the same verified mobile number. Your ticket history appears automatically; no reference number or private tracking code is needed.';
           } else if (/appointment|install|installation|new connection|booking|request/.test(q)) {
             answer = 'Select an active plan and submit the connection request with your contact and installation address. K&B staff will review it, contact you and arrange an appointment. Submission does not confirm installation or collect payment.';
           } else if (/contact|phone|email|address|office/.test(q)) {
