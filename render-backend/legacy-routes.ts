@@ -819,7 +819,7 @@ export const handler = router({
       const request = requestSnapshot.data() || {};
       const existingCustomerId = cleanText(request.customerId, 128);
       if (existingCustomerId) return { kind: 'already-converted' as const, customerId: existingCustomerId };
-      if (request.status !== 'Pending') return { kind: 'not-pending' as const };
+      if (!['Pending', 'Customer Contacted', 'Approved', 'Installation Scheduled', 'Technician Assigned', 'Installation Completed'].includes(cleanText(request.status, 40))) return { kind: 'not-pending' as const };
 
       const phone = cleanText(request.phone, 10);
       const planId = cleanText(request.planId, 128);
