@@ -9,12 +9,7 @@ type Props = {
   onRequestConnection: () => void; onPlanChange: () => void; onComplaint: () => void; onInvoices: () => void;
   onAdvisor: () => void; onSignIn: () => void; onSelectPlan: (plan: Plan) => void;
 };
-const partners = [
-  { name: 'BSNL', src: '/media/partners/bsnl.webp' },
-  { name: 'One Broadband', src: '/media/partners/one-broadband.webp' },
-  { name: 'RailTel', src: '/media/partners/railtel.webp' },
-  { name: 'Tikona', src: '/media/partners/tikona.webp' },
-];
+const partners = ['BSNL', 'One Broadband', 'RailTel', 'Tikona'];
 const actions = [
   { title: 'New connection', copy: 'Explore plans and request installation', icon: Wifi, id: 'booking' },
   { title: 'Change my plan', copy: 'Ask about another available plan', icon: Sparkles, id: 'plan' },
@@ -65,7 +60,7 @@ export default function NetworkHome({ todayLabel, greeting, isSignedIn, hasLinke
 
       <section className="nx-section-v2">
         <div className="nx-section-heading-v2"><div><span className="nx-section-kicker">OUR PROVIDER NETWORK</span><h2>More choice. One K&amp;B touchpoint.</h2><p>Explore services available through our broadband provider network.</p></div><button className="nx-inline-link" type="button" onClick={onExplore}>Explore services <ArrowRight size={15} /></button></div>
-        <div className="nx-partner-logos">{partners.map(item => <div className="nx-partner-logo" key={item.name}><img src={item.src} alt={item.name + ' logo'} /><span>{item.name}</span></div>)}<div className="nx-partner-note"><Building2 size={17} /><span><b>One customer portal</b><small>For K&amp;B service requests</small></span></div></div>
+        <div className="nx-partner-logos nx-partner-logos-image"><div className="nx-partner-logo-strip"><img src="/media/kb-network-partners.webp" alt="K&amp;B broadband provider partner marks" loading="lazy" /></div><div className="nx-partner-name-list">{partners.map(name => <span key={name}>{name}</span>)}</div><div className="nx-partner-note"><Building2 size={17} /><span><b>One customer portal</b><small>For K&amp;B service requests</small></span></div></div>
       </section>
 
       <section className="nx-section-v2 nx-plans-v2">

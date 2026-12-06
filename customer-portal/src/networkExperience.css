@@ -94,3 +94,14 @@ html[data-theme="dark"] .nx-plan-speed-panel>strong{color:#d5efff}html[data-them
 @keyframes nxFadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @keyframes nxModalIn{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Partner marks use the existing bundled image strip; avoid broken per-logo URLs. */
+.nx-partner-logos-image{grid-template-columns:minmax(0,1.4fr) minmax(210px,.8fr) minmax(190px,.7fr);align-items:stretch}
+.nx-partner-logo-strip{display:flex;align-items:center;justify-content:center;min-height:112px;padding:17px 22px;border:1px solid #e0eaf2;border-radius:17px;background:#fff;box-shadow:0 7px 22px #214a6d0a}
+.nx-partner-logo-strip img{display:block;width:100%;max-width:510px;height:78px;object-fit:contain}
+.nx-partner-name-list{display:flex;align-content:center;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:14px;border:1px solid #e0eaf2;border-radius:17px;background:#fff}
+.nx-partner-name-list span{padding:8px 11px;border:1px solid #e4edf4;border-radius:10px;background:#f7fbfe;color:#49667f;font-size:9px;font-weight:800}
+html[data-theme="dark"] .nx-partner-logo-strip,html[data-theme="dark"] .nx-partner-name-list{background:#172c40;border-color:#2d4559;box-shadow:none}
+html[data-theme="dark"] .nx-partner-name-list span{background:#203a50;border-color:#35546a;color:#dce8f2}
+@media(max-width:900px){.nx-partner-logos-image{grid-template-columns:minmax(0,1.3fr) minmax(180px,.9fr)}.nx-partner-note{grid-column:1/-1}}
+@media(max-width:680px){.nx-partner-logos-image{grid-template-columns:1fr}.nx-partner-logo-strip{min-height:85px;padding:12px}.nx-partner-logo-strip img{height:62px}.nx-partner-note{grid-column:auto}}
