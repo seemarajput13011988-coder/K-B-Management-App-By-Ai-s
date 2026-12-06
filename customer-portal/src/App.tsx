@@ -767,7 +767,7 @@ function App() {
           <small>Ask K&amp;B about another plan</small>
           <ChevronRight size={17} />
         </button>
-        <button className="quick-card" onClick={() => setModal('complaint')}>
+        <button className="quick-card" onClick={() => setModal(firebaseUser ? 'complaint' : 'login')}>
           <span className="quick-icon blue">
             <MessageCircle />
           </span>
@@ -775,7 +775,7 @@ function App() {
           <small>We’re here to help</small>
           <ChevronRight size={17} />
         </button>
-        <button className="quick-card" onClick={() => setModal('payments')}>
+        <button className="quick-card" onClick={() => setModal(firebaseUser ? 'payments' : 'login')}>
           <span className="quick-icon green">
             <ReceiptText />
           </span>
@@ -1186,7 +1186,7 @@ function App() {
           </span>
           <ChevronRight />
         </button>
-        <button onClick={() => setModal('notifications')}>
+        <button onClick={() => setModal(firebaseUser ? 'notifications' : 'login')}>
           <span className="menu-icon">
             <Bell />
           </span>
@@ -1208,7 +1208,7 @@ function App() {
         </button>
         <button
           onClick={() =>
-            toast('Security settings will be enabled with real authentication.')
+            toast('Your mobile sign-in is protected by Firebase verification. Contact K&B support for account changes.')
           }
         >
           <span className="menu-icon">
