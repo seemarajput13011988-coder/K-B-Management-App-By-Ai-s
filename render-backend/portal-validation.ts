@@ -1,3 +1,10 @@
+export function isValidPortalRequestReference(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const reference = value.trim();
+  // Firestore reserves document IDs matching __.*__; reject them before any database read.
+  return /^[A-Za-z0-9_-]{15,128}$/.test(reference) && !/^__.*__$/.test(reference);
+}
+
 export type PortalConnectionRequestInput = {
   name?: unknown; phone?: unknown; state?: unknown; city?: unknown;
   pincode?: unknown; address?: unknown; planId?: unknown;
