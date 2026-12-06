@@ -16,6 +16,7 @@ export type PortalContent = {
   plans: PortalPlan[];
   heroImages: PortalImage[];
   institutionImages: PortalImage[];
+  awardImages: PortalImage[];
   promo: {
     active: boolean;
     badge: string;
@@ -38,6 +39,7 @@ export const defaultPortalContent: PortalContent = {
     alt: ['Fiber broadband connection', 'Modern data network', 'Connected home technology', 'Digital connectivity'][index] || 'K&B broadband'
   })),
   institutionImages: [],
+  awardImages: [],
   promo: {
     active: true,
     badge: 'K&B CUSTOMER EXCLUSIVE',
