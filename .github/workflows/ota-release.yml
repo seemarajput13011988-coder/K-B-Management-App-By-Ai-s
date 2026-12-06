@@ -74,7 +74,7 @@ jobs:
           NODE
       - name: Validate the one-time OTA release request
         if: github.event_name == 'push'
-        run: test "$(cat .github/ota-release-request)" = "PUBLISH-OTA-GPS"
+        run: test "$(cat .github/ota-release-request)" = "PUBLISH-OTA-MANDATORY"
       - name: Publish OTA release as the canonical latest bundle
         if: (github.event_name == 'workflow_dispatch' && inputs.approval == 'PUBLISH-OTA') || github.event_name == 'push'
         uses: softprops/action-gh-release@v2
