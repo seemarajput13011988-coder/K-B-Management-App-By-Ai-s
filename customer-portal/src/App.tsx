@@ -18,7 +18,6 @@ import {
   ArrowUpRight,
   Zap,
   ShieldCheck,
-  CreditCard,
   ReceiptText,
   CircleHelp,
   MessageCircle,
@@ -813,7 +812,7 @@ function App() {
           <b>Talk to your assigned support agent</b>
           <small>Request a callback. Your agent's verified number and private calling PIN will appear after Management Nexus assignment.</small>
         </div>
-        <button onClick={() => { setCallbackSent(false); setModal('callback'); }}>
+        <button onClick={() => setModal('callback')}>
           Request call <ChevronRight size={16} />
         </button>
       </div>
