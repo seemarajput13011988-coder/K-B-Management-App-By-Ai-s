@@ -91,7 +91,17 @@ function App() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(customerAuth, user => {
       setFirebaseUser(user);
-      if (user?.phoneNumber?.startsWith('+91')) setPhone(user.phoneNumber.slice(3));
+      if (user?.phoneNumber?.startsWith('+91')) {
+        const verifiedMobile = user.phoneNumber.slice(3);
+        setPhone(verifiedMobile);
+        setBookingPhone(verifiedMobile);
+        setRenewPhone(verifiedMobile);
+        setComplaintPhone(verifiedMobile);
+        setTrackPhone(verifiedMobile);
+        setInvoicePhone(verifiedMobile);
+        setNoticePhone(verifiedMobile);
+        setComplaintTrackPhoneInput(verifiedMobile);
+      }
       if (user?.displayName) {
         const [given, ...family] = user.displayName.split(' ');
         setFirstName(given || '');
@@ -292,6 +302,17 @@ function App() {
         await updateProfile(credential.user, { displayName: [firstName.trim(), lastName.trim()].filter(Boolean).join(' ') });
       }
       setFirebaseUser(credential.user);
+      const verifiedMobile = (credential.user.phoneNumber || '').replace(/^\+91/, '').replace(/\D/g, '').slice(-10);
+      if (verifiedMobile) {
+        setPhone(verifiedMobile);
+        setBookingPhone(verifiedMobile);
+        setRenewPhone(verifiedMobile);
+        setComplaintPhone(verifiedMobile);
+        setTrackPhone(verifiedMobile);
+        setInvoicePhone(verifiedMobile);
+        setNoticePhone(verifiedMobile);
+        setComplaintTrackPhoneInput(verifiedMobile);
+      }
       setOtpConfirmation(null);
       setOtpRequested(false);
       setOtpCode('');
@@ -316,6 +337,20 @@ function App() {
     setOtpCode('');
     setModal(null);
     toast('You have signed out.');
+  };
+
+  const requireVerifiedCustomer = (submittedPhone?: string) => {
+    if (!firebaseUser?.phoneNumber) {
+      setModal('login');
+      toast('Verify your mobile number with SMS OTP before continuing.');
+      return false;
+    }
+    const verifiedMobile = firebaseUser.phoneNumber.replace(/^\+91/, '').replace(/\D/g, '').slice(-10);
+    if (submittedPhone && submittedPhone.replace(/\D/g, '').slice(-10) !== verifiedMobile) {
+      toast('Use the same mobile number that you verified with Firebase OTP.');
+      return false;
+    }
+    return true;
   };
 
   const sendAdvisorMessage = async (suggestedMessage?: string) => {
@@ -357,6 +392,7 @@ function App() {
   };
 
   const submitPlanChangeRequest = async () => {
+    if (!requireVerifiedCustomer(renewPhone)) return;
     if (!/^[0-9]{10}$/.test(renewPhone)) {
       setRenewMessage('Enter a valid 10-digit mobile number.');
       return;
@@ -380,6 +416,7 @@ function App() {
   };
 
   const submitConnectionRequest = async () => {
+    if (!requireVerifiedCustomer(bookingPhone)) return;
     if (planSource !== 'management-nexus' || !portalPlans.some(plan => plan.id === selectedPlan.id)) {
       toast('The live K&B plan catalogue is not available yet. Please wait for plans to load before submitting.');
       return;
@@ -419,6 +456,7 @@ function App() {
   };
 
   const trackConnectionRequest = async () => {
+    if (!requireVerifiedCustomer(trackPhone)) return;
     const requestId = trackRequestId.trim();
     const mobile = trackPhone.replace(/\D/g, '').slice(0, 10);
     if (!/^[A-Za-z0-9_-]{15,128}$/.test(requestId) || !/^\d{10}$/.test(mobile)) {
@@ -442,6 +480,7 @@ function App() {
   };
 
   const lookupCustomerInvoice = async () => {
+    if (!requireVerifiedCustomer(invoicePhone)) return;
     const requestId = invoiceRequestId.trim();
     const mobile = invoicePhone.replace(/\D/g, '').slice(0, 10);
     if (!/^[A-Za-z0-9_-]{15,128}$/.test(requestId) || !/^\d{10}$/.test(mobile)) {
@@ -465,6 +504,7 @@ function App() {
   };
 
   const lookupCustomerNotifications = async () => {
+    if (!requireVerifiedCustomer(noticePhone)) return;
     const requestId = noticeRequestId.trim();
     const mobile = noticePhone.replace(/\D/g, '').slice(0, 10);
     if (!/^[A-Za-z0-9_-]{15,128}$/.test(requestId) || !/^\d{10}$/.test(mobile)) {
@@ -498,6 +538,7 @@ function App() {
   });
 
   const submitComplaint = async () => {
+    if (!requireVerifiedCustomer(complaintPhone)) return;
     if (!/^\d{10}$/.test(complaintPhone)) {
       toast('Enter the registered 10-digit mobile number.');
       return;
@@ -539,6 +580,7 @@ function App() {
 
 
   const trackCustomerComplaint = async () => {
+    if (!requireVerifiedCustomer(complaintTrackPhoneInput)) return;
     const ticketReference = complaintTrackReferenceInput.trim();
     const trackingCode = complaintTrackCodeInput.trim();
     const mobile = complaintTrackPhoneInput.replace(/\D/g, '').slice(0, 10);
