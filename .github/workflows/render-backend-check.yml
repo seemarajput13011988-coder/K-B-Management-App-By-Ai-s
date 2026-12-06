@@ -63,7 +63,10 @@ jobs:
           grep -Fq "isValidPortalComplaintInput" render-backend/portal-validation.ts
           grep -Fq "isValidPortalImageSignature" render-backend/portal-validation.ts
           grep -Fq "portal-validation.test.ts" render-backend/package.json
-          echo "Customer portal request and uploaded-image validation contracts are present."
+          grep -Fq "'POST /api/portal/connection-requests/track'" render-backend/legacy-routes.ts
+          grep -Fq "'POST /api/portal/invoices/lookup'" render-backend/legacy-routes.ts
+          grep -Fq "'POST /api/portal/notifications/lookup'" render-backend/legacy-routes.ts
+          echo "Customer request, invoice, notification and uploaded-image validation contracts are present."
   web:
     runs-on: ubuntu-latest
     steps:
@@ -187,4 +190,13 @@ jobs:
             echo "::error::Expected the Android OTA check route to return HTTP 200, received HTTP $status."
             exit 1
           fi
-          echo "API health, active attendance, Firestore login lookup, GPS/attendance guards, registration routes and OTA check passed live HTTP checks."
+          # Customer lookup routes must be registered and reject incomplete identity inputs.
+          for path in "/api/portal/connection-requests/track" "/api/portal/invoices/lookup" "/api/portal/notifications/lookup"; do
+            status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-portal-lookup.json -w '%{http_code}' -X POST "$base$path" -H 'Content-Type: application/json' --data '{}')
+            if [ "$status" != "400" ]; then
+              cat /tmp/kb-portal-lookup.json
+              echo "::error::Expected customer lookup route $path to validate missing reference and mobile number (400), received HTTP $status."
+              exit 1
+            fi
+          done
+          echo "API health, active attendance, Firestore login lookup, GPS/attendance guards, registration routes, customer request/invoice/notification lookup and OTA check passed live HTTP checks."
