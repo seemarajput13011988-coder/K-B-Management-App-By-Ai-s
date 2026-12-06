@@ -223,10 +223,13 @@ function App() {
         ? response.data.answer
         : 'I could not prepare a recommendation just now. Please try again.';
       setAdvisorMessages(current => [...current, { role: 'assistant', content: reply }]);
-    } catch {
+    } catch (error) {
+      const notConfigured = error instanceof Error && error.message.toLowerCase().includes('not configured');
       setAdvisorMessages(current => [...current, {
         role: 'assistant',
-        content: 'The plan advisor is temporarily unavailable. Please try again in a moment.'
+        content: notConfigured
+          ? 'K&B AI is still being configured. Please contact K&B support for help with your question.'
+          : 'The plan advisor is temporarily unavailable. Please try again in a moment.'
       }]);
     } finally {
       setAdvisorLoading(false);
