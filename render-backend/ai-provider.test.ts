@@ -29,15 +29,15 @@ test('normalizes trailing slashes and applies a configurable default model', () 
   assert.equal(config?.baseUrl, 'https://ai.kandb.internal');
   assert.equal(config?.chatUrl, 'https://ai.kandb.internal/api/chat');
   assert.equal(config?.model, 'qwen2.5:3b');
-  assert.equal(config?.internalToken, '');
+  assert.equal(config?.internalToken, 'x'.repeat(64));
 });
 
 test('loads the private K&B service-to-service token without exposing it in the URL', () => {
   const config = getSelfHostedAiConfig({
     KB_AI_BASE_URL: 'https://ai.kandb.example',
-    KB_AI_INTERNAL_TOKEN: 'private-service-token'
+    KB_AI_INTERNAL_TOKEN: 'p'.repeat(64)
   });
-  assert.equal(config?.internalToken, 'private-service-token');
+  assert.equal(config?.internalToken, 'p'.repeat(64));
   assert.equal(config?.chatUrl, 'https://ai.kandb.example/api/chat');
 });
 
