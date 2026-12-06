@@ -303,16 +303,34 @@ function App() {
 
   useEffect(() => {
     let active = true;
-    api.get('/api/portal/plans').then(response => {
-      if (!active) return;
-      const items = Array.isArray(response.data?.items) ? response.data.items as Plan[] : [];
-      setPortalContent({ ...defaultPortalContent, plans: items });
+    const applyPlans = (items: Plan[]) => {
+      setPortalContent(current => ({ ...current, plans: items }));
       setPlanSource('management-nexus');
-      if (items.length) {
-        setSelectedPlan(current => items.find(plan => plan.id === current.id) || items[0]);
+      if (items.length) setSelectedPlan(current => items.find(plan => plan.id === current.id) || items[0]);
+    };
+    api.get('/api/portal/content').then(response => {
+      if (!active) return;
+      const content = response.data?.content as Partial<PortalContent> | undefined;
+      if (!content || !Array.isArray(content.plans)) throw new Error('Published K&B content is incomplete.');
+      const items = content.plans as Plan[];
+      setPortalContent({
+        ...defaultPortalContent,
+        ...content,
+        plans: items,
+        heroImages: Array.isArray(content.heroImages) ? content.heroImages : defaultPortalContent.heroImages,
+        promo: { ...defaultPortalContent.promo, ...(content.promo || {}) },
+      });
+      setPlanSource('management-nexus');
+      if (items.length) setSelectedPlan(current => items.find(plan => plan.id === current.id) || items[0]);
+    }).catch(async () => {
+      try {
+        const response = await api.get('/api/portal/plans');
+        if (!active) return;
+        const items = Array.isArray(response.data?.items) ? response.data.items as Plan[] : [];
+        applyPlans(items);
+      } catch {
+        if (active) { setPortalContent(current => ({ ...current, plans: [] })); setPlanSource('unavailable'); }
       }
-    }).catch(() => {
-      if (active) { setPortalContent(current => ({ ...current, plans: [] })); setPlanSource('unavailable'); }
     });
     return () => { active = false; };
   }, []);
