@@ -33,7 +33,7 @@ export default function NetworkHome({
 }: Props) {
   const activePlans = plans.filter(plan => plan.active !== false);
   const visiblePlans = (activePlans.some(plan => plan.featured) ? activePlans.filter(plan => plan.featured) : activePlans).slice(0, 3);
-  const references = portalContent.institutionImages.slice(0, 6);
+  const references = portalContent.institutionImages.slice(0, 11);
   const awardImage = portalContent.awardImages[0]?.src || '/media/kb-awards-original.webp';
 
   return (
@@ -69,10 +69,23 @@ export default function NetworkHome({
 
       <section className="nx-section">
         <div className="nx-section-head"><div><span className="nx-kicker">THE K&amp;B NETWORK</span><h2>One network. More ways to connect.</h2><p>Explore the service providers represented in K&amp;B NET SERVICE.</p></div><button type="button" className="nx-text-link" onClick={onExplore}>Explore services <ArrowRight size={16} /></button></div>
-        <div className="nx-provider-row" aria-label="Network providers">
-          <span className="nx-provider-chip"><i /> RailWire / RailTel</span><span className="nx-provider-chip nx-provider-bsnl"><i /> BSNL</span>
-          <span className="nx-provider-chip nx-provider-one"><i /> One Broadband</span><span className="nx-provider-chip nx-provider-tikona"><i /> Tikona</span>
-          <span className="nx-provider-chip nx-provider-air"><i /> Air Fibre</span>
+        <div className="nx-provider-logo-grid" aria-label="Original network partner logos">
+          <figure className="nx-provider-logo-card">
+            <div className="nx-provider-logo-frame"><img src="https://commons.wikimedia.org/wiki/Special:Redirect/file/BSNL_New_Logo.png" alt="BSNL official logo" loading="lazy" onError={event=>event.currentTarget.parentElement?.classList.add('logo-unavailable')}/><span>BSNL</span></div>
+            <figcaption>BSNL</figcaption>
+          </figure>
+          <figure className="nx-provider-logo-card">
+            <div className="nx-provider-logo-frame"><img src="https://www.getskynet.in/resources/images/one-broadband-logo.jpg" alt="One Broadband provider logo" loading="lazy" onError={event=>event.currentTarget.parentElement?.classList.add('logo-unavailable')}/><span>One Broadband</span></div>
+            <figcaption>One Broadband</figcaption>
+          </figure>
+          <figure className="nx-provider-logo-card">
+            <div className="nx-provider-logo-frame"><img src="https://svgbrand.com/uploads/images/webp/202311/SVG_Brand_railtel_corporation_of_india.webp" alt="RailTel and RailWire logo" loading="lazy" onError={event=>event.currentTarget.parentElement?.classList.add('logo-unavailable')}/><span>RailTel / RailWire</span></div>
+            <figcaption>RailTel / RailWire</figcaption>
+          </figure>
+          <figure className="nx-provider-logo-card">
+            <div className="nx-provider-logo-frame"><img src="https://selfcare.tikona.in/images/logo.png" alt="Tikona broadband logo" loading="lazy" onError={event=>event.currentTarget.parentElement?.classList.add('logo-unavailable')}/><span>Tikona</span></div>
+            <figcaption>Tikona</figcaption>
+          </figure>
         </div>
       </section>
 
@@ -92,17 +105,17 @@ export default function NetworkHome({
 
       <section className="nx-section">
         <div className="nx-section-head"><div><span className="nx-kicker">SELECTED CONNECTIVITY REFERENCES</span><h2>Connected to places that matter.</h2><p>Institutional and infrastructure photographs shared by K&amp;B, shown as project references.</p></div><span className="nx-section-count">11<small>references</small></span></div>
-        {references.length ? <div className="nx-reference-grid">{references.map((item,index) => <figure className="nx-reference-card" key={item.path || item.src || index}><div className="nx-reference-image"><img src={item.src} alt={item.alt || 'K&amp;B connectivity reference'} loading="lazy" /></div><figcaption><span>{String(index+1).padStart(2,'0')}</span><b>{item.alt?.replace(/\s*\([^)]*\)/g,'') || 'K&amp;B project reference'}</b></figcaption></figure>)}</div> : <div className="nx-reference-empty">K&amp;B project photographs will appear here.</div>}
+        {references.length ? <div className="nx-reference-grid">{references.map((item,index) => <figure className="nx-reference-card" key={item.path || item.src || index}><div className="nx-reference-image"><img src={item.src} alt={item.alt || 'K&amp;B connectivity reference'} loading="lazy" onError={event=>event.currentTarget.parentElement?.classList.add('image-unavailable')}/><span className="nx-reference-unavailable">Original K&amp;B photograph unavailable in the current deployment</span></div><figcaption><span>{String(index+1).padStart(2,'0')}</span><b>{item.alt?.replace(/\s*\([^)]*\)/g,'') || 'K&amp;B project reference'}</b></figcaption></figure>)}</div> : <div className="nx-reference-empty">K&amp;B project photographs will appear here.</div>}
       </section>
 
       <section className="nx-award-section">
-        <div className="nx-award-photo"><img src={awardImage} alt="Original K&amp;B award and recognition photograph" loading="lazy" /></div>
+        <div className="nx-award-photo"><img src={awardImage} alt="Original K&amp;B award and recognition photograph" loading="lazy" onError={event=>event.currentTarget.parentElement?.classList.add('image-unavailable')}/><span className="nx-award-unavailable">Original award photograph needs to be restored from the K&amp;B media archive</span></div>
         <div className="nx-award-copy"><span className="nx-kicker">MILESTONES &amp; RECOGNITION</span><h2>Built on experience.<br />Driven by connection.</h2><p>Our journey is shaped by the people, projects and partnerships that have helped K&amp;B grow. The photograph shown is an original image supplied by K&amp;B.</p><div className="nx-award-note"><BadgeCheck size={17} /> Original K&amp;B recognition photograph</div></div>
       </section>
 
       <section className="nx-review-section">
         <div className="nx-review-heading"><span className="nx-kicker">CUSTOMER REVIEWS</span><h2>Your experience matters.</h2><p>Every honest review helps us improve the service we provide.</p></div>
-        <div className="nx-review-card"><div className="nx-review-stars" aria-hidden="true">★★★★★</div><b>Real voices. Real experiences.</b><p>Customer reviews will appear here after they are shared and verified. We do not publish invented names, ratings or testimonials.</p><button type="button" onClick={onSupport}>Share feedback with K&amp;B <ArrowUpRight size={16} /></button></div>
+        <div className="nx-review-card"><div className="nx-review-label">VERIFIED CUSTOMER FEEDBACK</div><b>Real voices. Real experiences.</b><p>Customer reviews will appear here after they are shared and verified. We do not publish invented names, ratings or testimonials.</p><button type="button" onClick={onSupport}>Share feedback with K&amp;B <ArrowUpRight size={16} /></button></div>
       </section>
 
       {promoVideoUrl && <section className="nx-video-section"><div><span className="nx-kicker">DISCOVER K&amp;B</span><h2>Get to know your network.</h2><p>A closer look at K&amp;B NET SERVICE.</p></div><video controls playsInline preload="metadata" poster={awardImage}><source src={promoVideoUrl} type="video/mp4" />Your browser does not support HTML video.</video></section>}
