@@ -108,6 +108,14 @@ function App() {
   const [complaintSent, setComplaintSent] = useState(false);
   const [complaintSubmitting, setComplaintSubmitting] = useState(false);
   const [complaintMessage, setComplaintMessage] = useState('');
+  const [complaintTicketReference, setComplaintTicketReference] = useState('');
+  const [complaintTrackingCode, setComplaintTrackingCode] = useState('');
+  const [complaintTrackReferenceInput, setComplaintTrackReferenceInput] = useState('');
+  const [complaintTrackCodeInput, setComplaintTrackCodeInput] = useState('');
+  const [complaintTrackPhoneInput, setComplaintTrackPhoneInput] = useState('');
+  const [complaintTrackResult, setComplaintTrackResult] = useState<{ ticketReference: string; status: string; subject: string; createdAt: string; updatedAt: string | null; resolvedAt: string | null } | null>(null);
+  const [complaintTrackError, setComplaintTrackError] = useState('');
+  const [complaintTrackLoading, setComplaintTrackLoading] = useState(false);
   const [notice, setNotice] = useState('');
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('Recommended');
@@ -417,12 +425,39 @@ function App() {
         mimeType: complaintPhoto.type,
         dataBase64
       });
-      setComplaintMessage(String(response.data?.message || 'If the details match an active K&B connection, your support request will be reviewed by our team.'));
+      setComplaintMessage(String(response.data?.message || 'Your support request was submitted.'));
+      setComplaintTicketReference(String(response.data?.ticketReference || ''));
+      setComplaintTrackingCode(String(response.data?.trackingCode || ''));
       setComplaintSent(true);
     } catch (error) {
       toast(error instanceof Error ? error.message : 'Your support request could not be submitted. Please try again.');
     } finally {
       setComplaintSubmitting(false);
+    }
+  };
+
+
+  const trackCustomerComplaint = async () => {
+    const ticketReference = complaintTrackReferenceInput.trim();
+    const trackingCode = complaintTrackCodeInput.trim();
+    const mobile = complaintTrackPhoneInput.replace(/\\D/g, '').slice(0, 10);
+    if (!/^[A-Za-z0-9_-]{15,128}$/.test(ticketReference) || !/^[A-Za-z0-9_-]{24,64}$/.test(trackingCode) || !/^\\d{10}$/.test(mobile)) {
+      setComplaintTrackError('Enter the ticket reference, private tracking code and registered 10-digit mobile number.');
+      setComplaintTrackResult(null);
+      return;
+    }
+    setComplaintTrackLoading(true);
+    setComplaintTrackError('');
+    setComplaintTrackResult(null);
+    try {
+      const response = await api.post('/api/portal/complaints/track', { ticketReference, trackingCode, phone: mobile });
+      const result = response.data;
+      if (!result?.ticketReference || !result?.status) throw new Error('The support tracking response could not be verified.');
+      setComplaintTrackResult(result);
+    } catch (error) {
+      setComplaintTrackError(error instanceof Error ? error.message : 'We could not verify this ticket. Check the details and try again.');
+    } finally {
+      setComplaintTrackLoading(false);
     }
   };
 
@@ -801,9 +836,25 @@ function App() {
         </div>
         <div className="invoice-empty-state">
           <span className="quick-icon violet"><Ticket size={24} /></span>
-          <h3>No live support tickets are linked</h3>
-          <p>Submit a complaint with your registered mobile number and a clear router or modem photo. A real ticket will be shown here after the support system provides customer-safe tracking.</p>
-          <button className="primary-button" onClick={() => { setComplaintSent(false); setModal('complaint'); }}>Raise a complaint <ChevronRight size={16} /></button>
+          <h3>Track a support ticket</h3>
+          <p>After submitting a complaint, use the ticket reference and private tracking code shown once in the confirmation. Keep the code private.</p>
+          <label>Ticket reference</label>
+          <input value={complaintTrackReferenceInput} onChange={e => setComplaintTrackReferenceInput(e.target.value.trim().slice(0, 128))} placeholder="Enter ticket reference" autoComplete="off" />
+          <label>Private tracking code</label>
+          <input value={complaintTrackCodeInput} onChange={e => setComplaintTrackCodeInput(e.target.value.trim().slice(0, 64))} placeholder="Enter tracking code" autoComplete="off" />
+          <label>Registered mobile number</label>
+          <input type="tel" inputMode="numeric" value={complaintTrackPhoneInput} onChange={e => setComplaintTrackPhoneInput(e.target.value.replace(/\\D/g, '').slice(0, 10))} placeholder="10-digit mobile number" autoComplete="tel" />
+          <button className="primary-button" disabled={complaintTrackLoading} onClick={() => void trackCustomerComplaint()}>{complaintTrackLoading ? 'Checking ticket…' : 'Track complaint'} <ChevronRight size={16} /></button>
+          {complaintTrackError && <p role="alert">{complaintTrackError}</p>}
+          {complaintTrackResult && <div className="support-ticket-result" role="status">
+            <b>Ticket status: {complaintTrackResult.status}</b>
+            <p>Reference: {complaintTrackResult.ticketReference}</p>
+            <p>Issue: {complaintTrackResult.subject}</p>
+            <small>Submitted: {new Date(complaintTrackResult.createdAt).toLocaleString('en-IN')}</small>
+            {complaintTrackResult.updatedAt && <small>Last updated: {new Date(complaintTrackResult.updatedAt).toLocaleString('en-IN')}</small>}
+            {complaintTrackResult.resolvedAt && <small>Resolved: {new Date(complaintTrackResult.resolvedAt).toLocaleString('en-IN')}</small>}
+          </div>}
+          <button className="primary-button" onClick={() => { setComplaintSent(false); setComplaintTicketReference(''); setComplaintTrackingCode(''); setModal('complaint'); }}>Raise a complaint <ChevronRight size={16} /></button>
         </div>
       </section>
       <div className="agent-call-card">
@@ -1471,6 +1522,13 @@ function App() {
                   <span><CheckCircle2 size={38} /></span>
                   <h3>Support request received</h3>
                   <p>{complaintMessage}</p>
+                  {complaintTicketReference && complaintTrackingCode && <div className="support-ticket-result">
+                    <b>Your private ticket details</b>
+                    <p>Ticket reference: <strong>{complaintTicketReference}</strong></p>
+                    <p>Tracking code: <strong>{complaintTrackingCode}</strong></p>
+                    <p className="fine-print">Save both values now. The tracking code is shown only in this confirmation and cannot be recovered later.</p>
+                    <button className="secondary-button" onClick={() => { void navigator.clipboard?.writeText('Ticket reference: ' + complaintTicketReference + '\\nTracking code: ' + complaintTrackingCode); }}>Copy ticket details</button>
+                  </div>}
                   <p className="fine-print">K&B may contact you to verify the account before taking action. This confirmation does not mean the issue has been resolved.</p>
                   <button className="primary-button full" onClick={close}>Done</button>
                 </div>
