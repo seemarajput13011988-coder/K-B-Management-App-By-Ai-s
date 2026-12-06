@@ -6216,3 +6216,73 @@ width: 56px;
   .network-orbit-b { animation: none !important; }
   .network-photo-frame img { transition: none !important; }
 }
+
+
+/* Shared component architecture: all customer tabs use one coherent card and control language. */
+.page-title { margin: 0 0 18px; padding: 3px 2px 17px; border-bottom: 1px solid rgba(104,132,171,.16); }
+.page-title h1 { margin-top: 7px; font-size: clamp(25px,2.4vw,33px); }
+.page-title p { max-width: 64ch; line-height: 1.65; }
+.section-heading { gap: 14px; }
+.section-heading h2 { color: #1e3150; }
+.connection-card,.profile-card,.account-menu,.contact-strip,.list-card,.info-card,.ticket-card,.request-tracker-card,.customer-profile-status,.customer-connection-card,.payment-timing-card,.plan-info-card,.faq-item,.support-hero,.invoice-empty-state,.request-tracker-result {
+  border-radius: 18px;
+  border-color: rgba(104,132,171,.17);
+  box-shadow: 0 9px 28px rgba(32,57,96,.045);
+}
+.connection-card,.profile-card,.account-menu,.contact-strip,.list-card,.info-card,.ticket-card,.request-tracker-card,.customer-profile-status,.customer-connection-card,.payment-timing-card,.plan-info-card,.faq-item,.invoice-empty-state,.request-tracker-result {
+  background: #fff;
+}
+.support-hero { overflow: hidden; }
+.support-actions button,.account-menu > button,.account-menu > a,.faq-item > button,.support-ticket-result,.customer-notice-item {
+  border-radius: 13px;
+}
+.primary-button,.secondary-button,.auth-options button,.support-actions button {
+  min-height: 43px;
+  border-radius: 12px;
+  font-weight: 800;
+  transition: transform .18s ease,box-shadow .18s ease,background .18s ease;
+}
+.primary-button { box-shadow: 0 8px 18px rgba(40,104,237,.16); }
+.primary-button:hover,.secondary-button:hover,.auth-options button:hover { transform: translateY(-1px); }
+.modal-backdrop { background: rgba(9,22,46,.66); backdrop-filter: blur(9px); }
+.modal-sheet { border: 1px solid rgba(255,255,255,.34); border-radius: 24px; box-shadow: 0 28px 90px rgba(5,20,50,.3); }
+.modal-head { padding-bottom: 18px; }
+.modal-head h2 { font-size: 22px; }
+.modal-content input:not([type='file']):not(.phone-number-field),.modal-content textarea,.modal-content select {
+  min-height: 44px; border-radius: 12px; border-color: #dce5f1; background: #f9fbfe;
+}
+.modal-content textarea { min-height: 100px; }
+.modal-content input:focus:not(.phone-number-field),.modal-content textarea:focus,.modal-content select:focus {
+  border-color: #2868ed; box-shadow: 0 0 0 3px rgba(40,104,237,.12);
+}
+.phone-input { min-height: 46px; border-radius: 12px; }
+.customer-invoice { border-radius: 18px; box-shadow: 0 14px 34px rgba(28,50,82,.09); }
+.request-tracker-timeline { padding-left: 7px; }
+.request-tracker-status { border-radius: 999px; }
+.search-row { border-radius: 13px; }
+.invoice-lookup { border-radius: 17px; }
+.appearance-panel { border-radius: 17px; }
+.appearance-toggle { border-radius: 12px; }
+.advisor-modal { border-radius: 22px; }
+.toast { border-radius: 14px; box-shadow: 0 14px 34px rgba(12,32,68,.18); }
+.site-footer { margin-top: 4px; border-top: 1px solid rgba(104,132,171,.14); padding-top: 20px; }
+.theme-dark .page-title { border-color: #2b3c55; }
+.theme-dark .section-heading h2,.theme-dark .page-title h1 { color: #edf3ff; }
+.theme-dark .connection-card,.theme-dark .profile-card,.theme-dark .account-menu,.theme-dark .contact-strip,.theme-dark .list-card,.theme-dark .info-card,.theme-dark .ticket-card,.theme-dark .request-tracker-card,.theme-dark .customer-profile-status,.theme-dark .customer-connection-card,.theme-dark .payment-timing-card,.theme-dark .plan-info-card,.theme-dark .faq-item,.theme-dark .invoice-empty-state,.theme-dark .request-tracker-result {
+  background: #151f31; border-color: #2b3c55; color: #e8eefb; box-shadow: 0 9px 28px rgba(0,0,0,.12);
+}
+.theme-dark .modal-content input:not([type='file']):not(.phone-number-field),.theme-dark .modal-content textarea,.theme-dark .modal-content select {
+  background: #101a2a; border-color: #34435c; color: #edf3ff;
+}
+.theme-dark .modal-sheet { background: #151f31; border-color: #33445e; }
+.theme-dark .modal-head h2 { color: #edf3ff; }
+.theme-dark .customer-invoice { background: #fff; color: #14213d; }
+@media (max-width: 760px) {
+  .screen-stack { gap: 17px; }
+  .section-block { gap: 13px; }
+  .page-title { padding-bottom: 13px; }
+  .page-title h1 { font-size: 25px; }
+  .connection-card,.profile-card,.account-menu,.contact-strip,.list-card,.info-card,.ticket-card,.request-tracker-card,.customer-profile-status,.customer-connection-card,.payment-timing-card,.plan-info-card,.faq-item,.invoice-empty-state,.request-tracker-result { border-radius: 15px; }
+  .modal-sheet { padding: 19px; border-radius: 21px; }
+  .site-footer { gap: 12px; justify-content: center; text-align: center; }
+}
