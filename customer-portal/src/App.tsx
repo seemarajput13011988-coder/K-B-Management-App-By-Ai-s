@@ -1881,68 +1881,91 @@ function App() {
           )}
           {modal === 'notifications' && (
             <div className="modal-content notification-lookup">
-              <div className="invoice-empty-state">
-                <span className="quick-icon blue"><Bell size={24} /></span>
-                <h3>Your K&amp;B updates</h3>
-                <p>All notifications for your verified K&amp;B mobile number appear here automatically.</p>
-              </div>
-              <button className="text-link" type="button" disabled={noticeLoading} onClick={() => void lookupCustomerNotifications()}>
-                {noticeLoading ? 'Refreshing updates…' : 'Refresh updates'} <RefreshCw size={14} />
-              </button>
-              {noticeLookupError && <p className="request-tracker-error" role="alert">{noticeLookupError}</p>}
-              {customerNotices.length > 0 ? (
-                <div className="customer-notice-list" aria-live="polite">
-                  {customerNotices.map(item => (
-                    <article className="customer-notice-item" key={item.id}>
-                      <span className="customer-notice-icon"><Bell size={16} /></span>
-                      <div><b>{item.title}</b><p>{item.message}</p><small>{item.createdAt ? new Date(item.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'Recently'}</small></div>
-                    </article>
-                  ))}
+              {!firebaseUser ? (
+                <div className="invoice-empty-state">
+                  <span className="quick-icon blue"><LockKeyhole size={24} /></span>
+                  <h3>Sign in to view your updates</h3>
+                  <p>Your notifications are private and available only after mobile OTP verification.</p>
+                  <button className="primary-button full" type="button" onClick={() => setModal('login')}>Sign in <ChevronRight size={16} /></button>
                 </div>
-              ) : (!noticeLookupError && !noticeLoading) ? <p className="notification-empty-copy">No K&amp;B updates have been issued for this account yet.</p> : null}
+              ) : (
+                <>
+                  <div className="invoice-empty-state">
+                    <span className="quick-icon blue"><Bell size={24} /></span>
+                    <h3>Your K&amp;B updates</h3>
+                    <p>All notifications for your verified K&amp;B mobile number appear here automatically.</p>
+                  </div>
+                  <button className="text-link" type="button" disabled={noticeLoading} onClick={() => void lookupCustomerNotifications()}>
+                    {noticeLoading ? 'Refreshing updates…' : 'Refresh updates'} <RefreshCw size={14} />
+                  </button>
+                  {noticeLookupError && <p className="request-tracker-error" role="alert">{noticeLookupError}</p>}
+                  {customerNotices.length > 0 ? (
+                    <div className="customer-notice-list" aria-live="polite">
+                      {customerNotices.map(item => (
+                        <article className="customer-notice-item" key={item.id}>
+                          <span className="customer-notice-icon"><Bell size={16} /></span>
+                          <div><b>{item.title}</b><p>{item.message}</p><small>{item.createdAt ? new Date(item.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'Recently'}</small></div>
+                        </article>
+                      ))}
+                    </div>
+                  ) : (!noticeLookupError && !noticeLoading) ? <p className="notification-empty-copy">No K&amp;B updates have been issued for this account yet.</p> : null}
+                </>
+              )}
             </div>
           )}
           {modal === 'payments' && (
             <div className="modal-content invoice-lookup">
-              <div className="invoice-empty-state">
-                <span className="quick-icon green"><ReceiptText size={24} /></span>
-                <h3>Your K&amp;B invoices</h3>
-                <p>Invoices appear here automatically after an authorised K&amp;B administrator confirms your payment. No online payment is collected here.</p>
-              </div>
-              <button className="text-link" type="button" disabled={invoiceListLoading} onClick={() => void lookupCustomerInvoice()}>
-                {invoiceListLoading ? 'Refreshing invoices…' : 'Refresh invoices'} <RefreshCw size={14} />
-              </button>
-              {invoiceListError && <p className="request-tracker-error" role="alert">{invoiceListError}</p>}
-              {customerInvoices.length > 0 && (
-                <div className="customer-notice-list">
-                  {customerInvoices.map(item => (
-                    <button className="customer-notice-item invoice-select-item" type="button" key={item.invoiceNumber} onClick={() => setCustomerInvoice(item)} aria-pressed={customerInvoice?.invoiceNumber === item.invoiceNumber}>
-                      <span className="customer-notice-icon"><ReceiptText size={16} /></span>
-                      <span><b>{item.planName || 'Internet service'}</b><small>{item.issuedAt ? new Date(item.issuedAt).toLocaleDateString('en-IN') : 'Issued'} · {item.invoiceNumber}</small></span>
-                      <b>{money(item.paidAmount)}</b>
-                    </button>
-                  ))}
+              {!firebaseUser ? (
+                <div className="invoice-empty-state">
+                  <span className="quick-icon green"><LockKeyhole size={24} /></span>
+                  <h3>Sign in to view your invoices</h3>
+                  <p>Invoices are private and available only after mobile OTP verification.</p>
+                  <button className="primary-button full" type="button" onClick={() => setModal('login')}>Sign in <ChevronRight size={16} /></button>
                 </div>
-              )}
-              {!invoiceListLoading && !invoiceListError && customerInvoices.length === 0 ? <p className="notification-empty-copy">No confirmed invoices are available for this mobile number yet.</p> : null}
-              {customerInvoice && (
-                <div className="customer-invoice print-invoice" aria-live="polite">
-                  <div className="customer-invoice-head">
-                    <div><span className="eyebrow">K&amp;B NET SERVICE</span><h3>Payment receipt &amp; invoice</h3></div>
-                    <span className="paid-stamp">PAID</span>
+              ) : (
+                <>
+                <div className="invoice-empty-state">
+                  <span className="quick-icon green"><ReceiptText size={24} /></span>
+                  <h3>Your K&amp;B invoices</h3>
+                  <p>Invoices appear here automatically after an authorised K&amp;B administrator confirms your payment. No online payment is collected here.</p>
+                </div>
+                <button className="text-link" type="button" disabled={invoiceListLoading} onClick={() => void lookupCustomerInvoice()}>
+                  {invoiceListLoading ? 'Refreshing invoices…' : 'Refresh invoices'} <RefreshCw size={14} />
+                </button>
+                {invoiceListError && <p className="request-tracker-error" role="alert">{invoiceListError}</p>}
+                {customerInvoices.length > 0 && (
+                  <div className="customer-notice-list">
+                    {customerInvoices.map(item => (
+                      <button className="customer-notice-item invoice-select-item" type="button" key={item.invoiceNumber} onClick={() => setCustomerInvoice(item)} aria-pressed={customerInvoice?.invoiceNumber === item.invoiceNumber}>
+                        <span className="customer-notice-icon"><ReceiptText size={16} /></span>
+                        <span><b>{item.planName || 'Internet service'}</b><small>{item.issuedAt ? new Date(item.issuedAt).toLocaleDateString('en-IN') : 'Issued'} · {item.invoiceNumber}</small></span>
+                        <b>{money(item.paidAmount)}</b>
+                      </button>
+                    ))}
                   </div>
-                  <div className="customer-invoice-meta"><span>Invoice reference</span><b>{customerInvoice.invoiceNumber}</b><span>Issued</span><b>{customerInvoice.issuedAt ? new Date(customerInvoice.issuedAt).toLocaleDateString('en-IN') : '—'}</b></div>
-                  <div className="customer-invoice-party"><b>{customerInvoice.customerName}</b><span>{customerInvoice.customerPhone}</span><span>{customerInvoice.customerAddress}</span></div>
-                  <div className="customer-invoice-line"><span>{customerInvoice.planName || 'Internet service'}{customerInvoice.period ? ' · ' + customerInvoice.period : ''}</span><b>{money(customerInvoice.amount)}</b></div>
-                  <div className="customer-invoice-total"><span>Amount received</span><b>{money(customerInvoice.paidAmount)}</b></div>
-                  <p className="customer-invoice-note">Payment has been recorded and confirmed by K&amp;B. Keep this invoice reference for your records.</p>
-                  <button className="primary-button full no-print" type="button" onClick={() => window.print()}><ReceiptText size={16} /> Print / Save as PDF</button>
+                )}
+                {!invoiceListLoading && !invoiceListError && customerInvoices.length === 0 ? <p className="notification-empty-copy">No confirmed invoices are available for this mobile number yet.</p> : null}
+                {customerInvoice && (
+                  <div className="customer-invoice print-invoice" aria-live="polite">
+                    <div className="customer-invoice-head">
+                      <div><span className="eyebrow">K&amp;B NET SERVICE</span><h3>Payment receipt &amp; invoice</h3></div>
+                      <span className="paid-stamp">PAID</span>
+                    </div>
+                    <div className="customer-invoice-meta"><span>Invoice reference</span><b>{customerInvoice.invoiceNumber}</b><span>Issued</span><b>{customerInvoice.issuedAt ? new Date(customerInvoice.issuedAt).toLocaleDateString('en-IN') : '—'}</b></div>
+                    <div className="customer-invoice-party"><b>{customerInvoice.customerName}</b><span>{customerInvoice.customerPhone}</span><span>{customerInvoice.customerAddress}</span></div>
+                    <div className="customer-invoice-line"><span>{customerInvoice.planName || 'Internet service'}{customerInvoice.period ? ' · ' + customerInvoice.period : ''}</span><b>{money(customerInvoice.amount)}</b></div>
+                    <div className="customer-invoice-total"><span>Amount received</span><b>{money(customerInvoice.paidAmount)}</b></div>
+                    <p className="customer-invoice-note">Payment has been recorded and confirmed by K&amp;B. Keep this invoice reference for your records.</p>
+                    <button className="primary-button full no-print" type="button" onClick={() => window.print()}><ReceiptText size={16} /> Print / Save as PDF</button>
+                  </div>
+                )}
+                <div className="payment-timing-card">
+                  <b>When will my invoice be ready?</b>
+                  <p>Your invoice is created only after an administrator records and confirms that your payment has been received in Management Nexus.</p>
                 </div>
+  
+                </>
               )}
-              <div className="payment-timing-card">
-                <b>When will my invoice be ready?</b>
-                <p>Your invoice is created only after an administrator records and confirms that your payment has been received in Management Nexus.</p>
-              </div>
             </div>
           )}
           {modal === 'faq' && (
