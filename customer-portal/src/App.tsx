@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { onAuthStateChanged, RecaptchaVerifier, signInWithPhoneNumber, signOut, updateProfile, type ConfirmationResult, type User } from 'firebase/auth';
+import { customerAuth, persistCustomerSession } from './lib/firebaseAuth';
 import { api } from './lib/api';
 import { plans, money, heroImages, getSeasonalFestival, getCustomerGreeting, type Plan } from './data/catalog';
 import PlanCard from './components/PlanCard';
@@ -86,6 +88,22 @@ type Modal =
 function App() {
   const [language,setLanguage]=useState<Language>(()=>{const saved=window.localStorage.getItem('kb-customer-language');return saved==='hi'||saved==='gu'?saved:'en';});
   useEffect(() => { document.documentElement.lang = language; }, [language]);
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(customerAuth, user => {
+      setFirebaseUser(user);
+      if (user?.phoneNumber?.startsWith('+91')) setPhone(user.phoneNumber.slice(3));
+      if (user?.displayName) {
+        const [given, ...family] = user.displayName.split(' ');
+        setFirstName(given || '');
+        setLastName(family.join(' '));
+      }
+    });
+    return () => {
+      unsubscribe();
+      recaptchaVerifierRef.current?.clear();
+      recaptchaVerifierRef.current = null;
+    };
+  }, []);
   const [tab, setTab] = useState<Tab>('Home');
   const [modal, setModal] = useState<Modal>(() => window.location.hash.startsWith('#admin-sso=') ? 'admin' : null);
   const [managementHandoffToken] = useState(() => {
@@ -100,6 +118,13 @@ function App() {
   const [selectedPlan, setSelectedPlan] = useState(plans[0]);
   const [phone, setPhone] = useState('');
   const [otpRequested, setOtpRequested] = useState(false);
+  const [otpConfirmation, setOtpConfirmation] = useState<ConfirmationResult | null>(null);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpError, setOtpError] = useState('');
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
   const [complaintType, setComplaintType] = useState('No internet');
   const [complaintText, setComplaintText] = useState('');
   const [complaintPhone, setComplaintPhone] = useState('');
@@ -215,6 +240,82 @@ function App() {
   const toast = (message: string) => {
     setNotice(message);
     window.setTimeout(() => setNotice(''), 3000);
+  };
+
+  const sendCustomerOtp = async () => {
+    if (otpSending) return;
+    if (registerMode && !firstName.trim()) { toast('Please enter your first name.'); return; }
+    if (registerMode && !lastName.trim()) { toast('Please enter your last name.'); return; }
+    if (!/^\\d{10}$/.test(phone)) { toast('Enter a valid 10-digit Indian mobile number.'); return; }
+    setOtpSending(true);
+    setOtpError('');
+    try {
+      await persistCustomerSession();
+      if (!recaptchaVerifierRef.current) {
+        recaptchaVerifierRef.current = new RecaptchaVerifier(customerAuth, 'recaptcha-container', {
+          size: 'normal',
+          'expired-callback': () => setOtpError('The security check expired. Please complete it again.')
+        });
+      }
+      const result = await signInWithPhoneNumber(customerAuth, '+91' + phone, recaptchaVerifierRef.current);
+      setOtpConfirmation(result);
+      setOtpRequested(true);
+      setOtpCode('');
+      toast('Firebase sent a verification code to +91 ' + phone + '.');
+    } catch (error) {
+      recaptchaVerifierRef.current?.clear();
+      recaptchaVerifierRef.current = null;
+      const code = typeof error === 'object' && error && 'code' in error ? String((error as {code?:unknown}).code) : '';
+      const messages: Record<string,string> = {
+        'auth/operation-not-allowed': 'Phone sign-in is not enabled in the K&B Firebase project yet.',
+        'auth/unauthorized-domain': 'This website domain is not authorised for Firebase Phone Authentication.',
+        'auth/invalid-phone-number': 'Firebase rejected this mobile number. Check the 10 digits and try again.',
+        'auth/too-many-requests': 'Firebase temporarily limited SMS requests. Please wait before trying again.',
+        'auth/quota-exceeded': 'The Firebase SMS quota has been reached. Please contact the project administrator.',
+        'auth/captcha-check-failed': 'The security check failed. Refresh the page and try again.',
+        'auth/network-request-failed': 'Network error while contacting Firebase. Check your internet connection.',
+      };
+      setOtpError(messages[code] || 'Firebase could not send the verification SMS. ' + (code || 'Please check Firebase Authentication settings.'));
+    } finally {
+      setOtpSending(false);
+    }
+  };
+
+  const verifyCustomerOtp = async () => {
+    if (!otpConfirmation || otpVerifying) return;
+    if (!/^\\d{6}$/.test(otpCode.trim())) { setOtpError('Enter the 6-digit code sent by SMS.'); return; }
+    setOtpVerifying(true);
+    setOtpError('');
+    try {
+      const credential = await otpConfirmation.confirm(otpCode.trim());
+      if (registerMode) {
+        await updateProfile(credential.user, { displayName: [firstName.trim(), lastName.trim()].filter(Boolean).join(' ') });
+      }
+      setFirebaseUser(credential.user);
+      setOtpConfirmation(null);
+      setOtpRequested(false);
+      setOtpCode('');
+      setOtpError('');
+      setModal(null);
+      toast('Your mobile number is verified with Firebase.');
+    } catch (error) {
+      const code = typeof error === 'object' && error && 'code' in error ? String((error as {code?:unknown}).code) : '';
+      setOtpError(code === 'auth/invalid-verification-code' || code === 'auth/code-expired'
+        ? 'That code is incorrect or expired. Request a new code and try again.'
+        : 'Firebase could not verify this code. Please try again.');
+    } finally {
+      setOtpVerifying(false);
+    }
+  };
+
+  const signOutCustomer = async () => {
+    await signOut(customerAuth);
+    setFirebaseUser(null);
+    setOtpConfirmation(null);
+    setOtpRequested(false);
+    setOtpCode('');
+    setModal(null);
+    toast('You have signed out.');
   };
 
   const sendAdvisorMessage = async (suggestedMessage?: string) => {
@@ -919,24 +1020,24 @@ function App() {
         </div>
       </section>
       <div className="profile-card">
-        <div className="profile-avatar">K</div>
+        <div className="profile-avatar">{firebaseUser?.displayName?.slice(0, 1).toUpperCase() || 'K'}</div>
         <div>
-          <h2>Guest customer</h2>
-          <p>Customer account not verified</p>
+          <h2>{firebaseUser?.displayName || (firebaseUser ? 'K&B customer' : 'Guest customer')}</h2>
+          <p>{firebaseUser?.phoneNumber || 'Customer account not verified'}</p>
           <span className="verified">
-            <ShieldCheck size={14} /> Sign-in verification not active
+            <ShieldCheck size={14} /> {firebaseUser ? 'Mobile verified by Firebase' : 'Sign-in verification not active'}
           </span>
         </div>
-        <button className="profile-verify-button" onClick={() => setModal('login')}>
-          Verify mobile <ChevronRight />
-        </button>
+        {firebaseUser
+          ? <button className="profile-verify-button" onClick={() => void signOutCustomer()}>Sign out <ChevronRight /></button>
+          : <button className="profile-verify-button" onClick={() => setModal('login')}>Verify mobile <ChevronRight /></button>}
       </div>
       <div className="account-menu">
-        <button onClick={() => setModal('admin')}>
+        {managementHandoffToken && <button onClick={() => setModal('admin')}>
           <span className="menu-icon"><ShieldCheck /></span>
           <span><b>Admin studio</b><small>Manage plans, offers and images</small></span>
           <ChevronRight />
-        </button>
+        </button>}
         <button onClick={() => setModal('payments')}>
           <span className="menu-icon">
             <ReceiptText />
@@ -1112,86 +1213,55 @@ function App() {
                   placeholder="Enter 10-digit number"
                 />
               </div>
-              {otpRequested ? (
+              {otpConfirmation ? (
                 <>
-                  <div className="otp-preview-panel" role="alert" aria-live="assertive">
-                    <span className="otp-preview-icon">
-                      <ShieldCheck size={18} />
-                    </span>
-                    <div>
-                      <b>SMS verification is not configured</b>
-                      <p>
-                        No SMS has been sent and this mobile number has not been
-                        verified. Firebase Phone Authentication must be enabled
-                        before K&B can sign you in. You can still browse public
-                        plans without signing in.
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    className="primary-button full"
-                    onClick={() => {
-                      setModal(null);
-                      setOtpRequested(false);
-                    }}
-                  >
-                    Close sign-in <ChevronRight />
+                  <label htmlFor="customer-otp-code">6-digit SMS verification code</label>
+                  <input
+                    id="customer-otp-code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    value={otpCode}
+                    onChange={event => setOtpCode(event.target.value.replace(/\\D/g, '').slice(0, 6))}
+                    placeholder="Enter the code from SMS"
+                  />
+                  {otpError && <p className="request-tracker-error" role="alert">{otpError}</p>}
+                  <button className="primary-button full" disabled={otpVerifying} onClick={() => void verifyCustomerOtp()}>
+                    {otpVerifying ? 'Verifying with Firebase…' : 'Verify & sign in'} <ChevronRight />
                   </button>
+                  <button className="auth-mode-switch" disabled={otpVerifying} onClick={() => {
+                    setOtpConfirmation(null);
+                    setOtpRequested(false);
+                    setOtpCode('');
+                    setOtpError('');
+                    recaptchaVerifierRef.current?.clear();
+                    recaptchaVerifierRef.current = null;
+                  }}>Change mobile number</button>
                 </>
               ) : (
-                <div className="auth-options">
+                <>
+                  <div id="recaptcha-container" className="customer-recaptcha" />
+                  {otpError && <p className="request-tracker-error" role="alert">{otpError}</p>}
+                  <div className="auth-options">
+                    <button disabled={otpSending} onClick={() => void sendCustomerOtp()}>
+                      {otpSending ? 'Contacting Firebase…' : 'Send SMS verification code'} <ChevronRight />
+                    </button>
+                  </div>
                   <button
+                    className="auth-mode-switch"
                     onClick={() => {
-                      if (registerMode && !firstName.trim()) {
-                        toast('Please enter your first name.');
-                        return;
-                      }
-                      if (registerMode && !lastName.trim()) {
-                        toast('Please enter your last name.');
-                        return;
-                      }
-                      if (phone.length !== 10) {
-                        toast('Enter a valid 10-digit mobile number.');
-                        return;
-                      }
-                      setOtpRequested(true);
+                      setRegisterMode(!registerMode);
+                      setOtpRequested(false);
+                      setOtpError('');
                     }}
                   >
-                    Continue with SMS OTP <ChevronRight />
+                    {registerMode ? 'Already registered? Sign in' : 'New customer? Create an account'}
                   </button>
-                  <button
-                    onClick={() =>
-                      toast(
-                        'WhatsApp OTP will be enabled through official WhatsApp Business verification.'
-                      )
-                    }
-                  >
-                    Continue with WhatsApp OTP
-                  </button>
-                  <button
-                    onClick={() =>
-                      toast(
-                        'Truecaller sign-in requires its supported SDK and your consent.'
-                      )
-                    }
-                  >
-                    Continue with Truecaller
-                  </button>
-                </div>
-              )}
-              {!otpRequested && (
-                <button
-                  className="auth-mode-switch"
-                  onClick={() => {
-                    setRegisterMode(!registerMode);
-                    setOtpRequested(false);
-                  }}
-                >
-                  {registerMode ? 'Already registered? Sign in' : 'New customer? Create an account'}
-                </button>
+                </>
               )}
               <p className="fine-print">
-                Preview only: no real OTP is sent and no account is created. Live sign-in and registration will be connected to the existing K&B customer database.
+                Firebase sends the code by SMS after the security check. Standard SMS charges may apply. Your number is processed by Google Firebase for authentication and abuse prevention.
               </p>
             </div>
           )}
