@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, RecaptchaVerifier, signInWithPhoneNumber, signOut, updateProfile, type ConfirmationResult, type User } from 'firebase/auth';
 import { customerAuth, persistCustomerSession } from './lib/firebaseAuth';
 import { api } from './lib/api';
-import { plans, money, heroImages, getSeasonalFestival, getCustomerGreeting, type Plan } from './data/catalog';
+import { plans, money, getSeasonalFestival, getCustomerGreeting, type Plan } from './data/catalog';
 import PlanCard from './components/PlanCard';
 import AdminStudio from './components/AdminStudio';
 import { defaultPortalContent, type PortalContent } from './data/portalContent';
@@ -274,7 +274,6 @@ function App() {
     try { window.localStorage.setItem('kb-customer-appearance', appearance); } catch { /* Keep the selected theme for this session if storage is unavailable. */ }
     document.documentElement.dataset.theme = appearance;
   }, [appearance]);
-  const [heroImageIndex, setHeroImageIndex] = useState(0);
   const [floatingOfferDismissed, setFloatingOfferDismissed] = useState(false);
   const [portalContent, setPortalContent] = useState<PortalContent>(() => ({ ...defaultPortalContent, plans: [] }));
   const [planSource, setPlanSource] = useState<'loading' | 'management-nexus' | 'unavailable'>('loading');
@@ -291,17 +290,9 @@ function App() {
   const [customerNotices, setCustomerNotices] = useState<CustomerNotice[]>([]);
   const [noticeLookupError, setNoticeLookupError] = useState('');
   const [portalFeedsRefreshKey, setPortalFeedsRefreshKey] = useState(0);
-  const portalImages = portalContent.heroImages.length ? portalContent.heroImages : defaultPortalContent.heroImages;
   const promoVideoUrl = portalContent.promo.videoUrl || import.meta.env.VITE_KB_PROMO_VIDEO_URL || '';
   const portalPlans = portalContent.plans.filter(plan => plan.active !== false);
   const featuredPlan = portalPlans.find(plan => plan.featured) || portalPlans[0];
-
-  useEffect(() => {
-    const imageTimer = window.setInterval(() => {
-      setHeroImageIndex(current => (current + 1) % Math.max(portalImages.length, 1));
-    }, 4600);
-    return () => window.clearInterval(imageTimer);
-  }, [portalImages.length]);
 
   useEffect(() => {
     let active = true;
@@ -1555,7 +1546,6 @@ function App() {
               onPublished={content => {
                 setPortalContent(content);
                 setSelectedPlan(current => content.plans.find(plan => plan.id === current.id) || content.plans[0] || current);
-                setHeroImageIndex(0);
                 toast('Customer app content updated.');
               }}
             />
