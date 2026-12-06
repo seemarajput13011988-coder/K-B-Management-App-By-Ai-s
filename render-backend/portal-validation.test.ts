@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isValidPortalConnectionRequest, isValidPortalPlanChangeRequest, isValidPortalComplaintInput, isValidPortalImageSignature } from './portal-validation.js';
+import { isValidPortalConnectionRequest, isValidPortalPlanChangeRequest, isValidPortalComplaintInput, isValidPortalImageSignature, isValidPortalRequestReference } from './portal-validation.js';
 
 const connection = { name: 'Aarav Patel', phone: '9876543210', state: 'Gujarat', city: 'Ahmedabad', pincode: '382430', address: 'B-8 Gokul Galaxy', planId: 'plan-50' };
 test('validates complete connection requests and rejects malformed fields', () => {
@@ -33,4 +33,13 @@ test('checks JPEG, PNG and WEBP signatures against declared MIME types', () => {
   assert.equal(isValidPortalImageSignature(jpeg, 'image/png'), false);
   assert.equal(isValidPortalImageSignature(png, 'image/webp'), false);
   assert.equal(isValidPortalImageSignature(new Uint8Array(), 'image/jpeg'), false);
+});
+
+test('validates opaque customer request references without accepting reserved Firestore IDs', () => {
+  assert.equal(isValidPortalRequestReference('kb-request-2026-abcd1234'), true);
+  assert.equal(isValidPortalRequestReference('__kb_smoke_unknown_request__'), false);
+  assert.equal(isValidPortalRequestReference('too-short'), false);
+  assert.equal(isValidPortalRequestReference('bad/reference/with/slashes'), false);
+  assert.equal(isValidPortalRequestReference(''), false);
+  assert.equal(isValidPortalRequestReference(123), false);
 });
