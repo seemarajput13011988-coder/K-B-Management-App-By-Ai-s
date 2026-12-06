@@ -111,9 +111,6 @@ function App() {
         setBookingPhone(verifiedMobile);
         setRenewPhone(verifiedMobile);
         setComplaintPhone(verifiedMobile);
-        setTrackPhone(verifiedMobile);
-        setInvoicePhone(verifiedMobile);
-        setNoticePhone(verifiedMobile);
         const [given, ...family] = (user.displayName || '').split(' ');
         setFirstName(given || '');
         setLastName(family.join(' '));
@@ -122,13 +119,7 @@ function App() {
         setCustomerProfileError('');
         setCustomerInvoice(null);
         setCustomerNotices([]);
-        setInvoiceRequestId('');
-        setInvoiceError('');
-        setNoticeRequestId('');
         setNoticeLookupError('');
-        setTrackedRequest(null);
-        setTrackRequestId('');
-        setTrackError('');
         setComplaintTrackError('');
         setComplaintPhoto(null);
         setPhotoName('');
@@ -151,22 +142,13 @@ function App() {
         setBookingPhone('');
         setRenewPhone('');
         setComplaintPhone('');
-        setTrackPhone('');
-        setInvoicePhone('');
-        setNoticePhone('');
         setFirstName('');
         setLastName('');
         setCustomerProfile(null);
         setCustomerProfileError('');
         setCustomerInvoice(null);
         setCustomerNotices([]);
-        setInvoiceRequestId('');
-        setInvoiceError('');
-        setNoticeRequestId('');
         setNoticeLookupError('');
-        setTrackedRequest(null);
-        setTrackRequestId('');
-        setTrackError('');
         setComplaintTrackError('');
         setComplaintPhoto(null);
         setPhotoName('');
@@ -295,24 +277,13 @@ function App() {
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const [bookingRequestSubmitted, setBookingRequestSubmitted] = useState(false);
   const [bookingRequestId, setBookingRequestId] = useState('');
-  const [trackRequestId, setTrackRequestId] = useState('');
-  const [trackPhone, setTrackPhone] = useState('');
-  const [trackingRequest, setTrackingRequest] = useState(false);
-  const [trackedRequest, setTrackedRequest] = useState<RequestTrackResult | null>(null);
-  const [trackError, setTrackError] = useState('');
   const [customerRequests, setCustomerRequests] = useState<RequestTrackResult[]>([]);
   const [requestListLoading, setRequestListLoading] = useState(false);
   const [requestListError, setRequestListError] = useState('');
-  const [invoiceRequestId, setInvoiceRequestId] = useState('');
-  const [invoicePhone, setInvoicePhone] = useState('');
-  const [invoiceLoading, setInvoiceLoading] = useState(false);
   const [customerInvoice, setCustomerInvoice] = useState<CustomerInvoice | null>(null);
   const [customerInvoices, setCustomerInvoices] = useState<CustomerInvoice[]>([]);
   const [invoiceListLoading, setInvoiceListLoading] = useState(false);
   const [invoiceListError, setInvoiceListError] = useState('');
-  const [invoiceError, setInvoiceError] = useState('');
-  const [noticeRequestId, setNoticeRequestId] = useState('');
-  const [noticePhone, setNoticePhone] = useState('');
   const [noticeLoading, setNoticeLoading] = useState(false);
   const [customerNotices, setCustomerNotices] = useState<CustomerNotice[]>([]);
   const [noticeLookupError, setNoticeLookupError] = useState('');
@@ -426,9 +397,6 @@ function App() {
         setBookingPhone(verifiedMobile);
         setRenewPhone(verifiedMobile);
         setComplaintPhone(verifiedMobile);
-        setTrackPhone(verifiedMobile);
-        setInvoicePhone(verifiedMobile);
-        setNoticePhone(verifiedMobile);
       }
       setOtpConfirmation(null);
       setOtpCode('');
@@ -573,10 +541,6 @@ function App() {
       const submittedRequestId = String(response.data?.requestId || '');
       setBookingRequestId(submittedRequestId);
       if (submittedRequestId) {
-        setTrackRequestId(submittedRequestId);
-        setTrackPhone(bookingPhone);
-        setTrackedRequest(null);
-        setTrackError('');
       }
       setBookingRequestSubmitted(true);
       setPortalFeedsRefreshKey(value => value + 1);
