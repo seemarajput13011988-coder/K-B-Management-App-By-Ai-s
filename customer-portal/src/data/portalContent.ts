@@ -21,6 +21,7 @@ export type PortalContent = {
     title: string;
     body: string;
     cta: string;
+    videoUrl?: string;
   };
 };
 
@@ -40,6 +41,7 @@ export const defaultPortalContent: PortalContent = {
     badge: 'K&B CUSTOMER EXCLUSIVE',
     title: 'A better connection starts at home',
     body: 'Explore plans designed for everyday browsing, streaming, learning and work.',
-    cta: 'Explore plans'
+    cta: 'Explore plans',
+    videoUrl: ''
   }
 };
