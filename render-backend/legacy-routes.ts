@@ -1,4 +1,4 @@
-import { router, json, error, db, secrets, firestore, FieldValue, firebaseAuth } from './firestore-adapter.js';
+import { router, json, error, db, secrets, firestore, FieldValue, firebaseAuth, firebaseStorage } from './firestore-adapter.js';
 import type { RouterMiddleware } from './firestore-adapter.js';
 import { attendanceAbsenceDecision, computeShiftDeadline, isConfirmedGpsLossReason, isFreshLocationTimestamp, isGpsGraceExemptHolidayStatus, isValidDateRange } from './route-path.js';
 import { isValidPortalConnectionRequest, isValidPortalPlanChangeRequest, isValidPortalComplaintInput, isValidPortalImageSignature, isValidPortalRequestReference, normalizeVerifiedIndianPhone } from './portal-validation.js';
@@ -526,7 +526,48 @@ export const handler = router({
 
   'POST /api/admin/image': [async ({ body }) => {
     if (!await portalAdminSessionValid(body?.token)) return error('Admin session expired. Sign in again.', 401);
-    return error('Direct image uploads are not enabled on this Render backend yet. Add an HTTPS image URL instead; no image data was saved.', 503);
+    const contentType = cleanText(body?.contentType, 40).toLowerCase();
+    const contentBase64 = typeof body?.contentBase64 === 'string' ? body.contentBase64 : '';
+    const extension = contentType === 'image/jpeg' ? 'jpg' : contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : '';
+    if (!extension || !contentBase64 || contentBase64.length > 7_000_000 ||
+        !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(contentBase64)) {
+      return error('Choose a valid JPG, PNG or WebP image up to 5 MB.', 400);
+    }
+    const bytes = Buffer.from(contentBase64, 'base64');
+    if (!bytes.length || bytes.length > 5 * 1024 * 1024) {
+      return error('Each image must be 5 MB or smaller.', 400);
+    }
+    const isJpeg = contentType === 'image/jpeg' && bytes.length >= 3 &&
+      bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+    const isPng = contentType === 'image/png' && bytes.length >= 8 &&
+      bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    const isWebp = contentType === 'image/webp' && bytes.length >= 12 &&
+      bytes.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      bytes.subarray(8, 12).toString('ascii') === 'WEBP';
+    if (!(isJpeg || isPng || isWebp)) {
+      return error('The selected file does not match its image type. Choose a genuine JPG, PNG or WebP image.', 400);
+    }
+    const bucket = firebaseStorage.bucket();
+    const objectPath = 'portal-media/' + randomBytes(16).toString('hex') + '.' + extension;
+    const downloadToken = randomBytes(32).toString('hex');
+    try {
+      await bucket.file(objectPath).save(bytes, {
+        resumable: false,
+        validation: 'md5',
+        metadata: {
+          contentType,
+          cacheControl: 'public, max-age=31536000, immutable',
+          metadata: { firebaseStorageDownloadTokens: downloadToken },
+        },
+      });
+      const src = 'https://firebasestorage.googleapis.com/v0/b/' +
+        encodeURIComponent(bucket.name) + '/o/' + encodeURIComponent(objectPath) +
+        '?alt=media&token=' + downloadToken;
+      return json({ image: { src, path: objectPath, alt: 'K&B broadband promotion' } }, 201);
+    } catch (uploadError) {
+      console.error('[PORTAL_IMAGE_UPLOAD_ERROR]', uploadError instanceof Error ? uploadError.name : 'unknown');
+      return error('The image could not be saved to K&B media storage. Please try again or use an HTTPS image address.', 503);
+    }
   }],
 
   'POST /api/admin/logout': [async ({ body }) => {
