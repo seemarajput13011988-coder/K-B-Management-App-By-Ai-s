@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [production-reconciliation-2026-11-18, render-backend-migration, quality-audit-2026-11-06, whole-app-stability-audit-2026-11-06, on-demand-gps-proof-permissions, ui-rebuild-gps-holidays-api-fixes, fixes-session-gps-ui-2026-11-06, whole-app-gps-ui-sync-audit-2026-11-07, nexus-workforce-payroll-media-ui-2026-11-07, nexus-release-audit-2026-11-07]
-    paths: ["render-backend/**", "src/**", "package.json", "package-lock.json", ".github/workflows/render-backend-check.yml", ".github/workflows/ota-release.yml"]
+    paths: ["render-backend/**", "ai-server/**", "src/**", "package.json", "package-lock.json", ".github/workflows/render-backend-check.yml", ".github/workflows/ota-release.yml"]
   pull_request:
     branches: [main, fixes-session-gps-ui-2026-11-06, render-backend-migration]
     paths: ["render-backend/**", "src/**", "package.json", "package-lock.json"]
@@ -67,6 +67,15 @@ jobs:
           grep -Fq "'POST /api/portal/invoices/lookup'" render-backend/legacy-routes.ts
           grep -Fq "'POST /api/portal/notifications/lookup'" render-backend/legacy-routes.ts
           echo "Customer request, invoice, notification and uploaded-image validation contracts are present."
+          node --check ai-server/gateway.mjs
+          grep -Fq "getSelfHostedAiConfig" render-backend/api-handler.ts
+          grep -Fq "KB_AI_INTERNAL_TOKEN" ai-server/gateway.mjs
+          grep -Fq "ollama/ollama" ai-server/docker-compose.yml
+          if grep -R -E "api.openai.com|OPENAI_API_KEY" render-backend; then
+            echo "::error::The active Render AI backend must not depend on an external OpenAI API key."
+            exit 1
+          fi
+          echo "K&B self-hosted AI gateway syntax, private-token contract and no-OpenAI dependency checks passed."
   web:
     runs-on: ubuntu-latest
     steps:
