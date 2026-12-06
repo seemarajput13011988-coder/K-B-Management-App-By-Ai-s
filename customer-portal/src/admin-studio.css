@@ -38,3 +38,6 @@
 
 .kb-admin-video-preview { display:flex; flex-direction:column; gap:8px; margin-top:10px; padding:12px; border:1px solid var(--kb-border,#dfe6f1); border-radius:14px; background:var(--kb-surface,#fff); }
 .kb-admin-video-preview video { display:block; width:100%; max-height:280px; border-radius:10px; background:#101828; }
+
+.kb-admin-helper { margin:0 0 12px; color:var(--muted,#71809a); font-size:11px; line-height:1.55; }
+.kb-admin-image-item > span { display:block; max-width:100%; padding:4px 7px; overflow:hidden; color:var(--muted,#687892); font-size:9px; text-overflow:ellipsis; white-space:nowrap; }
