@@ -326,8 +326,211 @@ async function signIn(userId: string, password: string) {
   return user;
 }
 
+
+const PORTAL_CAMPAIGN_DEFAULTS = {
+  heroImages: [
+    { src: 'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=900&q=85', alt: 'Fiber broadband connection' },
+    { src: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=900&q=85', alt: 'Modern data network' },
+    { src: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=85', alt: 'Connected home technology' },
+    { src: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=900&q=85', alt: 'Digital connectivity' },
+  ],
+  promo: {
+    active: true,
+    badge: 'K&B CUSTOMER EXCLUSIVE',
+    title: 'A better connection starts at home',
+    body: 'Explore plans designed for everyday browsing, streaming, learning and work.',
+    cta: 'Explore plans',
+  },
+};
+
+async function portalManagementAdmin(token: unknown): Promise<UserRecord | null> {
+  if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) return null;
+  const context = {
+    body: {},
+    query: {},
+    headers: { authorization: 'Bearer ' + token },
+  } as Parameters<RouterMiddleware>[0];
+  const user = await currentUser(context);
+  return user?.role === 'admin' && user.active ? user : null;
+}
+
+async function portalAdminSessionValid(token: unknown): Promise<boolean> {
+  if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) return false;
+  const [session] = await db.get<{ expiresAt: number }>('portal_admin_sessions', [token], { consistent: true });
+  return !!session && Number(session.expiresAt) > Date.now();
+}
+
+async function readPortalCampaignContent() {
+  const [saved, planResult] = await Promise.all([
+    db.get<Record<string, any>>('portal_content', ['published'], { consistent: true }),
+    db.list<PlanRecord>('plans', { limit: 200 }),
+  ]);
+  const plans = planResult.items.filter(plan => plan.active !== false).map(plan => ({
+    id: String(plan.id || ''),
+    name: cleanText(plan.name, 80),
+    price: Number(plan.price || 0),
+    speed: cleanText(plan.speed, 40),
+    data: cleanText(plan.data, 60),
+    validity: 'As configured',
+    tagline: cleanText(plan.note, 100),
+    idealFor: cleanText(plan.details, 140),
+    tag: cleanText(plan.note, 24).toUpperCase() || 'K&B PLAN',
+    color: 'blue' as const,
+    features: plan.details ? [cleanText(plan.details, 160)] : [],
+    active: true,
+    featured: plan.featured === true,
+    offerLabel: '',
+  }));
+  return {
+    plans,
+    heroImages: Array.isArray(saved?.heroImages) && saved!.heroImages.length
+      ? saved!.heroImages
+      : PORTAL_CAMPAIGN_DEFAULTS.heroImages,
+    promo: saved?.promo && typeof saved.promo === 'object'
+      ? saved.promo
+      : PORTAL_CAMPAIGN_DEFAULTS.promo,
+  };
+}
+
+function validPortalCampaignContent(value: unknown): value is Record<string, any> {
+  if (!value || typeof value !== 'object') return false;
+  const content = value as Record<string, any>;
+  if (!Array.isArray(content.heroImages) || content.heroImages.length > 12) return false;
+  if (!content.promo || typeof content.promo !== 'object') return false;
+  const promo = content.promo as Record<string, unknown>;
+  if (typeof promo.title !== 'string' || promo.title.length > 120 ||
+      typeof promo.body !== 'string' || promo.body.length > 500 ||
+      typeof promo.badge !== 'string' || promo.badge.length > 60 ||
+      typeof promo.cta !== 'string' || promo.cta.length > 50 ||
+      typeof promo.active !== 'boolean') return false;
+  return content.heroImages.every((image: any) =>
+    image && typeof image.src === 'string' && image.src.length <= 3000 &&
+    (image.path
+      ? /^portal-media\/[a-f0-9-]+\.(jpg|png|webp)$/.test(image.path)
+      : /^https:\/\//i.test(image.src)) &&
+    (image.alt === undefined || (typeof image.alt === 'string' && image.alt.length <= 180))
+  );
+}
+
+async function savePortalCampaignContent(content: Record<string, any>) {
+  const record = { heroImages: content.heroImages, promo: content.promo };
+  const [existing] = await db.get('portal_content', ['published'], { consistent: true });
+  if (existing) {
+    const [updated] = await db.tx.update('portal_content', [{ id: 'published', record }], { patch: true });
+    if (!updated) throw new Error('The campaign content could not be updated.');
+  } else {
+    const [created] = await db.tx.add('portal_content', [{ id: 'published', ...record }]);
+    if (!created) throw new Error('The campaign content could not be created.');
+  }
+}
+
+async function proxyManagementPlanRequest(method: string, path: string, token: string, body?: unknown) {
+  return fetch('https://kandb-management-nexus-api-zv7f.onrender.com' + path, {
+    method,
+    headers: {
+      Authorization: 'Bearer ' + token,
+      Accept: 'application/json',
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    signal: AbortSignal.timeout(15000),
+    cache: 'no-store',
+  });
+}
+
+
 export const handler = router({
   'GET /api/_healthcheck': [async () => json({ message: 'Success' })],
+
+  // Customer Portal Control is served by this Render API, not a separate
+  // AppDeploy backend. All management actions require a live admin session.
+  'POST /api/admin/management-sso': [async ({ body }) => {
+    const managementToken = typeof body?.managementToken === 'string' ? body.managementToken : '';
+    const admin = await portalManagementAdmin(managementToken);
+    if (!admin) return error('Only a signed-in Management Nexus administrator can open Customer Portal Control.', 403);
+    const token = randomBytes(32).toString('hex');
+    const expiresAt = Date.now() + 8 * 60 * 60 * 1000;
+    const [created] = await db.tx.add('portal_admin_sessions', [{ id: token, expiresAt, managementAdminId: admin.id }]);
+    if (!created) return error('Could not create a secure portal session. Please try again.', 503);
+    return json({ token, expiresAt });
+  }],
+
+  'GET /api/admin/management/plans': [async ({ query }) => {
+    const managementToken = String(query.managementToken || '');
+    if (!await portalManagementAdmin(managementToken)) return error('Your Management Nexus admin session has expired. Open Portal Control again from Management Nexus.', 401);
+    try {
+      const response = await proxyManagementPlanRequest('GET', '/api/plans', managementToken);
+      const payload = await response.json().catch(() => ({}));
+      return json(payload, response.status);
+    } catch { return error('Management Nexus plan catalogue is temporarily unavailable.', 503); }
+  }],
+
+  'POST /api/admin/management/plans': [async ({ body }) => {
+    const managementToken = typeof body?.managementToken === 'string' ? body.managementToken : '';
+    if (!await portalManagementAdmin(managementToken)) return error('Your Management Nexus admin session has expired. Open Portal Control again from Management Nexus.', 401);
+    try {
+      const response = await proxyManagementPlanRequest('POST', '/api/plans', managementToken, body?.plan || {});
+      const payload = await response.json().catch(() => ({}));
+      return json(payload, response.status);
+    } catch { return error('Could not create the plan because Management Nexus is unavailable.', 503); }
+  }],
+
+  'PUT /api/admin/management/plans/:id': [async ({ params, body }) => {
+    const managementToken = typeof body?.managementToken === 'string' ? body.managementToken : '';
+    if (!await portalManagementAdmin(managementToken)) return error('Your Management Nexus admin session has expired. Open Portal Control again from Management Nexus.', 401);
+    try {
+      const response = await proxyManagementPlanRequest('PUT', '/api/plans/' + encodeURIComponent(params.id), managementToken, body?.plan || {});
+      const payload = await response.json().catch(() => ({}));
+      return json(payload, response.status);
+    } catch { return error('Could not update the plan because Management Nexus is unavailable.', 503); }
+  }],
+
+  'DELETE /api/admin/management/plans/:id': [async ({ params, query }) => {
+    const managementToken = String(query.managementToken || '');
+    if (!await portalManagementAdmin(managementToken)) return error('Your Management Nexus admin session has expired. Open Portal Control again from Management Nexus.', 401);
+    try {
+      const response = await proxyManagementPlanRequest('DELETE', '/api/plans/' + encodeURIComponent(params.id), managementToken);
+      const payload = await response.json().catch(() => ({}));
+      return json(payload, response.status);
+    } catch { return error('Could not delete the plan because Management Nexus is unavailable.', 503); }
+  }],
+
+  'POST /api/admin/login': [async ({ body }) => {
+    const password = typeof body?.password === 'string' ? body.password : '';
+    if (!password) return error('Open Customer Portal Control from the signed-in Management Nexus admin account.', 403);
+    try {
+      const configured = await secrets.readSecret('CUSTOMER_PORTAL_ADMIN_PASSWORD');
+      if (!equalSecret(password, configured)) return error('Incorrect admin password.', 401);
+      const token = randomBytes(32).toString('hex');
+      const expiresAt = Date.now() + 8 * 60 * 60 * 1000;
+      const [created] = await db.tx.add('portal_admin_sessions', [{ id: token, expiresAt }]);
+      return created ? json({ token, expiresAt }) : error('Could not create a secure portal session.', 503);
+    } catch { return error('Standalone portal admin sign-in is not configured. Open Portal Control from Management Nexus.', 403); }
+  }],
+
+  'POST /api/admin/content/load': [async ({ body }) => {
+    if (!await portalAdminSessionValid(body?.token)) return error('Admin session expired. Sign in again.', 401);
+    return json({ content: await readPortalCampaignContent() });
+  }],
+
+  'PUT /api/admin/content': [async ({ body }) => {
+    if (!await portalAdminSessionValid(body?.token)) return error('Admin session expired. Sign in again.', 401);
+    if (!validPortalCampaignContent(body?.content)) return error('Some campaign text or image details are invalid. Review the fields and try again.', 400);
+    await savePortalCampaignContent(body.content);
+    return json({ saved: true, content: await readPortalCampaignContent() });
+  }],
+
+  'POST /api/admin/image': [async ({ body }) => {
+    if (!await portalAdminSessionValid(body?.token)) return error('Admin session expired. Sign in again.', 401);
+    return error('Direct image uploads are not enabled on this Render backend yet. Add an HTTPS image URL instead; no image data was saved.', 503);
+  }],
+
+  'POST /api/admin/logout': [async ({ body }) => {
+    const token = typeof body?.token === 'string' ? body.token : '';
+    if (/^[a-f0-9]{64}$/.test(token)) await db.delete('portal_admin_sessions', [token]);
+    return json({ signedOut: true });
+  }],
+
 
   // The verified phone number is matched to exactly one active K&B service record.
   // Internal notes, passwords, staff assignments and unrelated customer fields are never returned.
