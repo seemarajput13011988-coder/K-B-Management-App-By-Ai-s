@@ -1158,12 +1158,16 @@ function App() {
   const ModalView = () => {
     if (!modal) return null;
     const close = () => {
-      if (modal !== 'login') {
-        if (modal === 'booking') {
-          setBookingTermsAccepted(false);
-        }
-        setModal(null);
+      if (modal === 'booking') setBookingTermsAccepted(false);
+      if (modal === 'login') {
+        recaptchaVerifierRef.current?.clear();
+        recaptchaVerifierRef.current = null;
+        setOtpConfirmation(null);
+        setOtpRequested(false);
+        setOtpCode('');
+        setOtpError('');
       }
+      setModal(null);
     };
     return (
       <div
@@ -1202,11 +1206,9 @@ function App() {
                                       : 'Help centre'}
               </h2>
             </div>
-            {modal !== 'login' && (
-              <button className="icon-btn" onClick={close} aria-label="Close">
-                <X />
-              </button>
-            )}
+            <button className="icon-btn" onClick={close} aria-label="Close">
+              <X />
+            </button>
           </div>
           {modal === 'login' && (
             <div className="modal-content">
