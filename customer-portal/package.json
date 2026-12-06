@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "prebuild": "npm audit --json > /tmp/kb-customer-portal-audit.json || true; node -e \"try { const a=require('/tmp/kb-customer-portal-audit.json'); const v=a.metadata?.vulnerabilities || {}; console.log('[K&B portal dependency audit]', JSON.stringify(v)); for (const [name,item] of Object.entries(a.vulnerabilities || {})) console.log('[K&B portal advisory]', JSON.stringify({package:name,severity:item.severity,range:item.range,fixAvailable:item.fixAvailable})); } catch { console.log('[K&B portal dependency audit] audit report unavailable'); }\""
+    "prebuild": "npm audit --json > /tmp/kb-customer-portal-audit.json || true; node -e \"try { const a=require('/tmp/kb-customer-portal-audit.json'); const v=a.metadata?.vulnerabilities || {}; console.log('[K&B portal dependency audit]', JSON.stringify(v)); for (const [name,item] of Object.entries(a.vulnerabilities || {})) console.log('[K&B portal advisory]', JSON.stringify({package:name,severity:item.severity,range:item.range,isDirect:item.isDirect,via:item.via,fixAvailable:item.fixAvailable})); } catch { console.log('[K&B portal dependency audit] audit report unavailable'); }\""
   },
   "dependencies": {
     "lucide-react": "^0.469.0",
