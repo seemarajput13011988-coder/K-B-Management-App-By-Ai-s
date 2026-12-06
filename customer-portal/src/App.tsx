@@ -297,7 +297,14 @@ function App() {
   ]);
   const [advisorInput, setAdvisorInput] = useState('');
   const [advisorLoading, setAdvisorLoading] = useState(false);
-  const [appearance, setAppearance] = useState<'light' | 'dark'>('light');
+  const [appearance, setAppearance] = useState<'light' | 'dark'>(() => {
+    try { return window.localStorage.getItem('kb-customer-appearance') === 'dark' ? 'dark' : 'light'; }
+    catch { return 'light'; }
+  });
+  useEffect(() => {
+    try { window.localStorage.setItem('kb-customer-appearance', appearance); } catch { /* Keep the selected theme for this session if storage is unavailable. */ }
+    document.documentElement.dataset.theme = appearance;
+  }, [appearance]);
   const [heroImageIndex, setHeroImageIndex] = useState(0);
   const [floatingOfferDismissed, setFloatingOfferDismissed] = useState(false);
   const [portalContent, setPortalContent] = useState<PortalContent>(() => ({ ...defaultPortalContent, plans: [] }));
