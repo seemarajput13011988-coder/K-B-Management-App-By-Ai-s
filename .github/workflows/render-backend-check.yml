@@ -218,17 +218,11 @@ jobs:
               exit 1
             fi
           done
-          # Complaint tracking requires all three private proof fields and must not reveal unknown tickets.
-          status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-complaint-track.json -w '%{http_code}' -X POST "$base/api/portal/complaints/track" -H 'Content-Type: application/json' --data '{}')
-          if [ "$status" != "400" ]; then
-            cat /tmp/kb-complaint-track.json
-            echo "::error::Expected complaint tracking to validate required ticket reference, code and phone (400), received HTTP $status."
-            exit 1
-          fi
-          status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-complaint-track.json -w '%{http_code}' -X POST "$base/api/portal/complaints/track" -H 'Content-Type: application/json' --data '{"ticketReference":"kb-smoke-unknown-complaint-2026","trackingCode":"abcdefghijklmnopqrstuvwx12345678","phone":"0000000000"}')
+          # Support ticket history is private to the Firebase OTP-authenticated customer.
+          status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-complaint-track.json -w '%{http_code}' "$base/api/portal/complaints/my")
           if [ "$status" != "401" ]; then
             cat /tmp/kb-complaint-track.json
-            echo "::error::Expected complaint tracking without a Firebase ID token to return HTTP 401, received HTTP $status."
+            echo "::error::Expected support ticket history without a Firebase ID token to return HTTP 401, received HTTP $status."
             exit 1
           fi
           # Valid-shaped lookups without a Firebase phone-auth ID token must be rejected
