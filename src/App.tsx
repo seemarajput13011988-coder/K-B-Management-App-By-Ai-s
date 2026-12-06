@@ -1290,6 +1290,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                       {!['Rejected', 'Cancelled', 'Connection Activated'].includes(String(request.status || '')) && <button className="btn danger compact" onClick={() => void updatePortalRequestStatus(request.id, 'Rejected')}>Reject</button>}
                     </div>
                     {!['Rejected', 'Cancelled'].includes(String(request.status || '')) && (
+                      <>
                       <div className="portal-request-scheduling">
                         <label>Assign installation technician
                           <select value={portalTechnicianDrafts[request.id] ?? request.assignedTechnicianId ?? ''} onChange={event => setPortalTechnicianDrafts(current => ({ ...current, [request.id]: event.target.value }))}>
@@ -1322,6 +1323,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                           void updatePortalRequestStatus(request.id, 'Installation Scheduled', date.toISOString());
                         }}>Save appointment</button>
                       </div>
+                      </>
                     )}
                     {request.customerId && request.paymentStatus !== 'Paid' && !['Rejected', 'Cancelled'].includes(String(request.status || '')) && (
                       <div className="portal-payment-confirm">
