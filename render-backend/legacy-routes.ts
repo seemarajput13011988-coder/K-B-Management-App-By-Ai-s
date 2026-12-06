@@ -717,9 +717,7 @@ export const handler = router({
       const collection = firestore.collection('complaint_media');
       const batch = firestore.batch();
       const createdAt = new Date().toISOString();
-      const trackingCode = randomBytes(24).toString('base64url');
-      const trackingCodeHash = createHash('sha256').update(trackingCode).digest('hex');
-      batch.create(complaintRef, { ...complaint, id: complaintRef.id, trackingCodeHash, trackingCodeIssuedAt: createdAt });
+      batch.create(complaintRef, { ...complaint, id: complaintRef.id });
 
       const metadataRef = collection.doc();
       batch.set(metadataRef, { complaintId: complaintRef.id, mediaId, chunkIndex: -1, fileName, mimeType, size: buffer.length, chunkCount, createdAt, uploadedBy: 'customer-portal', uploadedByName: 'Customer portal' });
