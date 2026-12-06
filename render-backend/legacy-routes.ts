@@ -728,49 +728,40 @@ export const handler = router({
         batch.set(ref, { complaintId: complaintRef.id, mediaId, chunkIndex: index, data: dataBase64.slice(index * chunkSize, (index + 1) * chunkSize) });
       }
       await batch.commit();
-      return json({ accepted: true, ticketReference: complaintRef.id, trackingCode, message: 'Your support request was submitted. Save the ticket reference and private tracking code to check its progress.' }, 201);
+      return json({ accepted: true, message: 'Your support request was submitted. Sign in with this verified mobile number to view its status in Support tickets.' }, 201);
     } catch {
       return error('The photo could not be saved, so no complaint was submitted. Please try again.', 503);
     }
   }],
 
 
-  // Complaint tracking requires the unguessable ticket reference, one-time
-  // tracking code and the registered phone. Only a minimal status projection
-  // is returned; complaint details and customer records stay private.
-  'POST /api/portal/complaints/track': [async ({ body, request }) => {
-    const input = (body || {}) as Record<string, unknown>;
-    const ticketReference = cleanText(input.ticketReference, 128);
-    const trackingCode = cleanText(input.trackingCode, 100);
-    const phone = cleanText(input.phone, 10);
-    if (!/^[A-Za-z0-9_-]{15,128}$/.test(ticketReference) || !/^[A-Za-z0-9_-]{24,64}$/.test(trackingCode) || !/^[0-9]{10}$/.test(phone)) {
-      return error('Enter the ticket reference, private tracking code and registered 10-digit mobile number.', 400);
-    }
-    if (!(await isVerifiedCustomerPhone(request, phone))) return error('Verify this same mobile number with Firebase SMS OTP before tracking a complaint.', 401);
-    const customerSnapshot = await firestore.collection('customers').where('phone', '==', phone).limit(2).get();
+  // A customer's support tickets are visible only after Firebase OTP sign-in
+  // to the same mobile number associated with the K&B customer record.
+  'GET /api/portal/complaints/my': [async ({ request }) => {
+    const identity = await getVerifiedCustomerIdentity(request);
+    if (!identity?.phone) return error('Sign in and verify the mobile number used for your K&B service with Firebase SMS OTP.', 401);
+    const customerSnapshot = await firestore.collection('customers').where('phone', '==', identity.phone).limit(2).get();
     const customers = customerSnapshot.docs.filter(doc => doc.data()?.status === 'Active');
-    const complaintSnapshot = await firestore.collection('complaints').doc(ticketReference).get();
-    if (customers.length !== 1 || !complaintSnapshot.exists) {
-      return error('The ticket details could not be verified.', 404);
-    }
-    const complaint = complaintSnapshot.data() || {};
-    const storedHash = cleanText(complaint.trackingCodeHash, 128);
-    const suppliedHash = createHash('sha256').update(trackingCode).digest('hex');
-    const stored = Buffer.from(storedHash, 'hex');
-    const supplied = Buffer.from(suppliedHash, 'hex');
-    if (String(complaint.customerId || '') !== customers[0].id || stored.length !== supplied.length || !timingSafeEqual(stored, supplied)) {
-      return error('The ticket details could not be verified.', 404);
-    }
-    return json({
-      ticketReference,
-      status: cleanText(complaint.status, 40) || 'Pending',
-      subject: cleanText(complaint.subject, 150),
-      createdAt: cleanText(complaint.createdAt, 40),
-      updatedAt: cleanText(complaint.updatedAt, 40) || null,
-      resolvedAt: cleanText(complaint.resolvedAt, 40) || null,
-    });
+    if (customers.length !== 1) return json({ tickets: [] });
+    const snapshot = await firestore.collection('complaints')
+      .where('customerId', '==', customers[0].id)
+      .limit(100)
+      .get();
+    const tickets = snapshot.docs
+      .map(doc => {
+        const complaint = doc.data() || {};
+        return {
+          id: doc.id,
+          status: cleanText(complaint.status, 40) || 'Pending',
+          subject: cleanText(complaint.subject, 150) || 'Support request',
+          createdAt: cleanText(complaint.createdAt, 40),
+          updatedAt: cleanText(complaint.updatedAt, 40) || null,
+          resolvedAt: cleanText(complaint.resolvedAt, 40) || null,
+        };
+      })
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return json({ tickets });
   }],
-
 
   'GET /api/portal/plan-change-requests': protectedRoute(['admin'], async () => {
     const result = await db.list<Record<string, unknown>>('portal_plan_change_requests', { limit: 500 });
