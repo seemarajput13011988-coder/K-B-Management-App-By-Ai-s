@@ -133,7 +133,7 @@ function App() {
   const [appearance, setAppearance] = useState<'light' | 'dark'>('light');
   const [heroImageIndex, setHeroImageIndex] = useState(0);
   const [floatingOfferDismissed, setFloatingOfferDismissed] = useState(false);
-  const [portalContent, setPortalContent] = useState<PortalContent>(defaultPortalContent);
+  const [portalContent, setPortalContent] = useState<PortalContent>(() => ({ ...defaultPortalContent, plans: [] }));
   const [planSource, setPlanSource] = useState<'loading' | 'management-nexus' | 'unavailable'>('loading');
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const [bookingRequestSubmitted, setBookingRequestSubmitted] = useState(false);
