@@ -5919,3 +5919,11 @@ width: 56px;
 .institution-connections-card { padding:20px; border:1px solid var(--border,#e2e9f3); border-radius:22px; background:var(--surface,#fff); box-shadow:0 10px 28px rgba(30,55,90,.06); }
 .institution-connections-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:9px; margin-top:15px; }
 .institution-connection-chip { display:flex; min-height:42px; align-items:center; justify-content:center; padding:8px 11px; border:1px solid var(--border,#e2e9f3); border-radius:12px; background:var(--surface-soft,#f7f9fc); color:var(--text,#35445e); text-align:center; font-size:11px; font-weight:750; line-height:1.35; }
+
+.institution-photo-gallery { padding:20px; border:1px solid var(--border,#e2e9f3); border-radius:22px; background:var(--surface,#fff); box-shadow:0 10px 28px rgba(30,55,90,.06); }
+.institution-photo-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:15px; }
+.institution-photo-card { min-width:0; margin:0; overflow:hidden; border:1px solid var(--border,#e2e9f3); border-radius:14px; background:var(--surface-soft,#f7f9fc); }
+.institution-photo-card img { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; }
+.institution-photo-card figcaption { padding:8px 10px; color:var(--text,#35445e); font-size:10px; font-weight:700; line-height:1.4; }
+@media (max-width:760px) { .institution-photo-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:420px) { .institution-photo-grid { grid-template-columns:1fr; } }
