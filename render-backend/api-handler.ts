@@ -320,6 +320,8 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
           invoiceId: clean(item.invoiceId, 128), createdAt: clean(item.createdAt, 40),
           updatedAt: clean(item.updatedAt, 40), adminNotes: clean(item.adminNotes || item.notes, 1000),
           appointmentAt: clean(item.appointmentAt, 40),
+          assignedTechnicianId: clean(item.assignedTechnicianId, 128),
+          assignedTechnicianName: clean(item.assignedTechnicianName, 100),
           statusHistory: Array.isArray(item.statusHistory) ? item.statusHistory.slice(-30) : []
         };
       });
@@ -416,6 +418,18 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
       const body = req.body || {};
       const status = body.status === undefined ? '' : clean(body.status, 40);
       const adminNotes = body.adminNotes === undefined ? null : clean(body.adminNotes, 1000);
+      const technicianProvided = Object.prototype.hasOwnProperty.call(body, 'assignedTechnicianId');
+      const assignedTechnicianId = technicianProvided ? clean(body.assignedTechnicianId, 128) : null;
+      let assignedTechnicianName = '';
+      if (technicianProvided && assignedTechnicianId) {
+        const technicianSnap = await db.collection('users').doc(assignedTechnicianId).get();
+        const technician = technicianSnap.exists ? technicianSnap.data() || {} : {};
+        if (!technicianSnap.exists || technician.role !== 'staff' || technician.active !== true) {
+          send(res, 400, { error: 'Choose an active staff member as the installation technician.' }); return;
+        }
+        assignedTechnicianName = clean(technician.displayName, 100);
+        if (!assignedTechnicianName) { send(res, 409, { error: 'The selected technician profile is missing a display name.' }); return; }
+      }
       const appointmentProvided = Object.prototype.hasOwnProperty.call(body, 'appointmentAt');
       const appointmentRaw = appointmentProvided ? String(body.appointmentAt || '') : null;
       const appointmentAt = appointmentRaw ? new Date(appointmentRaw) : null;
@@ -423,7 +437,7 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
       if (appointmentAt && appointmentAt.getTime() <= Date.now()) { send(res, 400, { error: 'An installation appointment must be scheduled in the future. Clear the field to remove an existing appointment.' }); return; }
       const appointmentIso = appointmentAt ? appointmentAt.toISOString() : '';
       const allowedStatuses = ['Request Submitted','Under Admin Review','Contact Pending','Customer Contacted','Approved','Installation Scheduled','Technician Assigned','Installation Completed','Connection Activated','Rejected','Cancelled'];
-      if ((status && !allowedStatuses.includes(status)) || (!status && adminNotes === null && !appointmentProvided)) {
+      if ((status && !allowedStatuses.includes(status)) || (!status && adminNotes === null && !appointmentProvided && !technicianProvided)) {
         send(res, 400, { error: 'Provide a valid booking status, admin note or appointment.' }); return;
       }
       const requestRef = db.collection('portal_connection_requests').doc(requestId);
@@ -450,6 +464,7 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
           ...(statusChanged ? { status: nextStatus, statusHistory: [...latestHistory, { status: nextStatus, at: updatedAt, byId: user.uid, byName: user.displayName }] } : {}),
           ...(adminNotes !== null ? { adminNotes } : {}),
           ...(appointmentProvided ? { appointmentAt: appointmentIso || null } : {}),
+          ...(technicianProvided ? { assignedTechnicianId: assignedTechnicianId || '', assignedTechnicianName: assignedTechnicianName || '' } : {}),
           updatedAt
         });
         const appointmentChanged = appointmentProvided && String(latestData.appointmentAt || '') !== appointmentIso;
@@ -480,7 +495,7 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
           createdAt: updatedAt, serverCreatedAt: FieldValue.serverTimestamp()
         });
       });
-      send(res, 200, { updated: true, status: nextStatus, notesUpdated: adminNotes !== null, appointmentAt: appointmentIso || null }); return;
+      send(res, 200, { updated: true, status: nextStatus, notesUpdated: adminNotes !== null, technicianUpdated: technicianProvided, assignedTechnicianId: technicianProvided ? assignedTechnicianId : undefined, assignedTechnicianName: technicianProvided ? assignedTechnicianName : undefined, appointmentAt: appointmentIso || null }); return;
     }
 
     if (method === 'POST' && path === '/api/auth/login') {
