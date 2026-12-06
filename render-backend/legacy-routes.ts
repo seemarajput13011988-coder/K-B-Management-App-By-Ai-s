@@ -349,6 +349,10 @@ async function portalManagementAdmin(token: unknown): Promise<UserRecord | null>
     body: {},
     query: {},
     headers: { authorization: 'Bearer ' + token },
+    params: {},
+    method: 'GET',
+    path: '/',
+    request: {} as any,
   } as Parameters<RouterMiddleware>[0];
   const user = await currentUser(context);
   return user?.role === 'admin' && user.active ? user : null;
@@ -361,7 +365,7 @@ async function portalAdminSessionValid(token: unknown): Promise<boolean> {
 }
 
 async function readPortalCampaignContent() {
-  const [saved, planResult] = await Promise.all([
+  const [[saved], planResult] = await Promise.all([
     db.get<Record<string, any>>('portal_content', ['published'], { consistent: true }),
     db.list<PlanRecord>('plans', { limit: 200 }),
   ]);
