@@ -133,7 +133,6 @@ function App() {
         setBookingMessage('');
         setBookingTermsAccepted(false);
         setBookingRequestSubmitted(false);
-        setBookingRequestId('');
         setBookingStep(1);
         setModal(current => current === 'admin' ? current : null);
       } else {
@@ -162,7 +161,6 @@ function App() {
         setBookingMessage('');
         setBookingTermsAccepted(false);
         setBookingRequestSubmitted(false);
-        setBookingRequestId('');
         setBookingStep(1);
         setModal(current => current === 'admin' ? current : null);
       }
@@ -276,7 +274,6 @@ function App() {
   const [planSource, setPlanSource] = useState<'loading' | 'management-nexus' | 'unavailable'>('loading');
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const [bookingRequestSubmitted, setBookingRequestSubmitted] = useState(false);
-  const [bookingRequestId, setBookingRequestId] = useState('');
   const [customerRequests, setCustomerRequests] = useState<RequestTrackResult[]>([]);
   const [requestListLoading, setRequestListLoading] = useState(false);
   const [requestListError, setRequestListError] = useState('');
@@ -481,7 +478,6 @@ function App() {
     setBookingStep(1);
     setBookingTermsAccepted(false);
     setBookingRequestSubmitted(false);
-    setBookingRequestId('');
     if (!firebaseUser?.phoneNumber?.startsWith('+91')) {
       setResumeBookingAfterSignIn(true);
       setModal('login');
@@ -538,10 +534,6 @@ function App() {
         planId: selectedPlan.id,
         notes: bookingMessage.trim(),
       });
-      const submittedRequestId = String(response.data?.requestId || '');
-      setBookingRequestId(submittedRequestId);
-      if (submittedRequestId) {
-      }
       setBookingRequestSubmitted(true);
       setPortalFeedsRefreshKey(value => value + 1);
       setBookingTermsAccepted(false);
