@@ -329,6 +329,7 @@ async function signIn(userId: string, password: string) {
 
 const PORTAL_CAMPAIGN_DEFAULTS = {
   institutionImages: [] as Array<{ src: string; path?: string; alt?: string }>,
+  awardImages: [] as Array<{ src: string; path?: string; alt?: string }>,
   heroImages: [
     { src: 'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=900&q=85', alt: 'Fiber broadband connection' },
     { src: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=900&q=85', alt: 'Modern data network' },
@@ -389,6 +390,7 @@ async function readPortalCampaignContent() {
   return {
     plans,
     institutionImages: Array.isArray(saved?.institutionImages) ? saved!.institutionImages : PORTAL_CAMPAIGN_DEFAULTS.institutionImages,
+    awardImages: Array.isArray(saved?.awardImages) ? saved!.awardImages : PORTAL_CAMPAIGN_DEFAULTS.awardImages,
     heroImages: Array.isArray(saved?.heroImages) && saved!.heroImages.length
       ? saved!.heroImages
       : PORTAL_CAMPAIGN_DEFAULTS.heroImages,
@@ -404,6 +406,8 @@ function validPortalCampaignContent(value: unknown): value is Record<string, any
   if (!Array.isArray(content.heroImages) || content.heroImages.length > 12) return false;
   if (content.institutionImages !== undefined &&
       (!Array.isArray(content.institutionImages) || content.institutionImages.length > 20)) return false;
+  if (content.awardImages !== undefined &&
+      (!Array.isArray(content.awardImages) || content.awardImages.length > 10)) return false;
   if (!content.promo || typeof content.promo !== 'object') return false;
   const promo = content.promo as Record<string, unknown>;
   if (typeof promo.title !== 'string' || promo.title.length > 120 ||
@@ -420,11 +424,12 @@ function validPortalCampaignContent(value: unknown): value is Record<string, any
       : /^https:\/\//i.test(image.src)) &&
     (image.alt === undefined || (typeof image.alt === 'string' && image.alt.length <= 180));
   return content.heroImages.every(validImage) &&
-    (content.institutionImages === undefined || content.institutionImages.every(validImage));
+    (content.institutionImages === undefined || content.institutionImages.every(validImage)) &&
+    (content.awardImages === undefined || content.awardImages.every(validImage));
 }
 
 async function savePortalCampaignContent(content: Record<string, any>) {
-  const record = { heroImages: content.heroImages, institutionImages: content.institutionImages || [], promo: content.promo };
+  const record = { heroImages: content.heroImages, institutionImages: content.institutionImages || [], awardImages: content.awardImages || [], promo: content.promo };
   const [existing] = await db.get('portal_content', ['published'], { consistent: true });
   if (existing) {
     const [updated] = await db.tx.update('portal_content', [{ id: 'published', record }], { patch: true });
