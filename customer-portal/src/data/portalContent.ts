@@ -27,7 +27,7 @@ export type PortalContent = {
   };
 };
 
-const mergePortalImages = (defaults: PortalImage[], incoming: unknown): PortalImage[] => {
+export const mergePortalImages = (defaults: PortalImage[], incoming: unknown): PortalImage[] => {
   const uploaded = Array.isArray(incoming)
     ? incoming.filter((item): item is PortalImage => Boolean(item && typeof item === 'object' && typeof (item as PortalImage).src === 'string' && (item as PortalImage).src.trim()))
     : [];

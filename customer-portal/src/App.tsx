@@ -5,7 +5,7 @@ import { api } from './lib/api';
 import { plans, money, getSeasonalFestival, getCustomerGreeting, type Plan } from './data/catalog';
 import PlanCard from './components/PlanCard';
 import AdminStudio from './components/AdminStudio';
-import { defaultPortalContent, type PortalContent } from './data/portalContent';
+import { defaultPortalContent, mergePortalImages, type PortalContent } from './data/portalContent';
 import SiteHeader from './components/SiteHeader';
 import { LanguageLayer, type Language } from './i18n/LanguageLayer';
 import {
