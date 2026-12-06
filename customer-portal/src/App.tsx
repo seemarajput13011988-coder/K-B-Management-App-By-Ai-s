@@ -484,9 +484,9 @@ function App() {
     setBookingTermsAccepted(false);
     setBookingRequestSubmitted(false);
     setBookingRequestId('');
-    if (!firebaseUser?.phoneNumber) {
+    if (!firebaseUser?.phoneNumber?.startsWith('+91')) {
       setModal('login');
-      toast('Sign in with your mobile number to continue booking this plan.');
+      toast('Sign in with your verified +91 mobile number to continue booking this plan.');
       return;
     }
     setModal('booking');
@@ -869,7 +869,7 @@ function App() {
           <span className="quick-icon blue"><Router size={24} /></span>
           <h3>Your connection details will appear here</h3>
           <p>{customerProfile ? 'Your verified K&B service record is linked. Open My Connection for your current plan and service details.' : firebaseUser ? 'Your mobile number is verified. Your K&B service record will appear after the team confirms and activates the connection.' : 'Verify your mobile number to begin a secure account session. No sample customer ID, plan, renewal date or usage is presented as real account information.'}</p>
-          <button className="primary-button" onClick={() => setModal('login')}>Verify mobile <ChevronRight size={16} /></button>
+          <button className="primary-button" onClick={() => setModal('login')}>Sign in <ChevronRight size={16} /></button>
         </div>
       </section>
       <section className="section-block">
