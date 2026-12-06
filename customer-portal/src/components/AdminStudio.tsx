@@ -235,7 +235,7 @@ export default function AdminStudio({ managementSessionToken, initialContent, on
       ['corporate awards showcase', 'Corporate Awards Showcase'],
     ];
     const match = captions.find(([prefix]) => name.startsWith(prefix));
-    return match?.[1] || fileName.replace(/\\.[^.]+$/, '').replace(/[-_]+/g, ' ').slice(0, 180);
+    return match?.[1] || fileName.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').slice(0, 180);
   };
 
   const uploadImage = async (file?: File, target: 'hero' | 'institution' | 'award' = 'hero') => {
