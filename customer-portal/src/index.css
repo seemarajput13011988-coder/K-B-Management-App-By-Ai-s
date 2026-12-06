@@ -5826,3 +5826,11 @@ width: 56px;
 
 .request-tracker-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:5px; }
 .request-tracker-actions .text-link { display:inline-flex; align-items:center; gap:3px; padding:0; font-size:11px; font-weight:800; }
+
+
+/* Firebase Phone Auth reCAPTCHA and verification controls. */
+.customer-recaptcha { display:flex; justify-content:center; align-items:center; width:100%; min-height:78px; margin:12px 0; overflow:hidden; }
+.customer-recaptcha > div { max-width:100%; }
+.auth-options button:disabled, .primary-button:disabled, .auth-mode-switch:disabled { opacity:.58; cursor:not-allowed; }
+#customer-otp-code { width:100%; min-height:48px; border:1px solid #dce4ef; border-radius:12px; padding:12px 14px; background:#fbfcff; color:#24344e; font-size:18px; font-weight:700; letter-spacing:.28em; text-align:center; }
+.theme-dark #customer-otp-code { background:#101a2a; border-color:#34435c; color:#edf3ff; }
