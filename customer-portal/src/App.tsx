@@ -183,12 +183,23 @@ function App() {
   const [tab, setTab] = useState<Tab>('Home');
   const [modal, setModal] = useState<Modal>(() => window.location.hash.startsWith('#admin-sso=') ? 'admin' : null);
   const [resumeBookingAfterSignIn, setResumeBookingAfterSignIn] = useState(false);
-  const [managementHandoffToken] = useState(() => {
+  const [managementHandoffToken, setManagementHandoffToken] = useState(() => {
     const hash = window.location.hash;
     if (!hash.startsWith('#admin-sso=')) return '';
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     try { return decodeURIComponent(hash.slice('#admin-sso='.length)); } catch { return ''; }
   });
+  useEffect(() => {
+    const receiveManagementHandoff = (event: MessageEvent) => {
+      if (event.source !== window.parent || event.origin !== 'https://kandbnexus.web.app') return;
+      const payload = event.data as { type?: unknown; managementToken?: unknown } | null;
+      if (payload?.type !== 'KB_MANAGEMENT_PORTAL_CONTROL' || typeof payload.managementToken !== 'string' || !payload.managementToken.trim()) return;
+      setManagementHandoffToken(payload.managementToken);
+      setModal('admin');
+    };
+    window.addEventListener('message', receiveManagementHandoff);
+    return () => window.removeEventListener('message', receiveManagementHandoff);
+  }, []);
   const [registerMode, setRegisterMode] = useState(false);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -311,8 +322,8 @@ function App() {
         ...content,
         plans: items,
         heroImages: Array.isArray(content.heroImages) ? content.heroImages : defaultPortalContent.heroImages,
-        institutionImages: Array.isArray(content.institutionImages) ? content.institutionImages : defaultPortalContent.institutionImages,
-        awardImages: Array.isArray(content.awardImages) ? content.awardImages : defaultPortalContent.awardImages,
+        institutionImages: mergePortalImages(defaultPortalContent.institutionImages, content.institutionImages),
+        awardImages: mergePortalImages(defaultPortalContent.awardImages, content.awardImages),
         promo: { ...defaultPortalContent.promo, ...(content.promo || {}) },
       });
       setPlanSource('management-nexus');
@@ -781,17 +792,23 @@ function App() {
             <button className="network-outline-button" onClick={() => setModal(firebaseUser ? 'booking' : 'login')}>Request a connection <ArrowUpRight size={16} /></button>
           </div>
         </div>
-        <div className="hero-visual network-hero-visual">
-          <div className="network-orbit network-orbit-a" /><div className="network-orbit network-orbit-b" /><div className="network-orbit network-orbit-c" />
-          <div className="network-core"><Wifi size={46} /><span>K&amp;B</span></div>
+        <div className="hero-visual network-hero-visual" aria-label="K&B network connection visual">
+          <div className="network-orbit network-orbit-a" /><div className="network-orbit network-orbit-b" />
+          <div className="network-core"><Wifi size={40} /><span>K&amp;B NETWORK</span></div>
           <span className="network-node node-one"><Router size={17} /></span>
           <span className="network-node node-two"><Globe size={17} /></span>
           <span className="network-node node-three"><Signal size={17} /></span>
-          <span className="network-node node-four"><ShieldCheck size={17} /></span>
           <div className="speed-chip"><Zap size={14} /> {featuredPlan?.speed || 'Fiber broadband'}</div>
         </div>
         <div className="network-hero-gridline" aria-hidden="true" />
       </section>
+      <figure className="network-hero-award-photo">
+        <div className="network-hero-award-image">
+          <img src="/media/kb-awards-original.webp" alt="Original K&B recognition and award photograph supplied by K&B" loading="eager" fetchPriority="high" />
+          <span className="network-hero-award-tag"><Award size={14} /> ORIGINAL K&amp;B PHOTOGRAPH</span>
+        </div>
+        <figcaption><span>RECOGNITION &amp; MILESTONES</span><strong>Original K&amp;B award photograph</strong></figcaption>
+      </figure>
       <section className="network-proof-strip" aria-label="K&B network overview">
         <div><span className="proof-icon"><Wifi size={18} /></span><span><b>Multi-network services</b><small>Broadband and connectivity</small></span></div>
         <div><span className="proof-icon"><Building2 size={18} /></span><span><b>Institutional references</b><small>Selected projects and locations</small></span></div>
@@ -813,7 +830,7 @@ function App() {
         {portalContent.institutionImages.length > 0 ? (
           <div className="network-photo-grid">
             {portalContent.institutionImages.map((image, index) => (
-              <figure className="network-photo-card" key={image.path || image.src || index}>
+              <figure className={'network-photo-card' + (/nioh|bank|ugvcl|ipr/i.test(image.src) ? ' network-photo-card--contain' : '')} key={image.path || image.src || index}>
                 <div className="network-photo-frame"><img src={image.src} alt={image.alt || 'K&B institutional connectivity reference'} loading="lazy" /></div>
                 <figcaption>{image.alt || 'K&amp;B project reference'}</figcaption>
               </figure>
@@ -852,7 +869,7 @@ function App() {
         <div className="network-awards-gallery">
           {portalContent.awardImages.length > 0 ? portalContent.awardImages.map((image, index) => (
             <figure className="network-award-card" key={image.path || image.src || index}>
-              <img src={image.src} alt={image.alt || 'Original K&B award and recognition photograph'} loading="lazy" />
+              <img src={image.src} alt={image.alt || 'Original K&B award and recognition photograph'} loading={index === 0 ? 'eager' : 'lazy'} fetchPriority={index === 0 ? 'high' : 'auto'} />
             </figure>
           )) : (
             <figure className="network-award-card network-award-feature">
@@ -1544,7 +1561,7 @@ function App() {
               managementSessionToken={managementHandoffToken}
               initialContent={portalContent}
               onPublished={content => {
-                setPortalContent(content);
+                setPortalContent({ ...content, institutionImages: mergePortalImages(defaultPortalContent.institutionImages, content.institutionImages), awardImages: mergePortalImages(defaultPortalContent.awardImages, content.awardImages) });
                 setSelectedPlan(current => content.plans.find(plan => plan.id === current.id) || content.plans[0] || current);
                 toast('Customer app content updated.');
               }}

@@ -6286,3 +6286,56 @@ width: 56px;
   .modal-sheet { padding: 19px; border-radius: 21px; }
   .site-footer { gap: 12px; justify-content: center; text-align: center; }
 }
+
+
+/* K&B Network Systems redesign — image-led, structured, responsive */
+.network-hero { min-height:390px; display:flex; align-items:center; overflow:hidden; border-radius:30px; background:radial-gradient(circle at 82% 22%,rgba(31,211,220,.34),transparent 23rem),radial-gradient(circle at 58% 100%,rgba(44,124,255,.28),transparent 22rem),linear-gradient(118deg,#071b39 0%,#0b3166 54%,#075b73 100%); box-shadow:0 28px 70px rgba(14,50,103,.22); }
+.network-hero .hero-copy { max-width:56%; position:relative; z-index:3; }
+.network-hero h2 { max-width:650px; font-size:clamp(32px,4vw,54px); line-height:1.07; letter-spacing:-1.9px; }
+.network-hero .hero-label { display:inline-flex; align-items:center; gap:9px; padding:8px 11px; border:1px solid rgba(173,226,255,.28); border-radius:999px; background:rgba(255,255,255,.08); }
+.network-hero .hero-label i { width:7px; height:7px; border-radius:50%; background:#38e2d0; box-shadow:0 0 0 5px rgba(56,226,208,.14); }
+.network-hero-visual { right:5%; width:min(35%,360px); height:310px; z-index:1; opacity:.96; }
+.network-orbit-a { width:170px; height:170px; }
+.network-orbit-b { width:260px; height:260px; }
+.network-hero-award-photo { position:relative; z-index:4; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:18px; margin:-27px 18px 25px auto; width:min(48%,570px); padding:10px 15px 10px 10px; border:1px solid rgba(255,255,255,.82); border-radius:19px; background:rgba(255,255,255,.97); box-shadow:0 20px 50px rgba(4,27,69,.22); }
+.network-hero-award-image { position:relative; overflow:hidden; min-width:0; aspect-ratio:4/3; border-radius:12px; background:#edf3fa; }
+.network-hero-award-image img { display:block; width:100%; height:100%; object-fit:cover; object-position:center; }
+.network-hero-award-tag { position:absolute; left:9px; bottom:9px; display:flex; align-items:center; gap:6px; padding:6px 9px; border-radius:999px; background:rgba(5,27,57,.88); color:white; font-size:9px; font-weight:800; letter-spacing:.7px; }
+.network-hero-award-photo figcaption { display:grid; gap:7px; min-width:132px; }
+.network-hero-award-photo figcaption span { color:#087f92; font-size:9px; font-weight:900; letter-spacing:1.2px; }
+.network-hero-award-photo figcaption strong { color:#112846; font-size:15px; line-height:1.35; }
+.network-proof-strip { border:1px solid #e0ebf5; box-shadow:0 10px 30px rgba(18,52,94,.055); }
+.network-partner-panel,.network-connections-panel,.network-awards-panel { border:1px solid #e0e9f3; border-radius:24px; background:linear-gradient(150deg,#fff,#f8fbff); box-shadow:0 15px 40px rgba(17,54,98,.06); }
+.network-partner-panel { padding:24px; }
+.network-partner-visual { border-radius:17px; background:#f0f5fb; }
+.network-connections-panel { padding:26px; }
+.network-photo-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:15px; }
+.network-photo-card { min-width:0; margin:0; overflow:hidden; border:1px solid #dfe8f2; border-radius:17px; background:#fff; box-shadow:0 8px 22px rgba(20,49,83,.06); transition:transform .22s ease,box-shadow .22s ease; }
+.network-photo-card:hover { transform:translateY(-4px); box-shadow:0 17px 30px rgba(20,49,83,.12); }
+.network-photo-frame { aspect-ratio:16/10; overflow:hidden; background:#edf3f9; }
+.network-photo-frame img { width:100%; height:100%; display:block; object-fit:cover; transition:transform .35s ease; }
+.network-photo-card:hover .network-photo-frame img { transform:scale(1.035); }
+.network-photo-card--contain .network-photo-frame { padding:12px; background:linear-gradient(140deg,#f5f8fc,#eaf2fa); }
+.network-photo-card--contain .network-photo-frame img { object-fit:contain; mix-blend-mode:multiply; }
+.network-photo-card figcaption { min-height:54px; padding:12px 13px; color:#17365b; font-size:12px; line-height:1.4; font-weight:800; }
+.network-awards-panel { display:grid; grid-template-columns:minmax(230px,.8fr) minmax(0,1.2fr); gap:26px; align-items:center; padding:26px; }
+.network-awards-gallery { display:grid; grid-template-columns:1fr; }
+.network-award-feature,.network-award-card { margin:0; overflow:hidden; border:1px solid #dce6f0; border-radius:19px; background:#edf3f9; box-shadow:0 14px 35px rgba(18,44,79,.12); }
+.network-award-card img { display:block; width:100%; max-height:390px; object-fit:contain; background:#f4f7fb; }
+.network-award-feature img { max-height:430px; }
+@media (max-width:1180px) { .network-photo-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (max-width:760px) {
+  .network-hero { display:flex; flex-direction:column; align-items:stretch; gap:0; min-height:0; padding:26px 22px 28px; }
+  .network-hero .hero-copy { max-width:100%; }
+  .network-hero h2 { font-size:clamp(29px,8vw,40px); }
+  .network-hero-visual { position:relative; top:auto; right:auto; transform:none; width:100%; max-width:260px; height:205px; margin:12px auto 0; }
+  .network-hero-award-photo { width:calc(100% - 8px); margin:-10px auto 20px; grid-template-columns:minmax(0,1fr) minmax(100px,.6fr); gap:10px; padding:8px; }
+  .network-hero-award-photo figcaption { min-width:0; }
+  .network-hero-award-photo figcaption strong { font-size:13px; }
+  .network-photo-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .network-connections-panel,.network-partner-panel,.network-awards-panel { padding:16px; border-radius:19px; }
+  .network-awards-panel { grid-template-columns:1fr; gap:16px; }
+  .network-award-card img { max-height:290px; }
+}
+@media (max-width:390px) { .network-photo-grid { grid-template-columns:1fr; } .network-hero-award-photo { grid-template-columns:1fr; } .network-hero-award-image { aspect-ratio:16/9; } }
+@media (prefers-reduced-motion:reduce) { .network-photo-card,.network-photo-frame img { transition:none; } .network-photo-card:hover,.network-photo-card:hover .network-photo-frame img { transform:none; } }
