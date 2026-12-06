@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [production-reconciliation-2026-11-18, render-backend-migration, quality-audit-2026-11-06, whole-app-stability-audit-2026-11-06, on-demand-gps-proof-permissions, ui-rebuild-gps-holidays-api-fixes, fixes-session-gps-ui-2026-11-06, whole-app-gps-ui-sync-audit-2026-11-07, nexus-workforce-payroll-media-ui-2026-11-07, nexus-release-audit-2026-11-07]
-    paths: ["render-backend/**", "ai-server/**", "src/**", "package.json", "package-lock.json", ".github/workflows/render-backend-check.yml", ".github/workflows/ota-release.yml"]
+    paths: ["render-backend/**", "customer-portal/**", "ai-server/**", "src/**", "package.json", "package-lock.json", ".github/workflows/render-backend-check.yml", ".github/workflows/ota-release.yml"]
   pull_request:
     branches: [main, fixes-session-gps-ui-2026-11-06, render-backend-migration]
     paths: ["render-backend/**", "ai-server/**", "src/**", "package.json", "package-lock.json"]
@@ -67,7 +67,9 @@ jobs:
           grep -Fq "'POST /api/portal/invoices/lookup'" render-backend/legacy-routes.ts
           grep -Fq "'POST /api/portal/notifications/lookup'" render-backend/legacy-routes.ts
           grep -Fq "'POST /api/portal/complaints/track'" render-backend/legacy-routes.ts
-          echo "Customer request, invoice, notification and uploaded-image validation contracts are present."
+          grep -Fq "firebaseAuth.verifyIdToken" render-backend/legacy-routes.ts
+          grep -Fq "isVerifiedCustomerPhone(request, phone)" render-backend/legacy-routes.ts
+          echo "Customer portal routes require verified Firebase phone identity before private record access."
           node --check ai-server/gateway.mjs
           grep -Fq "getSelfHostedAiConfig" render-backend/api-handler.ts
           grep -Fq "KB_AI_INTERNAL_TOKEN" ai-server/gateway.mjs
@@ -98,6 +100,34 @@ jobs:
           }
           NODE
           npx tsc --noEmit
+          npm run build
+
+  customer-portal:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: customer-portal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install customer portal dependencies
+        run: npm install
+      - name: Audit customer portal dependencies
+        run: |
+          npm audit --json > /tmp/kb-customer-portal-audit.json || true
+          node <<'NODE'
+          const audit = require('/tmp/kb-customer-portal-audit.json');
+          const totals = audit.metadata?.vulnerabilities || {};
+          console.log('Customer portal dependency vulnerabilities:', JSON.stringify(totals));
+          for (const [name, item] of Object.entries(audit.vulnerabilities || {})) {
+            console.log(JSON.stringify({ package: name, severity: item.severity, range: item.range, fixAvailable: item.fixAvailable }));
+          }
+          NODE
+      - name: Type-check and production-build customer portal
+        run: |
+          npm run typecheck
           npm run build
 
   api-smoke-test:
@@ -217,18 +247,33 @@ jobs:
             exit 1
           fi
           status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-complaint-track.json -w '%{http_code}' -X POST "$base/api/portal/complaints/track" -H 'Content-Type: application/json' --data '{"ticketReference":"kb-smoke-unknown-complaint-2026","trackingCode":"abcdefghijklmnopqrstuvwx12345678","phone":"0000000000"}')
-          if [ "$status" != "404" ]; then
+          if [ "$status" != "401" ]; then
             cat /tmp/kb-complaint-track.json
-            echo "::error::Expected an unknown complaint ticket to return privacy-preserving HTTP 404, received HTTP $status."
+            echo "::error::Expected complaint tracking without a Firebase ID token to return HTTP 401, received HTTP $status."
             exit 1
           fi
-          # Valid-shaped but unknown references must return the same not-found response
-          # without revealing whether the supplied phone belongs to a real customer.
+          # Valid-shaped lookups without a Firebase phone-auth ID token must be rejected
+          # before any customer or invoice records are read.
           for path in "/api/portal/connection-requests/track" "/api/portal/invoices/lookup" "/api/portal/notifications/lookup"; do
             status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-portal-privacy.json -w '%{http_code}' -X POST "$base$path" -H 'Content-Type: application/json' --data '{"requestId":"kb-smoke-unknown-request-2026","phone":"0000000000"}')
-            if [ "$status" != "404" ]; then
+            if [ "$status" != "401" ]; then
               cat /tmp/kb-portal-privacy.json
-              echo "::error::Expected unknown customer reference at $path to return privacy-preserving HTTP 404, received HTTP $status."
+              echo "::error::Expected unauthenticated customer lookup at $path to return HTTP 401, received HTTP $status."
+              exit 1
+            fi
+          done
+          for spec in "POST /api/portal/connection-requests" "POST /api/portal/plan-change-requests"; do
+            method="${spec%% *}"
+            path="${spec#* }"
+            if [ "$path" = "/api/portal/connection-requests" ]; then
+              body='{"name":"K&B smoke test","phone":"0000000000","state":"Gujarat","city":"Ahmedabad","pincode":"380016","address":"Smoke test address","planId":"kb-smoke-plan-2026"}'
+            else
+              body='{"phone":"0000000000","planId":"kb-smoke-plan-2026"}'
+            fi
+            status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-portal-auth.json -w '%{http_code}' -X "$method" "$base$path" -H 'Content-Type: application/json' --data "$body")
+            if [ "$status" != "401" ]; then
+              cat /tmp/kb-portal-auth.json
+              echo "::error::Expected unauthenticated customer write at $path to return HTTP 401, received HTTP $status."
               exit 1
             fi
           done
