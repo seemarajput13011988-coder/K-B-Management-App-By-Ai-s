@@ -1,7 +1,7 @@
-import { Bell, Globe, Moon, Sun, Wifi } from 'lucide-react';
+import { ArrowRight, Bell, Globe, Moon, Sun, Wifi } from 'lucide-react';
 import type { Language } from '../i18n/LanguageLayer';
-type Props = { language: Language; onLanguageChange: (language: Language) => void; appearance: 'light' | 'dark'; onToggleAppearance: () => void; onOpenNotifications: () => void; onGoHome: () => void; onGoAccount: () => void; };
-export default function SiteHeader({ language, onLanguageChange, appearance, onToggleAppearance, onOpenNotifications, onGoHome, onGoAccount }: Props) {
+type Props = { language: Language; onLanguageChange: (language: Language) => void; appearance: 'light' | 'dark'; onToggleAppearance: () => void; onOpenNotifications: () => void; onGoHome: () => void; onGoAccount: () => void; signedIn: boolean; onSignIn: () => void; };
+export default function SiteHeader({ language, onLanguageChange, appearance, onToggleAppearance, onOpenNotifications, onGoHome, onGoAccount, signedIn, onSignIn }: Props) {
   return (
     <header className="topbar">
       <button className="brand" type="button" onClick={onGoHome} aria-label="K&B home">
@@ -20,7 +20,7 @@ export default function SiteHeader({ language, onLanguageChange, appearance, onT
           {appearance === 'light' ? <Moon size={18} /> : <Sun size={18} />}
         </button>
         <button className="icon-btn" type="button" onClick={onOpenNotifications} aria-label="Notifications"><Bell size={19} /><em /></button>
-        <button className="avatar" type="button" onClick={onGoAccount} aria-label="Open account">K</button>
+        {signedIn ? <button className="avatar" type="button" onClick={onGoAccount} aria-label="Open account">K</button> : <button className="nx-header-signin" type="button" onClick={onSignIn}>Sign in <ArrowRight size={15} /></button>}
       </div>
     </header>
   );

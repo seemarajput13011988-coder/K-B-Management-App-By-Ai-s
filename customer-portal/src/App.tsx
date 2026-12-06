@@ -7,6 +7,7 @@ import PlanCard from './components/PlanCard';
 import AdminStudio from './components/AdminStudio';
 import { defaultPortalContent, mergePortalImages, type PortalContent } from './data/portalContent';
 import SiteHeader from './components/SiteHeader';
+import NetworkHome from './components/NetworkHome';
 import { LanguageLayer, type Language } from './i18n/LanguageLayer';
 import {
   Wifi,
@@ -769,224 +770,33 @@ function App() {
   ];
 
   const HomeScreen = () => (
-    <div className="screen-stack">
-      {planSource === 'unavailable' && <div className="integration-notice" role="status"><ShieldCheck size={16} /><span>Live K&amp;B plans could not be loaded. We are not showing cached or sample prices. Please refresh or contact K&amp;B before submitting a connection request.</span></div>}
-      <section className="welcome-row network-welcome">
-        <div>
-          <span className="eyebrow">{todayLabel} · K&amp;B NETWORK</span>
-          <h1>{customerGreeting} <span>✦</span></h1>
-          <p>Your gateway to K&amp;B connectivity, service and support.</p>
-        </div>
-        <div className="welcome-art network-welcome-art" aria-hidden="true">
-          <div className="orbit orbit-one" /><div className="orbit orbit-two" />
-          <Wifi size={58} /><span className="art-dot d1" /><span className="art-dot d2" />
-        </div>
-      </section>
-      <section className="hero-card network-hero">
-        <div className="hero-copy">
-          <span className="hero-label"><i /> K&amp;B NET SERVICE · CONNECTIVITY NETWORK</span>
-          <h2>Connection is more than speed.<br /><span>It is the network behind you.</span></h2>
-          <p>Explore K&amp;B services, network references and customer support in one place.</p>
-          <div className="network-hero-actions">
-            <button className="white-button" onClick={() => setTab('Explore')}>Explore connections <ChevronRight size={17} /></button>
-            <button className="network-outline-button" onClick={() => setModal(firebaseUser ? 'booking' : 'login')}>Request a connection <ArrowUpRight size={16} /></button>
-          </div>
-        </div>
-        <div className="hero-visual network-hero-visual" aria-label="K&B network connection visual">
-          <div className="network-orbit network-orbit-a" /><div className="network-orbit network-orbit-b" />
-          <div className="network-core"><Wifi size={40} /><span>K&amp;B NETWORK</span></div>
-          <span className="network-node node-one"><Router size={17} /></span>
-          <span className="network-node node-two"><Globe size={17} /></span>
-          <span className="network-node node-three"><Signal size={17} /></span>
-          <div className="speed-chip"><Zap size={14} /> {featuredPlan?.speed || 'Fiber broadband'}</div>
-        </div>
-        <div className="network-hero-gridline" aria-hidden="true" />
-      </section>
-      <figure className="network-hero-award-photo">
-        <div className="network-hero-award-image">
-          <img src="/media/kb-awards-original.webp" alt="Original K&B recognition and award photograph supplied by K&B" loading="eager" fetchPriority="high" />
-          <span className="network-hero-award-tag"><Award size={14} /> ORIGINAL K&amp;B PHOTOGRAPH</span>
-        </div>
-        <figcaption><span>RECOGNITION &amp; MILESTONES</span><strong>Original K&amp;B award photograph</strong></figcaption>
-      </figure>
-      <section className="network-proof-strip" aria-label="K&B network overview">
-        <div><span className="proof-icon"><Wifi size={18} /></span><span><b>Multi-network services</b><small>Broadband and connectivity</small></span></div>
-        <div><span className="proof-icon"><Building2 size={18} /></span><span><b>Institutional references</b><small>Selected projects and locations</small></span></div>
-        <div><span className="proof-icon"><Award size={18} /></span><span><b>Original recognition</b><small>Photos shared by K&amp;B</small></span></div>
-      </section>
-      <section className="network-partner-panel" aria-labelledby="network-partner-title">
-        <div className="network-section-heading">
-          <div><span className="eyebrow">THE K&amp;B NETWORK ECOSYSTEM</span><h2 id="network-partner-title">Connected through established service networks.</h2><p>Explore the network providers represented in K&amp;B's service portfolio.</p></div>
-          <span className="network-count">04 <small>provider logos</small></span>
-        </div>
-        <div className="network-partner-visual"><img src="/media/kb-network-partners.webp" alt="Original provider logos for BSNL, One Broadband, RailTel and Tikona" loading="lazy" /></div>
-        <div className="network-partner-names"><span>BSNL</span><span>One Broadband</span><span>RailTel</span><span>Tikona</span></div>
-      </section>
-      <section className="network-connections-panel" aria-labelledby="institution-connections-title">
-        <div className="network-section-heading">
-          <div><span className="eyebrow">SELECTED CONNECTIVITY REFERENCES</span><h2 id="institution-connections-title">A network footprint across key institutions and infrastructure.</h2><p>Original project and location photographs supplied by K&amp;B are presented as visual references.</p></div>
-          <span className="network-count">11 <small>references</small></span>
-        </div>
-        {portalContent.institutionImages.length > 0 ? (
-          <div className="network-photo-grid">
-            {portalContent.institutionImages.map((image, index) => (
-              <figure className={'network-photo-card' + (/nioh|bank|ugvcl|ipr/i.test(image.src) ? ' network-photo-card--contain' : '')} key={image.path || image.src || index}>
-                <div className="network-photo-frame"><img src={image.src} alt={image.alt || 'K&B institutional connectivity reference'} loading="lazy" /></div>
-                <figcaption>{image.alt || 'K&amp;B project reference'}</figcaption>
-              </figure>
-            ))}
-          </div>
-        ) : (
-          <div className="network-reference-grid">
-            {[
-              ['NIOH', 'Institutional campus', 'institution'],
-              ['EPFO', 'Government office', 'institution'],
-              ['Railway Station', 'Transport infrastructure', 'transport'],
-              ['Bullet Train Project', 'Rail infrastructure', 'transport'],
-              ['Bank of India', 'Banking location', 'bank'],
-              ['Canara Bank', 'Banking location', 'bank'],
-              ['Bank of Baroda', 'Banking location', 'bank'],
-              ['Union Bank', 'Banking location', 'bank'],
-              ['Airport', 'Transport infrastructure', 'transport'],
-              ['UGVCL', 'Power utility', 'utility'],
-              ['IPR Ahmedabad', 'Research institution', 'institution'],
-            ].map(([name, description, kind]) => (
-              <article className={'network-reference-card network-reference-' + kind} key={name}>
-                <span className="reference-signal"><span /><span /><span /></span>
-                <b>{name}</b><small>{description}</small>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-      <section className="network-awards-panel" aria-labelledby="awards-photo-gallery-title">
-        <div className="network-awards-copy">
-          <span className="eyebrow">K&amp;B ACHIEVEMENTS &amp; RECOGNITION</span>
-          <h2 id="awards-photo-gallery-title">The work. The milestones. The recognition.</h2>
-          <p>Original K&amp;B award and appreciation photographs, displayed as supplied. Award names and certificate details are not recreated or altered.</p>
-          <span className="recognition-caption"><ShieldCheck size={15} /> Original K&amp;B recognition photographs</span>
-        </div>
-        <div className="network-awards-gallery">
-          {portalContent.awardImages.length > 0 ? portalContent.awardImages.map((image, index) => (
-            <figure className="network-award-card" key={image.path || image.src || index}>
-              <img src={image.src} alt={image.alt || 'Original K&B award and recognition photograph'} loading={index === 0 ? 'eager' : 'lazy'} fetchPriority={index === 0 ? 'high' : 'auto'} />
-            </figure>
-          )) : (
-            <figure className="network-award-card network-award-feature">
-              <img src="/media/kb-awards-original.webp" alt="Original K&B NET SERVICE award and recognition display" loading="lazy" />
-            </figure>
-          )}
-        </div>
-      </section>
-      {portalContent.promo.active && (
-        <section className="kb-offer-banner">
-          <span className="kb-offer-icon"><Sparkles size={25} /></span>
-          <div className="kb-offer-copy"><span>{portalContent.promo.badge}</span><h2>{portalContent.promo.title}</h2><p>{portalContent.promo.body}</p></div>
-          <button onClick={() => setTab('Explore')}>{portalContent.promo.cta} <ArrowUpRight size={16} /></button>
-        </section>
-      )}
-      {promoVideoUrl && (
-        <section className="promo-video-card" aria-labelledby="discover-video-title">
-          <div className="section-heading"><div><span className="eyebrow">DISCOVER K&amp;B</span><h2 id="discover-video-title">A closer look at K&amp;B NET SERVICE</h2></div></div>
-          <video controls playsInline preload="metadata" poster="/media/kb-awards-original.webp">
-            <source src={promoVideoUrl} type="video/mp4" />
-            Your browser does not support HTML video.
-          </video>
-        </section>
-      )}
-      <section className="quick-grid">
-        <button className="quick-card" onClick={() => { setRenewPhone(''); setRenewPlanId(portalPlans[0]?.id || ''); setRenewSubmitted(false); setRenewMessage(''); setModal('renew'); }}>
-          <span className="quick-icon violet">
-            <RefreshCw />
-          </span>
-          <b>Request plan change</b>
-          <small>Ask K&amp;B about another plan</small>
-          <ChevronRight size={17} />
-        </button>
-        <button className="quick-card" onClick={() => setModal(firebaseUser ? 'complaint' : 'login')}>
-          <span className="quick-icon blue">
-            <MessageCircle />
-          </span>
-          <b>Raise complaint</b>
-          <small>We’re here to help</small>
-          <ChevronRight size={17} />
-        </button>
-        <button className="quick-card" onClick={() => setModal(firebaseUser ? 'payments' : 'login')}>
-          <span className="quick-icon green">
-            <ReceiptText />
-          </span>
-          <b>Invoices</b>
-          <small>After K&amp;B confirms payment</small>
-          <ChevronRight size={17} />
-        </button>
-        <button className="quick-card" onClick={() => openPlan(selectedPlan)}>
-          <span className="quick-icon orange">
-            <Plus />
-          </span>
-          <b>New connection</b>
-          <small>Bring K&B to your home</small>
-          <ChevronRight size={17} />
-        </button>
-      </section>
-      <section className="section-block">
-        <div className="section-heading">
-          <div>
-            <span className="eyebrow">YOUR SUBSCRIPTION</span>
-            <h2>Connection overview</h2>
-          </div>
-          <button className="text-link" onClick={() => setTab('My Connection')}>
-            See details <ChevronRight size={16} />
-          </button>
-        </div>
-        <div className="invoice-empty-state">
-          <span className="quick-icon blue"><Router size={24} /></span>
-          <h3>Your connection details will appear here</h3>
-          <p>{customerProfile ? 'Your verified K&B service record is linked. Open My Connection for your current plan and service details.' : firebaseUser ? 'Your mobile number is verified. Your K&B service record will appear after the team confirms and activates the connection.' : 'Verify your mobile number to begin a secure account session. No sample customer ID, plan, renewal date or usage is presented as real account information.'}</p>
-          <button className="primary-button" onClick={() => setModal('login')}>Sign in <ChevronRight size={16} /></button>
-        </div>
-      </section>
-      <section className="section-block">
-        <div className="section-heading">
-          <div>
-            <span className="eyebrow">MADE FOR YOUR HOME</span>
-            <h2>Popular plans</h2>
-          </div>
-          <button className="text-link" onClick={() => setTab('Explore')}>
-            Explore all <ChevronRight size={16} />
-          </button>
-        </div>
-        <div className="plans-grid">
-          {portalPlans.length ? (portalPlans.filter(plan => plan.featured).length ? portalPlans.filter(plan => plan.featured) : portalPlans).slice(0, 3).map(p => (
-            <PlanCard key={p.id} plan={p} onSelect={openPlan} />
-          )) : <div className="invoice-empty-state"><h3>{planSource === 'loading' ? 'Loading current K&B plans…' : planSource === 'unavailable' ? 'Live plans are temporarily unavailable' : 'No active plans are currently published'}</h3><p>{planSource === 'loading' ? 'Getting the latest plan prices and availability from K&B Management Nexus.' : planSource === 'unavailable' ? 'Plan prices and availability must come directly from K&B Management Nexus. Please try again shortly.' : 'Please contact K&B to confirm when the next plan will be available.'}</p></div>}
-        </div>
-      </section>
-      <section className="promo-banner">
-        <div className="promo-icon">
-          <Sparkles />
-        </div>
-        <div>
-          <span>THE K&B EXPERIENCE</span>
-          <h3>Need a faster connection?</h3>
-          <p>Find a plan that fits your streaming, gaming and work.</p>
-        </div>
-        <div className="promo-actions">
-          <button onClick={() => setTab('Explore')}>
-            Explore plans <ArrowUpRight size={16} />
-          </button>
-          <button className="advisor-promo-button" onClick={() => setModal('advisor')}>
-            Ask K&B AI <Sparkles size={16} />
-          </button>
-        </div>
-        <div className="promo-photo">
-          <img
-            src="https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=900&q=85"
-            alt="High-speed internet network equipment"
-          />
-          <span>POWERED BY FIBER</span>
-        </div>
-      </section>
-    </div>
+    <NetworkHome
+      todayLabel={todayLabel}
+      greeting={customerGreeting}
+      isSignedIn={Boolean(firebaseUser)}
+      hasLinkedService={Boolean(customerProfile)}
+      planSource={planSource}
+      plans={portalPlans}
+      portalContent={portalContent}
+      promoVideoUrl={portalContent.promo.videoUrl || ''}
+      onExplore={() => setTab('Explore')}
+      onConnection={() => setTab('My Connection')}
+      onSupport={() => setTab('Support')}
+      onAccount={() => setTab('Account')}
+      onRequestConnection={() => setModal(firebaseUser ? 'booking' : 'login')}
+      onPlanChange={() => {
+        setRenewPhone('');
+        setRenewPlanId(portalPlans[0]?.id || '');
+        setRenewSubmitted(false);
+        setRenewMessage('');
+        setModal('renew');
+      }}
+      onComplaint={() => setModal(firebaseUser ? 'complaint' : 'login')}
+      onInvoices={() => setModal(firebaseUser ? 'payments' : 'login')}
+      onAdvisor={() => setModal('advisor')}
+      onSignIn={() => setModal('login')}
+      onSelectPlan={openPlan}
+    />
   );
 
   const ConnectionScreen = () => (
@@ -2065,7 +1875,7 @@ function App() {
           <span>✧</span>
         </div>
       )}
-      <SiteHeader language={language} onLanguageChange={next => { setLanguage(next); window.localStorage.setItem('kb-customer-language', next); document.documentElement.lang = next; }} appearance={appearance} onToggleAppearance={() => setAppearance(current => current === 'light' ? 'dark' : 'light')} onOpenNotifications={() => setModal('notifications')} onGoHome={() => setTab('Home')} onGoAccount={() => setTab('Account')} />
+      <SiteHeader language={language} onLanguageChange={next => { setLanguage(next); window.localStorage.setItem('kb-customer-language', next); document.documentElement.lang = next; }} appearance={appearance} onToggleAppearance={() => setAppearance(current => current === 'light' ? 'dark' : 'light')} onOpenNotifications={() => setModal('notifications')} onGoHome={() => setTab('Home')} onGoAccount={() => setTab('Account')} signedIn={Boolean(firebaseUser)} onSignIn={() => setModal('login')} />
       <main className="main-layout">
         <aside className="desktop-nav" aria-label="Customer navigation">
           <div className="nav-caption">CUSTOMER MENU</div>
