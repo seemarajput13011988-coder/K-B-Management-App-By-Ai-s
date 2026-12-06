@@ -7,7 +7,8 @@ test('self-hosted K&B AI needs no third-party API key', () => {
   assert.deepEqual(config, {
     baseUrl: 'http://127.0.0.1:11434',
     chatUrl: 'http://127.0.0.1:11434/api/chat',
-    model: 'qwen2.5:3b'
+    model: 'qwen2.5:3b',
+    internalToken: ''
   });
 });
 
@@ -28,4 +29,14 @@ test('normalizes trailing slashes and applies a configurable default model', () 
   assert.equal(config?.baseUrl, 'https://ai.kandb.internal');
   assert.equal(config?.chatUrl, 'https://ai.kandb.internal/api/chat');
   assert.equal(config?.model, 'qwen2.5:3b');
+  assert.equal(config?.internalToken, '');
+});
+
+test('loads the private K&B service-to-service token without exposing it in the URL', () => {
+  const config = getSelfHostedAiConfig({
+    KB_AI_BASE_URL: 'https://ai.kandb.example',
+    KB_AI_INTERNAL_TOKEN: 'private-service-token'
+  });
+  assert.equal(config?.internalToken, 'private-service-token');
+  assert.equal(config?.chatUrl, 'https://ai.kandb.example/api/chat');
 });
