@@ -1975,7 +1975,7 @@ function App() {
                 {customerInvoice && (
                   <div className="customer-invoice print-invoice" aria-live="polite">
                     <div className="customer-invoice-head">
-                      <div><span className="eyebrow">K&amp;B NET SERVICE</span><h3>Payment receipt &amp; invoice</h3></div>
+                      <div><span className="eyebrow">K&amp;B NET SERVICE</span><h3>Payment receipt &amp; invoice</h3><p className="customer-invoice-business-meta">B-8/10 Gokul Galaxy Residency, Kathwada, Ahmedabad 382430 · GSTIN: 24AHHPC7437K1ZA</p></div>
                       <span className="paid-stamp">PAID</span>
                     </div>
                     <div className="customer-invoice-meta"><span>Invoice reference</span><b>{customerInvoice.invoiceNumber}</b><span>Issued</span><b>{customerInvoice.issuedAt ? new Date(customerInvoice.issuedAt).toLocaleDateString('en-IN') : '—'}</b></div>
