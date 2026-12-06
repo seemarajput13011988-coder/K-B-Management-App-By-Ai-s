@@ -966,7 +966,7 @@ export const handler = router({
     const readyRequests = requestSnapshot.docs.filter(doc => {
       const record = doc.data() || {};
       return Boolean(record.invoiceId && record.paymentConfirmedAt && cleanText(record.paymentStatus, 20) === 'Paid');
-    }).slice(0, 50);
+    }).sort((a, b) => cleanText(b.data()?.paymentConfirmedAt, 40).localeCompare(cleanText(a.data()?.paymentConfirmedAt, 40))).slice(0, 50);
     const invoices = await Promise.all(readyRequests.map(async doc => {
       const record = doc.data() || {};
       const invoiceId = cleanText(record.invoiceId, 128);
@@ -1001,7 +1001,7 @@ export const handler = router({
     if (!identity?.phone) return error('Sign in with Firebase SMS OTP to view your updates.', 401);
     const requestSnapshot = await firestore.collection('portal_connection_requests')
       .where('phone', '==', identity.phone).limit(100).get();
-    const requestIds = requestSnapshot.docs.slice(0, 30).map(doc => doc.id);
+    const requestIds = requestSnapshot.docs.slice().sort((a, b) => cleanText(b.data()?.createdAt, 40).localeCompare(cleanText(a.data()?.createdAt, 40))).slice(0, 30).map(doc => doc.id);
     if (!requestIds.length) return json({ items: [] });
     const batches = await Promise.all(requestIds.map(requestId =>
       firestore.collection('customer_notifications').where('requestId', '==', requestId).limit(30).get()
