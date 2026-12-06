@@ -1297,8 +1297,8 @@ function App() {
               <div className="terms-source-note">
                 <ShieldCheck size={18} />
                 <div>
-                  <b>K&B NET SERVICE policies</b>
-                  <p>Policy wording supplied by K&B NET SERVICE for this customer portal.</p>
+                  <b>K&B service information</b>
+                  <p>This is an informational summary for the staging portal, not an approved legal policy. Confirm current terms directly with K&amp;B before accepting a service agreement.</p>
                   <a href="https://www.kandbnetservice.in/contact-us" target="_blank" rel="noreferrer">
                     Official website and booking page <ArrowUpRight size={14} />
                   </a>
@@ -1316,9 +1316,9 @@ function App() {
                 <h4>Information We Collect</h4>
                 <p>K&B Net Service collects personal information such as your name, address, email, phone number, and service usage details when you register for or use our broadband, fiber-optic, or wireless internet services.</p>
                 <h4>How We Use It</h4>
-                <p>Your information is used solely to provide, improve, and maintain our services — including billing, customer support, and service activation. We work with network partners including RailWire, RailTel, BSNL, Tikona, and GTPL to ensure reliable connectivity.</p>
+                <p>Information submitted through this portal may be used to review connection requests, contact customers, provide service and support, and manage billing. K&amp;B works with network partners including RailWire, RailTel, BSNL, Tikona, One Broadband and Air Fibre.</p>
                 <h4>Policy Updates</h4>
-                <p>We may update this policy from time to time. Changes will be posted on our official website and deemed accepted by your continued use of our services.</p>
+                <p>For the current privacy notice and any policy updates, check the official K&amp;B website or request the latest written policy from K&amp;B support.</p>
               </section>
               <section className="policy-section" id="refund-cancellation">
                 <h3>2. Refund &amp; Cancellation</h3>
@@ -1326,15 +1326,15 @@ function App() {
                 <h4>Service Cancellation</h4>
                 <p>Customers may cancel services according to their subscription plan terms. Written or email notice is required for cancellation requests.</p>
                 <h4>Refund Process</h4>
-                <p>Refunds, if applicable, are processed as per our internal policy and communicated via email or customer support within 7–14 business days.</p>
+                <p>Refund eligibility, amount and timing depend on the applicable service agreement and law. Contact K&amp;B for written confirmation of the current refund process before making a payment.</p>
                 <h4>No Liability for Outages</h4>
-                <p>K&amp;B Net Service is not liable for temporary service outages due to technical issues, maintenance, or factors beyond our control such as natural disasters or third-party network failures.</p>
+                <p>Temporary interruptions may occur because of maintenance, technical issues or third-party network conditions. Contact K&amp;B support for information about a specific interruption and its resolution.</p>
               </section>
               <section className="policy-section" id="terms-of-use">
                 <h3>3. Terms of Use</h3>
                 <p className="policy-intro">Rules and conditions for using our services</p>
                 <h4>As-Is Services</h4>
-                <p>All services provided by K&amp;B Net Service are offered "AS IS" without any warranty, express or implied, including warranties of performance, merchantability, or fitness for a particular purpose.</p>
+                <p>Service availability, speed and performance depend on the selected plan, coverage, network conditions and applicable fair-use terms. K&amp;B will confirm the relevant service details before activation.</p>
                 <h4>User Responsibility</h4>
                 <p>You are responsible for the legal use of your internet connection. Misuse including illegal downloads, network attacks, or reselling bandwidth without authorization is strictly prohibited.</p>
                 <h4>External Links</h4>
@@ -1344,11 +1344,11 @@ function App() {
                 <h3>4. Data Security</h3>
                 <p className="policy-intro">How we protect your personal data</p>
                 <h4>Security Measures</h4>
-                <p>We implement industry-standard security measures including encrypted storage and secure transmission protocols to protect your personal information from unauthorized access, disclosure, or loss.</p>
+                <p>This portal uses secure HTTPS connections. For details about storage, access controls and other data-security measures, request the current K&amp;B privacy and security notice.</p>
                 <h4>Data Retention</h4>
-                <p>We retain your data only for as long as necessary to provide services and comply with legal obligations. You may request deletion of your personal data by contacting our support team.</p>
+                <p>For questions about access, correction or deletion of personal information, contact K&amp;B. Requests may be subject to applicable law and records that must be retained for service or legal reasons.</p>
                 <h4>No Third-Party Selling</h4>
-                <p>K&amp;B Net Service does not sell, rent, or trade your personal information to third parties for marketing purposes. Your data stays with us.</p>
+                <p>Ask K&amp;B for the current privacy notice describing any service partners or other parties that may process information submitted through this portal.</p>
               </section>
               <h3>Connection booking process</h3>
               <ol className="booking-protocol-list">
@@ -1357,7 +1357,7 @@ function App() {
                 <li><b>Coverage and plan confirmation</b><span>K&amp;B checks availability and confirms the plan, charges and installation schedule.</span></li>
                 <li><b>Installation and activation</b><span>Your connection becomes active after K&amp;B confirms installation and activation.</span></li>
               </ol>
-              <p className="terms-disclaimer">The policy wording above is displayed as supplied. Connection requests submitted through this form are saved in the K&amp;B request queue for administrator review. Live customer OTP verification is not active yet; the K&amp;B team will contact you to verify your number before service activation. No payment is collected in this portal.</p>
+              <p className="terms-disclaimer">This page is an informational summary, not a legal service agreement or an approved privacy/refund policy. Connection requests submitted through this form are saved in the K&amp;B request queue for administrator review. Live customer OTP verification is not active yet; the K&amp;B team will contact you to verify your number before service activation. No payment is collected in this portal.</p>
               <button className="primary-button full" onClick={close}>Close policies <CheckCircle2 size={16} /></button>
             </div>
           )}
