@@ -290,6 +290,7 @@ function App() {
   const [noticeLookupError, setNoticeLookupError] = useState('');
   const [portalFeedsRefreshKey, setPortalFeedsRefreshKey] = useState(0);
   const portalImages = portalContent.heroImages.length ? portalContent.heroImages : defaultPortalContent.heroImages;
+  const promoVideoUrl = portalContent.promo.videoUrl || import.meta.env.VITE_KB_PROMO_VIDEO_URL || '';
   const portalPlans = portalContent.plans.filter(plan => plan.active !== false);
   const featuredPlan = portalPlans.find(plan => plan.featured) || portalPlans[0];
 
@@ -840,13 +841,13 @@ function App() {
         </div>
         <img src="/media/kb-network-partners.webp" alt="BSNL, One Broadband, RailTel and Tikona network partner logos" loading="lazy" />
       </section>
-      {import.meta.env.VITE_KB_PROMO_VIDEO_URL && (
+      {promoVideoUrl && (
         <section className="promo-video-card" aria-labelledby="discover-video-title">
           <div className="section-heading">
             <div><span className="eyebrow">DISCOVER K&amp;B</span><h2 id="discover-video-title">A closer look at K&amp;B NET SERVICE</h2></div>
           </div>
           <video controls playsInline preload="metadata" poster="/media/kb-awards-original.webp">
-            <source src={import.meta.env.VITE_KB_PROMO_VIDEO_URL} type="video/mp4" />
+            <source src={promoVideoUrl} type="video/mp4" />
             Your browser does not support HTML video.
           </video>
         </section>
