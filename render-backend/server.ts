@@ -42,6 +42,8 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
+// The admin-only media upload endpoint accepts a bounded MP4 payload; all other API JSON remains capped at 8 MB.
+app.use('/api/admin/video', express.json({ limit: '42mb' }));
 app.use(express.json({ limit: '8mb' }));
 
 app.get('/api/_readycheck', async (_req, res) => {
