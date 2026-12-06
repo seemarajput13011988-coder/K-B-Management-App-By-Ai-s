@@ -1,5 +1,5 @@
 name: Build private Android APK
-# Manual native release workflow only. Routine UI updates are delivered through OTA.
+# Native APK build for the current main release; routine UI updates are also delivered through OTA.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
