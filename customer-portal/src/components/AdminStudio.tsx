@@ -196,7 +196,7 @@ export default function AdminStudio({ managementSessionToken, initialContent, on
       const saved = response.data?.content as PortalContent;
       setDraft(saved);
       onPublished(saved);
-      setMessage('Campaign content and promotional images published. Live plan details remain controlled by Management Nexus.');
+      setMessage('Campaign text, promotional images and Discover K&B video published. Live plan details remain controlled by Management Nexus.');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Could not save changes.');
     } finally {
