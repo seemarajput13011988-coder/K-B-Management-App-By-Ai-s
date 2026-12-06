@@ -142,7 +142,13 @@ async function runRequiredUpdate(updateWasPreviouslyRequired = false): Promise<v
       return;
     }
     updateWasAdvertised = true;
-    showUpdateRequired('A required update is available. Please keep the app open while it downloads and installs.', () => {
+    // Never install a bundle without an explicit action from the person using the app.
+    mountApp(true);
+    const approved = window.confirm(
+      'A K&B Management Nexus update (' + latest.version + ') is available. Install it now? Your existing data will be preserved.'
+    );
+    if (!approved) return;
+    showUpdateRequired('You approved this update. Please keep the app open while it downloads and installs.', () => {
       void runRequiredUpdate(true);
     }, false);
     await CapacitorUpdater.notifyAppReady();
