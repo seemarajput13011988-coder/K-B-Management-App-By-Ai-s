@@ -66,6 +66,7 @@ jobs:
           grep -Fq "'POST /api/portal/connection-requests/track'" render-backend/legacy-routes.ts
           grep -Fq "'POST /api/portal/invoices/lookup'" render-backend/legacy-routes.ts
           grep -Fq "'POST /api/portal/notifications/lookup'" render-backend/legacy-routes.ts
+          grep -Fq "'POST /api/portal/complaints/track'" render-backend/legacy-routes.ts
           echo "Customer request, invoice, notification and uploaded-image validation contracts are present."
           node --check ai-server/gateway.mjs
           grep -Fq "getSelfHostedAiConfig" render-backend/api-handler.ts
@@ -208,6 +209,19 @@ jobs:
               exit 1
             fi
           done
+          # Complaint tracking requires all three private proof fields and must not reveal unknown tickets.
+          status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-complaint-track.json -w '%{http_code}' -X POST "$base/api/portal/complaints/track" -H 'Content-Type: application/json' --data '{}')
+          if [ "$status" != "400" ]; then
+            cat /tmp/kb-complaint-track.json
+            echo "::error::Expected complaint tracking to validate required ticket reference, code and phone (400), received HTTP $status."
+            exit 1
+          fi
+          status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-complaint-track.json -w '%{http_code}' -X POST "$base/api/portal/complaints/track" -H 'Content-Type: application/json' --data '{"ticketReference":"kb-smoke-unknown-complaint-2026","trackingCode":"abcdefghijklmnopqrstuvwx12345678","phone":"0000000000"}')
+          if [ "$status" != "404" ]; then
+            cat /tmp/kb-complaint-track.json
+            echo "::error::Expected an unknown complaint ticket to return privacy-preserving HTTP 404, received HTTP $status."
+            exit 1
+          fi
           # Valid-shaped but unknown references must return the same not-found response
           # without revealing whether the supplied phone belongs to a real customer.
           for path in "/api/portal/connection-requests/track" "/api/portal/invoices/lookup" "/api/portal/notifications/lookup"; do
