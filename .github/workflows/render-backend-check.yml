@@ -66,7 +66,8 @@ jobs:
           grep -Fq "'POST /api/portal/connection-requests/track'" render-backend/legacy-routes.ts
           grep -Fq "'POST /api/portal/invoices/lookup'" render-backend/legacy-routes.ts
           grep -Fq "'POST /api/portal/notifications/lookup'" render-backend/legacy-routes.ts
-          grep -Fq "'POST /api/portal/complaints/track'" render-backend/legacy-routes.ts
+          grep -Fq "'GET /api/portal/complaints/my'" render-backend/legacy-routes.ts
+          grep -Fq "getVerifiedCustomerIdentity(request)" render-backend/legacy-routes.ts
           grep -Fq "firebaseAuth.verifyIdToken" render-backend/legacy-routes.ts
           grep -Fq "isVerifiedCustomerPhone(request, phone)" render-backend/legacy-routes.ts
           grep -Fq "'GET /api/portal/connection-requests'" render-backend/legacy-routes.ts
