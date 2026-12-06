@@ -8,8 +8,41 @@ import { buildOtaDecision, isValidOtaManifest } from './ota.js';
 import { firestore } from './firestore-adapter.js';
 const app=express();
 app.disable('x-powered-by');
-app.use(cors({origin:true,methods:['GET','POST','PUT','PATCH','DELETE','OPTIONS'],allowedHeaders:['Content-Type','Authorization']}));
-app.use(express.json({limit:'16mb'}));
+app.set('trust proxy', 1);
+
+// Only the known K&B production/staging sites may read API responses from a
+// browser. Extra owner-approved origins can be added through CORS_ALLOWED_ORIGINS.
+// Requests without an Origin header (native clients and server-to-server calls)
+// are not blocked by CORS; API authentication remains mandatory for private data.
+const defaultAllowedOrigins = [
+  'https://kb-customer-nexus-migration-staging.onrender.com',
+  'https://kandbnexus.web.app',
+  'https://kandbnexus.firebaseapp.com',
+  'https://kandbnetservice.in',
+  'https://www.kandbnetservice.in',
+];
+const allowedOrigins = new Set([
+  ...defaultAllowedOrigins,
+  ...(process.env.CORS_ALLOWED_ORIGINS || '').split(',').map(value => value.trim()).filter(Boolean),
+]);
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(self), geolocation=(self), microphone=()');
+  if (req.secure || req.get('x-forwarded-proto') === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  next();
+});
+app.use(cors({
+  origin(origin, callback) {
+    callback(null, !origin || allowedOrigins.has(origin));
+  },
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
+app.use(express.json({ limit: '8mb' }));
 
 app.get('/api/_readycheck', async (_req, res) => {
   try {
