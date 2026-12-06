@@ -1,4 +1,4 @@
-import { ArrowUpRight, Check, Clock3, Database, Gauge, Wifi } from 'lucide-react';
+import { ArrowUpRight, Check, Clock3, Database, Wifi } from 'lucide-react';
 import { money } from '../data/catalog';
 import type { Plan } from '../data/catalog';
 

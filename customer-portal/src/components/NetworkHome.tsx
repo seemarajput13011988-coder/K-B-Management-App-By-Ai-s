@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, Award, BadgeCheck, Building2, CheckCircle2, Headphones, MapPin, MessageSquareText, Network, Router, ShieldCheck, Sparkles, Wifi, Zap, Compass } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Award, BadgeCheck, Building2, CheckCircle2, Headphones, MapPin, MessageCircle, Network, RefreshCw, Router, ShieldCheck, Sparkles, Wifi, Zap } from 'lucide-react';
 import PlanCard from './PlanCard';
 import type { Plan } from '../data/catalog';
 import type { PortalContent } from '../data/portalContent';
@@ -31,6 +31,8 @@ const quickActions = [
   { title: 'Get a new connection', description: 'Find a plan and request installation', icon: Wifi, action: 'booking', tone: 'lime' },
   { title: 'My connection', description: 'Service details and request progress', icon: Router, action: 'connection', tone: 'clay' },
   { title: 'Need support?', description: 'Tell us what is happening', icon: Headphones, action: 'support', tone: 'olive' },
+  { title: 'Change my plan', description: 'Ask about another available plan', icon: RefreshCw, action: 'plan', tone: 'gold' },
+  { title: 'Report an issue', description: 'Send a complaint to K&B', icon: MessageCircle, action: 'complaint', tone: 'clay' },
   { title: 'Invoices & bills', description: 'See confirmed bills and receipts', icon: CheckCircle2, action: 'invoices', tone: 'gold' },
 ];
 
@@ -48,6 +50,8 @@ export default function NetworkHome({
     if (action === 'booking') onRequestConnection();
     else if (action === 'connection') onConnection();
     else if (action === 'support') onSupport();
+    else if (action === 'plan') onPlanChange();
+    else if (action === 'complaint') onComplaint();
     else if (action === 'invoices') onInvoices();
     else onAdvisor();
   };

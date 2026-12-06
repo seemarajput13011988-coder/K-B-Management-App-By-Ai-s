@@ -1,4 +1,4 @@
-import { ArrowRight, Bell, Globe, Moon, Sun, Wifi, UserRound, ArrowUpRight } from 'lucide-react';
+import { Bell, Globe, Moon, Sun, Wifi, UserRound, ArrowUpRight } from 'lucide-react';
 import type { Language } from '../i18n/LanguageLayer';
 
 export type SiteTab = 'Home' | 'My Connection' | 'Explore' | 'Support' | 'Account';
