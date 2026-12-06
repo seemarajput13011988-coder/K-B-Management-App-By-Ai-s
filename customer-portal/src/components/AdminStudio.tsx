@@ -31,7 +31,7 @@ export default function AdminStudio({ managementSessionToken, initialContent, on
   const [busy, setBusy] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
   const [aiMessages, setAiMessages] = useState<{ role: 'user' | 'assistant'; content: string }[]>([
-    { role: 'assistant', content: 'K&B Admin AI is ready to help with aggregate request trends, active plan comparisons and operational questions. It is read-only and cannot change customer records or confirm payments.' }
+    { role: 'assistant', content: 'K&B Admin AI can help analyse aggregate request trends, active plan comparisons and operational questions. It is read-only and cannot change customer records or confirm payments.' }
   ]);
   const [aiInput, setAiInput] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
