@@ -204,5 +204,31 @@
     ],
     "expected": "The visible tracking service works during screen lock/background use under supported Android conditions, consent is recorded, the 15-minute workflow behaves correctly, and the app accurately shows interruptions. Force-stop, power-off and network loss are documented limitations.",
     "sanity": false
+  },
+  {
+    "name": "GPS staff names and clear location availability messages",
+    "viewport": "mobile",
+    "covers": [
+      "staff names remain readable",
+      "view location checks shift before requesting",
+      "off-shift message is clear",
+      "GPS-off message is clear",
+      "technical wording is not shown to administrators"
+    ],
+    "description": "Checks the administrator GPS screen on a narrow phone and verifies clear explanations for unavailable staff locations.",
+    "setup": [
+      "Sign in as an administrator",
+      "Create one staff test account and prepare a test phone"
+    ],
+    "steps": [
+      "Open GPS Tracking on a narrow Android phone and verify long staff names wrap at word boundaries without splitting each name into individual letters",
+      "With the staff member not on shift, tap View Location and verify the screen says the staff member is not on shift and their location cannot be viewed",
+      "Start a test shift, turn the phone Location setting off and wait for the staff app to report the GPS issue",
+      "Tap View Location and verify the screen says GPS is turned off and explains that Location must be turned on",
+      "Turn Location back on and verify a fresh location can be requested and displayed",
+      "Review every message shown during these steps and verify it uses ordinary language rather than developer or server terminology"
+    ],
+    "expected": "Names remain readable; an off-shift request is stopped before a location request is sent; GPS-off and successful states are explained in simple language.",
+    "sanity": true
   }
 ]
