@@ -2299,7 +2299,6 @@ function StaffLocationResponder({ activeShift, userId }: { activeShift: boolean;
 
   useEffect(() => {
     let stopped = false;
-    let browserTimer: number | null = null;
     const stopNativeTracking = () => {
       if (Capacitor.isNativePlatform()) void WorkLocationTracking.stopTracking().catch(() => undefined);
     };
