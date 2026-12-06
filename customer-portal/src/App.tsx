@@ -295,8 +295,8 @@ function App() {
 
   const lookupCustomerInvoice = async () => {
     const requestId = invoiceRequestId.trim();
-    const mobile = invoicePhone.replace(/\\D/g, '').slice(0, 10);
-    if (!/^[A-Za-z0-9_-]{15,128}$/.test(requestId) || !/^\\d{10}$/.test(mobile)) {
+    const mobile = invoicePhone.replace(/\D/g, '').slice(0, 10);
+    if (!/^[A-Za-z0-9_-]{15,128}$/.test(requestId) || !/^\d{10}$/.test(mobile)) {
       setInvoiceError('Enter the request reference and the same 10-digit mobile number used when booking.');
       setCustomerInvoice(null);
       return;
@@ -1486,7 +1486,7 @@ function App() {
               <label htmlFor="invoice-request-phone">Registered mobile number</label>
               <div className="phone-input">
                 <span>🇮🇳 +91</span>
-                <input id="invoice-request-phone" className="phone-number-field" type="tel" inputMode="numeric" autoComplete="tel-national" value={invoicePhone} onChange={event => { setInvoicePhone(event.target.value.replace(/\\D/g, '').slice(0, 10)); setInvoiceError(''); }} placeholder="10-digit mobile number" />
+                <input id="invoice-request-phone" className="phone-number-field" type="tel" inputMode="numeric" autoComplete="tel-national" value={invoicePhone} onChange={event => { setInvoicePhone(event.target.value.replace(/\D/g, '').slice(0, 10)); setInvoiceError(''); }} placeholder="10-digit mobile number" />
               </div>
               <button className="primary-button full" type="button" disabled={invoiceLoading} onClick={() => void lookupCustomerInvoice()}>
                 {invoiceLoading ? 'Checking invoice…' : 'Find my invoice'} <ChevronRight size={16} />
