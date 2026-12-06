@@ -1462,7 +1462,7 @@ function App() {
                     autoComplete="one-time-code"
                     maxLength={6}
                     value={otpCode}
-                    onChange={event => setOtpCode(event.target.value.replace(/\\D/g, '').slice(0, 6))}
+                    onChange={event => setOtpCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
                     placeholder="Enter the code from SMS"
                   />
                   {otpError && <p className="request-tracker-error" role="alert">{otpError}</p>}
