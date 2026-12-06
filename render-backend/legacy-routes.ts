@@ -654,6 +654,44 @@ export const handler = router({
     });
   }],
 
+  // Customer invoice lookup is bound to the private request reference and the
+  // same mobile number used to create the request. Only customer-safe bill fields
+  // are returned; internal payment and audit records remain server-side.
+  'POST /api/portal/invoices/lookup': [async ({ body }) => {
+    const input = (body || {}) as Record<string, unknown>;
+    const requestId = cleanText(input.requestId, 128);
+    const phone = cleanText(input.phone, 10);
+    if (!/^[A-Za-z0-9_-]{15,128}$/.test(requestId) || !/^[0-9]{10}$/.test(phone)) {
+      return error('Enter the invoice request reference and the same 10-digit mobile number used when booking.', 400);
+    }
+    const requestSnapshot = await firestore.collection('portal_connection_requests').doc(requestId).get();
+    if (!requestSnapshot.exists) return error('The invoice reference or mobile number could not be verified.', 404);
+    const request = requestSnapshot.data() || {};
+    if (cleanText(request.phone, 10) !== phone) return error('The invoice reference or mobile number could not be verified.', 404);
+    const invoiceId = cleanText(request.invoiceId, 128);
+    if (!invoiceId || !request.paymentConfirmedAt) return error('Your invoice will be available after K&B confirms your payment.', 404);
+    const invoiceSnapshot = await firestore.collection('invoices').doc(invoiceId).get();
+    if (!invoiceSnapshot.exists) return error('The invoice record is not available yet. Please contact K&B support.', 404);
+    const invoice = invoiceSnapshot.data() || {};
+    if (cleanText(invoice.requestId, 128) !== requestId || cleanText(invoice.paymentStatus, 20) !== 'Paid') {
+      return error('The invoice reference could not be verified.', 404);
+    }
+    return json({
+      invoiceNumber: invoiceId,
+      customerName: cleanText(invoice.customerName, 100),
+      customerPhone: cleanText(invoice.customerPhone, 10),
+      customerAddress: cleanText(invoice.customerAddress, 500),
+      planName: cleanText(invoice.planName, 100),
+      period: cleanText(invoice.period, 20),
+      issuedAt: cleanText(invoice.issuedAt, 40),
+      dueDate: cleanText(invoice.dueDate, 20),
+      amount: Number(invoice.amount || 0),
+      paidAmount: Number(invoice.paidAmount || 0),
+      status: cleanText(invoice.status, 20),
+      paymentStatus: 'Paid',
+    });
+  }],
+
   'GET /api/portal/connection-requests': protectedRoute(['admin'], async () => {
     const result = await db.list<Record<string, unknown>>('portal_connection_requests', { limit: 500 });
     const items = result.items.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
