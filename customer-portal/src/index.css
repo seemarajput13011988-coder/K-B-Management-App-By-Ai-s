@@ -5811,6 +5811,7 @@ width: 56px;
 .customer-invoice { display:flex; flex-direction:column; gap:14px; padding:20px; border:1px solid #dce5f0; border-radius:16px; background:#fff; color:#263650; }
 .customer-invoice-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding-bottom:13px; border-bottom:1px solid #e7edf5; }
 .customer-invoice-head h3 { margin:4px 0 0; color:#1d2d47; font-size:18px; }
+.customer-invoice-business-meta { max-width:440px; margin:5px 0 0; color:#687892; font-size:9px; line-height:1.45; }
 .paid-stamp { padding:6px 10px; border:1px solid #a8ddbf; border-radius:8px; color:#16804a; background:#effaf3; font-size:10px; font-weight:900; letter-spacing:1px; }
 .customer-invoice-meta { display:grid; grid-template-columns:1fr auto; gap:7px 12px; font-size:11px; }
 .customer-invoice-meta span { color:#7b8aa0; }
