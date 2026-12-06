@@ -451,7 +451,10 @@ export const handler = router({
       const collection = firestore.collection('complaint_media');
       const batch = firestore.batch();
       const createdAt = new Date().toISOString();
-      batch.create(complaintRef, { ...complaint, id: complaintRef.id });
+      const trackingCode = randomBytes(24).toString('base64url');
+      const trackingCodeHash = createHash('sha256').update(trackingCode).digest('hex');
+      batch.create(complaintRef, { ...complaint, id: complaintRef.id, trackingCodeHash, trackingCodeIssuedAt: createdAt });
+
       const metadataRef = collection.doc();
       batch.set(metadataRef, { complaintId: complaintRef.id, mediaId, chunkIndex: -1, fileName, mimeType, size: buffer.length, chunkCount, createdAt, uploadedBy: 'customer-portal', uploadedByName: 'Customer portal' });
       for (let index = 0; index < chunkCount; index += 1) {
@@ -459,11 +462,48 @@ export const handler = router({
         batch.set(ref, { complaintId: complaintRef.id, mediaId, chunkIndex: index, data: dataBase64.slice(index * chunkSize, (index + 1) * chunkSize) });
       }
       await batch.commit();
-      return json({ accepted: true, message: 'If the details match an active K&B connection, your support request will be reviewed by our team.' }, 202);
+      return json({ accepted: true, ticketReference: complaintRef.id, trackingCode, message: 'Your support request was submitted. Save the ticket reference and private tracking code to check its progress.' }, 201);
     } catch {
       return error('The photo could not be saved, so no complaint was submitted. Please try again.', 503);
     }
   }],
+
+
+  // Complaint tracking requires the unguessable ticket reference, one-time
+  // tracking code and the registered phone. Only a minimal status projection
+  // is returned; complaint details and customer records stay private.
+  'POST /api/portal/complaints/track': [async ({ body }) => {
+    const input = (body || {}) as Record<string, unknown>;
+    const ticketReference = cleanText(input.ticketReference, 128);
+    const trackingCode = cleanText(input.trackingCode, 100);
+    const phone = cleanText(input.phone, 10);
+    if (!/^[A-Za-z0-9_-]{15,128}$/.test(ticketReference) || !/^[A-Za-z0-9_-]{24,64}$/.test(trackingCode) || !/^[0-9]{10}$/.test(phone)) {
+      return error('Enter the ticket reference, private tracking code and registered 10-digit mobile number.', 400);
+    }
+    const customerSnapshot = await firestore.collection('customers').where('phone', '==', phone).limit(2).get();
+    const customers = customerSnapshot.docs.filter(doc => doc.data()?.status === 'Active');
+    const complaintSnapshot = await firestore.collection('complaints').doc(ticketReference).get();
+    if (customers.length !== 1 || !complaintSnapshot.exists) {
+      return error('The ticket details could not be verified.', 404);
+    }
+    const complaint = complaintSnapshot.data() || {};
+    const storedHash = cleanText(complaint.trackingCodeHash, 128);
+    const suppliedHash = createHash('sha256').update(trackingCode).digest('hex');
+    const stored = Buffer.from(storedHash, 'hex');
+    const supplied = Buffer.from(suppliedHash, 'hex');
+    if (String(complaint.customerId || '') !== customers[0].id || stored.length !== supplied.length || !timingSafeEqual(stored, supplied)) {
+      return error('The ticket details could not be verified.', 404);
+    }
+    return json({
+      ticketReference,
+      status: cleanText(complaint.status, 40) || 'Pending',
+      subject: cleanText(complaint.subject, 150),
+      createdAt: cleanText(complaint.createdAt, 40),
+      updatedAt: cleanText(complaint.updatedAt, 40) || null,
+      resolvedAt: cleanText(complaint.resolvedAt, 40) || null,
+    });
+  }],
+
 
   'GET /api/portal/plan-change-requests': protectedRoute(['admin'], async () => {
     const result = await db.list<Record<string, unknown>>('portal_plan_change_requests', { limit: 500 });
