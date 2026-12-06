@@ -2330,9 +2330,9 @@ function StaffLocationResponder({ activeShift, userId }: { activeShift: boolean;
           reportGpsUnavailable('Location permission denied');
           return;
         }
-        // Verify the phone can obtain a fresh fix before asking Android to
-        // keep its foreground location service running in the background.
-        await Geolocation.getCurrentPosition({ enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+        // Start the visible native service immediately after permission is granted.
+        // The service obtains and uploads the first fresh fix itself; waiting for a
+        // WebView one-shot fix here used to delay shift tracking by up to 15 seconds.
         const token = getToken();
         if (!token) return;
         const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'https://kandb-management-nexus-api-zv7f.onrender.com';

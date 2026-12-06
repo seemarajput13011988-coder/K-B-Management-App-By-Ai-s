@@ -134,7 +134,7 @@ async function requestLatestOtaSafely() {
 
 function compareOtaVersions(left: unknown, right: unknown): number | null {
   if (typeof left !== 'string' || typeof right !== 'string') return null;
-  const parse = (value: string) => /^\\d+\\.\\d+\\.\\d+$/.test(value)
+  const parse = (value: string) => /^\d+\.\d+\.\d+$/.test(value)
     ? value.split('.').map(Number)
     : null;
   const a = parse(left);
@@ -220,11 +220,16 @@ async function runRequiredUpdate(updateWasPreviouslyRequired = false): Promise<v
     await CapacitorUpdater.set({ id: bundle.id });
   } catch (error) {
     console.error('Nexus OTA update check/install failed:', error);
+    if (!updateWasAdvertised) {
+      // A failed check is not proof that an update exists. Preserve access to
+      // the last known-good app during temporary API, DNS or network failures.
+      // Once the server advertises a release, installation remains mandatory.
+      mountApp(true);
+      return;
+    }
     showUpdateRequired(
-      updateWasAdvertised
-        ? 'The required update could not be installed. Check your internet connection and retry. Your previous app version is safely kept.'
-        : 'K&B Nexus could not check for its required update. Connect to the internet and retry to continue.',
-      () => { void runRequiredUpdate(updateWasAdvertised); },
+      'The required update could not be installed. Check your internet connection and retry. Your previous app version is safely kept.',
+      () => { void runRequiredUpdate(true); },
     );
   }
 }

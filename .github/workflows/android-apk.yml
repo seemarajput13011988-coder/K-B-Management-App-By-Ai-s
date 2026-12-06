@@ -654,15 +654,20 @@ jobs:
                 || ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
             }
 
+            private boolean isFreshNativeFix(Location location) {
+              long ageMillis = System.currentTimeMillis() - location.getTime();
+              return ageMillis >= -60000L && ageMillis <= 30000L;
+            }
+
             private void beginLocationUpdates() {
               if (stopping || !hasLocationPermission() || !isPhoneLocationEnabled()) {
                 handleLocationProviderChange();
                 return;
               }
               if (locationCallback != null) return;
-              LocationRequest request = new LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 15000L)
-                .setMinUpdateIntervalMillis(10000L)
-                .setMinUpdateDistanceMeters(10f)
+              LocationRequest request = new LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 5000L)
+                .setMinUpdateIntervalMillis(3000L)
+                .setMinUpdateDistanceMeters(5f)
                 .build();
               LocationCallback callback = new LocationCallback() {
                 @Override public void onLocationResult(LocationResult result) {
@@ -682,6 +687,12 @@ jobs:
                     lastGpsLossReportAt = 0L;
                     updateVisibleNotification("K&B work location active",
                       "Your location is shared with authorised K&B administrators during this active shift.");
+                    // Ask Play Services for an immediate current fix as well as
+                    // the continuous stream; never upload an old cached point.
+                    fusedClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
+                      .addOnSuccessListener(location -> {
+                        if (location != null && isFreshNativeFix(location)) uploadLocation(location);
+                      });
                   })
                   .addOnFailureListener(error -> {
                     if (locationCallback == callback) {
@@ -703,7 +714,7 @@ jobs:
             private void uploadLocation(Location location) {
               stopIfCachedDeadlineExpired();
               long now = System.currentTimeMillis();
-              if (!shiftServerConfirmed || now - lastUploadAt < 9000L || stopping) return;
+              if (!shiftServerConfirmed || now - lastUploadAt < 5000L || stopping || !isFreshNativeFix(location)) return;
               lastUploadAt = now;
               uploader.execute(() -> {
                 HttpURLConnection connection = null;
@@ -1078,7 +1089,9 @@ jobs:
               "private volatile boolean shiftServerConfirmed = false;",
               "private boolean hasValidCachedDeadline()",
               "if (stopping || !shiftServerConfirmed) return;",
-              "if (!shiftServerConfirmed || now - lastUploadAt < 9000L || stopping) return;",
+              "if (!shiftServerConfirmed || now - lastUploadAt < 5000L || stopping || !isFreshNativeFix(location)) return;",
+              "private boolean isFreshNativeFix(Location location)",
+              "fusedClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)",
               "shiftServerConfirmed = false;",
               "checkShiftStatus();",
           ]
