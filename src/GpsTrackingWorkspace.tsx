@@ -96,7 +96,7 @@ export default function GpsTrackingWorkspace({flash}:{flash:(message:string)=>vo
     try {
       // Check the current shift and phone GPS state before sending a request.
       // This prevents a generic request error when the staff member is off shift.
-      const availability = await api.get<{status?:string;deadlineAt?:string;cancelled?:boolean}>(
+      const availability = await api.get<{status?:string;deadlineAt?:string;cancelled?:boolean;item?:LiveLocation|null;isFresh?:boolean;ageSeconds?:number|null}>(
         '/api/staff/'+encodeURIComponent(member.id)+'/live-location'
       );
       const availabilityStatus = String(availability.data.status || '');
@@ -114,11 +114,23 @@ export default function GpsTrackingWorkspace({flash}:{flash:(message:string)=>vo
           : 'GPS is turned off on '+member.displayName+'’s phone. Their location cannot be viewed until it is turned back on.');
         return;
       }
+      // Reuse a very recent server-confirmed point immediately. If it is older
+      // than 20 seconds, request a new fix from the staff phone instead.
+      if (availability.data.isFresh === true && availability.data.item &&
+          (availability.data.ageSeconds ?? 999) <= 20 &&
+          hasValidCoordinates(Number(availability.data.item.latitude),Number(availability.data.item.longitude))) {
+        setLiveLocation(availability.data.item);
+        setLocationFresh(true);
+        setLocationAge(availability.data.ageSeconds ?? 0);
+        setLocationStatus('live');
+        flash('Latest fresh GPS location loaded for '+member.displayName+'.');
+        return;
+      }
       // The staff app shares its next fresh phone location in response.
       const created = await api.post<{id:string;expiresAt?:string}>('/api/location-requests',{staffId:member.id});
       const requestId = created.data.id;
       if (!requestId) throw new Error('The server did not create a location request.');
-      const deadline = Date.now() + 80000;
+      const deadline = Date.now() + 35000;
       while (Date.now() < deadline) {
         const result = await api.get<{item?: (LiveLocation & {status?:string}) | null;isFresh?:boolean;ageSeconds?:number|null}>(
           '/api/location-requests/'+encodeURIComponent(requestId)
@@ -144,7 +156,7 @@ export default function GpsTrackingWorkspace({flash}:{flash:(message:string)=>vo
           return;
         }
         setLocationStatus('pending');
-        await new Promise(resolve=>window.setTimeout(resolve,1800));
+        await new Promise(resolve=>window.setTimeout(resolve,1200));
       }
       setLocationStatus('location-unavailable');
       flash('No location came from '+member.displayName+'’s phone. Check that Location is turned on and the phone has an internet connection.');
@@ -186,7 +198,7 @@ export default function GpsTrackingWorkspace({flash}:{flash:(message:string)=>vo
       }
     };
     void refresh();
-    const timer=window.setInterval(()=>void refresh(),10000);
+    const timer=window.setInterval(()=>void refresh(),5000);
     return()=>{active=false;window.clearInterval(timer);};
   },[selectedStaff?.id,section,busyStaffId]);
 
