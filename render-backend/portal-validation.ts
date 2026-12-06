@@ -1,3 +1,9 @@
+export function normalizeVerifiedIndianPhone(value: unknown): string | null {
+  const phone = typeof value === 'string' ? value.trim() : '';
+  // Firebase must provide the full E.164 +91 number; never match only the last ten digits.
+  return /^\+91[0-9]{10}$/.test(phone) ? phone.slice(3) : null;
+}
+
 export function isValidPortalRequestReference(value: unknown): value is string {
   if (typeof value !== 'string') return false;
   const reference = value.trim();
