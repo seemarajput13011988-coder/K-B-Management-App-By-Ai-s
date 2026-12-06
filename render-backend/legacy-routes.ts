@@ -81,21 +81,26 @@ type Handler = (ctx: Parameters<RouterMiddleware>[0], user: UserRecord) => Promi
 const cleanText = (value: unknown, max = 300) =>
   typeof value === 'string' ? value.trim().slice(0, max) : '';
 
+const getVerifiedCustomerIdentity = async (
+  request: { headers: Record<string, unknown> },
+): Promise<{ uid: string; phone: string } | null> => {
+  const authorization = String(request.headers.authorization || '');
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!match) return null;
+  try {
+    const decoded = await firebaseAuth.verifyIdToken(match[1]);
+    const phone = String(decoded.phone_number || '').replace(/^\+91/, '').replace(/\D/g, '').slice(-10);
+    if (!/^\d{10}$/.test(phone)) return null;
+    return { uid: decoded.uid, phone };
+  } catch {
+    return null;
+  }
+};
+
 const isVerifiedCustomerPhone = async (
   request: { headers: Record<string, unknown> },
   phone: string,
-): Promise<boolean> => {
-  const authorization = String(request.headers.authorization || '');
-  const match = authorization.match(/^Bearer\s+(.+)$/i);
-  if (!match) return false;
-  try {
-    const decoded = await firebaseAuth.verifyIdToken(match[1]);
-    const verifiedPhone = String(decoded.phone_number || '').replace(/^\+91/, '').replace(/\D/g, '').slice(-10);
-    return /^\d{10}$/.test(verifiedPhone) && verifiedPhone === phone;
-  } catch {
-    return false;
-  }
-};
+): Promise<boolean> => (await getVerifiedCustomerIdentity(request))?.phone === phone;
 const validMoney = (value: unknown) =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1000000;
 const portalLookupRateLimits = new Map<string, { count: number; resetAt: number }>();
@@ -323,6 +328,42 @@ async function signIn(userId: string, password: string) {
 
 export const handler = router({
   'GET /api/_healthcheck': [async () => json({ message: 'Success' })],
+
+  // The verified phone number is matched to exactly one active K&B service record.
+  // Internal notes, passwords, staff assignments and unrelated customer fields are never returned.
+  'GET /api/portal/profile': [async ({ request }) => {
+    const identity = await getVerifiedCustomerIdentity(request);
+    if (!identity) return error('Verify your mobile number with Firebase SMS OTP to view your K&B account.', 401);
+    const snapshot = await firestore.collection('customers').where('phone', '==', identity.phone).limit(2).get();
+    if (snapshot.docs.length !== 1) {
+      return json({
+        verified: true,
+        customerLinked: false,
+        multipleRecords: snapshot.docs.length > 1,
+        profile: null,
+      });
+    }
+    const document = snapshot.docs[0];
+    const customer = document.data() as Customer;
+    if (customer.status !== 'Active') {
+      return json({ verified: true, customerLinked: false, profile: null });
+    }
+    return json({
+      verified: true,
+      customerLinked: true,
+      profile: {
+        id: document.id,
+        name: cleanText(customer.name, 100),
+        phone: identity.phone,
+        address: cleanText(customer.address, 400),
+        plan: cleanText(customer.plan, 120),
+        monthlyFee: Number(customer.monthlyFee || 0),
+        status: cleanText(customer.status, 30),
+        joinedAt: cleanText(customer.joinedAt, 40),
+        dueDate: cleanText(customer.dueDate, 40),
+      },
+    });
+  }],
 
   // Public, read-only customer catalogue. Management Nexus remains the source of truth.
   'GET /api/portal/plans': [async () => {
