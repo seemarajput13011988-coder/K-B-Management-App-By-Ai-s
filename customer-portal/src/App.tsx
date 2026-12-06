@@ -634,6 +634,10 @@ function App() {
             <div className="request-tracker-footer">
               <span>{trackedRequest.invoiceReady ? 'Invoice ready' : trackedRequest.paymentStatus === 'Paid' ? 'Payment confirmed' : 'No invoice yet'}</span>
               <small>An invoice appears only after K&amp;B confirms receipt of payment.</small>
+              <div className="request-tracker-actions">
+                <button type="button" className="text-link" onClick={() => { setNoticeRequestId(trackRequestId); setNoticePhone(trackPhone); setModal('notifications'); }}>View updates <ChevronRight size={14} /></button>
+                {trackedRequest.invoiceReady && <button type="button" className="text-link" onClick={() => { setInvoiceRequestId(trackRequestId); setInvoicePhone(trackPhone); setModal('payments'); }}>Open invoice <ChevronRight size={14} /></button>}
+              </div>
             </div>
           </div>
         )}
