@@ -392,7 +392,7 @@ function App() {
       recaptchaVerifierRef.current = null;
       const code = typeof error === 'object' && error && 'code' in error ? String((error as {code?:unknown}).code) : '';
       const messages: Record<string,string> = {
-        'auth/operation-not-allowed': 'Phone sign-in is not enabled in the K&B Firebase project yet.',
+        'auth/operation-not-allowed': 'Phone sign-in is disabled for Firebase project kandb-net-sevice. The project owner must enable Phone in Authentication > Sign-in method, allow India (+91) in the SMS region policy, and add kb-customer-nexus-migration-staging.onrender.com under Authorized domains in Firebase Console.',
         'auth/unauthorized-domain': 'This website domain is not authorised for Firebase Phone Authentication.',
         'auth/invalid-phone-number': 'Firebase rejected this mobile number. Check the 10 digits and try again.',
         'auth/too-many-requests': 'Firebase temporarily limited SMS requests. Please wait before trying again.',
