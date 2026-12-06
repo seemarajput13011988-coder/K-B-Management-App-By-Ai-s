@@ -113,7 +113,7 @@ jobs:
         with:
           node-version: 22
       - name: Install customer portal dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install --legacy-peer-deps --no-audit --no-fund --fetch-retries=5 --fetch-timeout=120000
       - name: Audit customer portal dependencies
         run: |
           npm audit --json > /tmp/kb-customer-portal-audit.json || true
