@@ -796,7 +796,7 @@ function App() {
   );
 
   const ConnectionScreen = () => (
-    <div className="screen-stack">
+    <div className="screen-stack connection-screen">
       <div className="page-title">
         <span className="eyebrow">YOUR K&B ACCOUNT</span>
         <h1>My Connection</h1>
@@ -896,7 +896,7 @@ function App() {
   );
 
   const ExploreScreen = () => (
-    <div className="screen-stack">
+    <div className="screen-stack explore-screen">
       <div className="page-title">
         <span className="eyebrow">FIND YOUR PERFECT SPEED</span>
         <h1>Explore plans</h1>
@@ -962,7 +962,7 @@ function App() {
   );
 
   const SupportScreen = () => (
-    <div className="screen-stack">
+    <div className="screen-stack support-screen">
       <div className="page-title">
         <span className="eyebrow">WE’RE WITH YOU</span>
         <h1>Support centre</h1>
@@ -1064,7 +1064,7 @@ function App() {
   );
 
   const AccountScreen = () => (
-    <div className="screen-stack">
+    <div className="screen-stack account-screen">
       <div className="page-title">
         <span className="eyebrow">YOUR PROFILE</span>
         <h1>Account</h1>

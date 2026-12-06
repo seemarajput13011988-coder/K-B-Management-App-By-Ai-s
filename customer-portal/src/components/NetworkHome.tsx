@@ -1,103 +1,125 @@
-import { ArrowRight, ArrowUpRight, Award, BadgeCheck, Building2, CheckCircle2, Headphones, MapPin, MessageSquareText, Router, ShieldCheck, Sparkles, Wifi } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Award, BadgeCheck, Building2, CheckCircle2, Headphones, MapPin, MessageSquareText, Network, Router, ShieldCheck, Sparkles, Wifi, Zap, Compass } from 'lucide-react';
 import PlanCard from './PlanCard';
 import type { Plan } from '../data/catalog';
 import type { PortalContent } from '../data/portalContent';
+
 type Props = {
-  todayLabel: string; greeting: string; isSignedIn: boolean; hasLinkedService: boolean; planSource: string;
-  plans: PortalContent['plans']; featuredPlan?: Plan; portalContent: PortalContent; promoVideoUrl: string;
-  onExplore: () => void; onConnection: () => void; onSupport: () => void; onAccount: () => void;
-  onRequestConnection: () => void; onPlanChange: () => void; onComplaint: () => void; onInvoices: () => void;
-  onAdvisor: () => void; onSignIn: () => void; onSelectPlan: (plan: Plan) => void;
+  todayLabel: string;
+  greeting: string;
+  isSignedIn: boolean;
+  hasLinkedService: boolean;
+  planSource: string;
+  plans: PortalContent['plans'];
+  featuredPlan?: Plan;
+  portalContent: PortalContent;
+  promoVideoUrl: string;
+  onExplore: () => void;
+  onConnection: () => void;
+  onSupport: () => void;
+  onAccount: () => void;
+  onRequestConnection: () => void;
+  onPlanChange: () => void;
+  onComplaint: () => void;
+  onInvoices: () => void;
+  onAdvisor: () => void;
+  onSignIn: () => void;
+  onSelectPlan: (plan: Plan) => void;
 };
-const partners = ['BSNL', 'One Broadband', 'RailTel', 'Tikona'];
-const actions = [
-  { title: 'New connection', copy: 'Explore plans and request installation', icon: Wifi, id: 'booking' },
-  { title: 'Change my plan', copy: 'Ask about another available plan', icon: Sparkles, id: 'plan' },
-  { title: 'Report an issue', copy: 'Send details with a router photo', icon: MessageSquareText, id: 'complaint' },
-  { title: 'Invoices', copy: 'View confirmed bills and receipts', icon: CheckCircle2, id: 'invoices' },
-  { title: 'K&B assistant', copy: 'Get help choosing a connection', icon: Headphones, id: 'advisor' },
+
+const partnerNames = ['RailWire / RailTel', 'BSNL', 'Tikona', 'One Broadband', 'Air Fibre'];
+const quickActions = [
+  { title: 'Get a new connection', description: 'Find a plan and request installation', icon: Wifi, action: 'booking', tone: 'lime' },
+  { title: 'My connection', description: 'Service details and request progress', icon: Router, action: 'connection', tone: 'clay' },
+  { title: 'Need support?', description: 'Tell us what is happening', icon: Headphones, action: 'support', tone: 'olive' },
+  { title: 'Invoices & bills', description: 'See confirmed bills and receipts', icon: CheckCircle2, action: 'invoices', tone: 'gold' },
 ];
-export default function NetworkHome({ todayLabel, greeting, isSignedIn, hasLinkedService, planSource, plans, featuredPlan, portalContent, promoVideoUrl, onExplore, onConnection, onSupport, onAccount, onRequestConnection, onPlanChange, onComplaint, onInvoices, onAdvisor, onSignIn, onSelectPlan }: Props) {
+
+export default function NetworkHome({
+  todayLabel, greeting, isSignedIn, hasLinkedService, planSource, plans, featuredPlan,
+  portalContent, promoVideoUrl, onExplore, onConnection, onSupport, onAccount,
+  onRequestConnection, onPlanChange, onComplaint, onInvoices, onAdvisor, onSignIn, onSelectPlan
+}: Props) {
   const activePlans = plans.filter(plan => plan.active !== false);
   const visiblePlans = (activePlans.some(plan => plan.featured) ? activePlans.filter(plan => plan.featured) : activePlans).slice(0, 3);
   const references = portalContent.institutionImages;
   const awardImage = portalContent.awardImages[0]?.src || '/media/kb-awards-original.webp';
-  const runAction = (id: string) => {
-    if (id === 'booking') onRequestConnection();
-    else if (id === 'plan') onPlanChange();
-    else if (id === 'complaint') onComplaint();
-    else if (id === 'invoices') onInvoices();
+
+  const runAction = (action: string) => {
+    if (action === 'booking') onRequestConnection();
+    else if (action === 'connection') onConnection();
+    else if (action === 'support') onSupport();
+    else if (action === 'invoices') onInvoices();
     else onAdvisor();
   };
+
   return (
-    <div className="nx-home">
-      <section className="nx-hero-v2">
-        <div className="nx-hero-copy-v2">
-          <div className="nx-hero-kicker"><span className="nx-kicker-pulse" /> K&amp;B NET SERVICE <i /> {todayLabel}</div>
-          <div className="nx-hero-welcome">{greeting}</div>
-          <h1>Internet that keeps<br /><span>your world moving.</span></h1>
-          <p>Find a connection for home, work and everything in between. Explore plans from our provider network and get support from the K&amp;B team.</p>
-          <div className="nx-hero-actions-v2"><button className="nx-primary-cta" type="button" onClick={onExplore}>Explore plans <ArrowRight size={17} /></button><button className="nx-secondary-cta" type="button" onClick={onRequestConnection}>Request a connection <ArrowUpRight size={16} /></button></div>
-          <div className="nx-hero-assurance"><ShieldCheck size={16} /> Local support · Multiple provider options · Clear request tracking</div>
-          <div className="nx-hero-location"><MapPin size={14} /> Ahmedabad, Gujarat</div>
+    <div className="n26-home">
+      <section className="n26-hero">
+        <div className="n26-hero-copy">
+          <div className="n26-eyebrow"><span /> K&amp;B NET SERVICE <i /> {todayLabel}</div>
+          <p className="n26-greeting">{greeting}</p>
+          <h1>Good internet.<br /><em>Good days.</em><br />That’s the connection.</h1>
+          <p className="n26-hero-description">Your home, your work, your everyday moments — connected through people who know the local network and help you find the right service.</p>
+          <div className="n26-hero-actions">
+            <button className="n26-button-primary" type="button" onClick={onExplore}>Explore plans <ArrowRight size={17} /></button>
+            <button className="n26-button-secondary" type="button" onClick={onRequestConnection}>Request installation <ArrowUpRight size={16} /></button>
+          </div>
+          <div className="n26-hero-note"><span><ShieldCheck size={15} /></span> Local guidance. Provider choice. Support from a real team.</div>
         </div>
-        <div className="nx-hero-visual-v2">
-          <div className="nx-hero-visual-glow" /><div className="nx-hero-image-caption"><span><Award size={15} /> K&amp;B recognition</span><small>Original award photograph</small></div>
-          <div className="nx-hero-award-frame"><img src={awardImage} alt="Original K&amp;B award and recognition photograph" /></div>
-          <div className="nx-floating-reference nx-floating-reference-one"><img src={references[0]?.src || '/media/institutions/nioh.webp'} alt={references[0]?.alt || 'NIOH reference'} /><span><b>NIOH</b><small>Project reference</small></span></div>
-          <div className="nx-floating-reference nx-floating-reference-two"><img src={references[2]?.src || '/media/institutions/railway-station.webp'} alt={references[2]?.alt || 'Railway reference'} /><span><b>Railway</b><small>Infrastructure reference</small></span></div>
-          <div className="nx-hero-orbit nx-hero-orbit-one" /><div className="nx-hero-orbit nx-hero-orbit-two" />
-          <div className="nx-hero-speed-chip"><Wifi size={15} /><span><b>{featuredPlan?.speed || 'Fibre options'}</b><small>Plan speeds</small></span></div>
+        <div className="n26-hero-art" aria-label="K&B network illustration">
+          <div className="n26-network-label"><Network size={14} /> THE K&amp;B NETWORK</div>
+          <svg className="n26-network-lines" viewBox="0 0 560 440" aria-hidden="true">
+            <path d="M64 96 L190 150 L286 75 L414 130 L505 62 M190 150 L248 294 L405 328 L505 250 M286 75 L310 212 L414 130 M64 96 L106 300 L248 294 M310 212 L505 250" />
+            <path d="M106 300 L190 150 M414 130 L505 250 M286 75 L505 62" />
+            <circle cx="64" cy="96" r="7"/><circle cx="190" cy="150" r="11"/><circle cx="286" cy="75" r="6"/><circle cx="414" cy="130" r="9"/><circle cx="505" cy="62" r="5"/><circle cx="106" cy="300" r="6"/><circle cx="248" cy="294" r="10"/><circle cx="310" cy="212" r="7"/><circle cx="405" cy="328" r="6"/><circle cx="505" cy="250" r="8"/>
+          </svg>
+          <div className="n26-art-ring n26-ring-one" />
+          <div className="n26-art-ring n26-ring-two" />
+          <div className="n26-art-core"><div className="n26-core-icon"><Wifi size={36} /></div><b>CONNECTED</b><small>through K&amp;B</small></div>
+          <div className="n26-floating-tag n26-tag-top"><span className="n26-tag-icon"><Zap size={15} /></span><span><b>{featuredPlan?.speed || 'Multiple plans'}</b><small>Plan options</small></span></div>
+          <div className="n26-floating-tag n26-tag-bottom"><span className="n26-tag-icon"><MapPin size={15} /></span><span><b>Ahmedabad</b><small>Local service team</small></span></div>
+          <div className="n26-art-index">01 <span>/</span> NETWORK</div>
         </div>
-        <div className="nx-hero-bottomline"><span>CONNECTED TO WHAT MATTERS</span><span>REAL PEOPLE · RELIABLE NETWORKS</span></div>
+        <div className="n26-hero-baseline"><span>CONNECTIVITY WITH A HUMAN SIDE</span><span>AHMEDABAD · GUJARAT · INDIA</span></div>
       </section>
 
-      <section className="nx-value-strip" aria-label="K&B service principles">
-        <article><span className="nx-value-icon"><Router size={19} /></span><div><b>Provider choice</b><small>Multiple broadband options</small></div></article>
-        <article><span className="nx-value-icon"><ShieldCheck size={19} /></span><div><b>Clear process</b><small>Requests reviewed by K&amp;B</small></div></article>
-        <article><span className="nx-value-icon"><Headphones size={19} /></span><div><b>Human support</b><small>Help from the local team</small></div></article>
-      </section>
-
-      <section className="nx-section-v2">
-        <div className="nx-section-heading-v2"><div><span className="nx-section-kicker">OUR PROVIDER NETWORK</span><h2>More choice. One K&amp;B touchpoint.</h2><p>Explore services available through our broadband provider network.</p></div><button className="nx-inline-link" type="button" onClick={onExplore}>Explore services <ArrowRight size={15} /></button></div>
-        <div className="nx-partner-logos nx-partner-logos-image"><div className="nx-partner-logo-strip"><img src="/media/kb-network-partners.webp" alt="K&amp;B broadband provider partner marks" loading="lazy" /></div><div className="nx-partner-name-list">{partners.map(name => <span key={name}>{name}</span>)}</div><div className="nx-partner-note"><Building2 size={17} /><span><b>One customer portal</b><small>For K&amp;B service requests</small></span></div></div>
-      </section>
-
-      <section className="nx-section-v2 nx-plans-v2">
-        <div className="nx-section-heading-v2"><div><span className="nx-section-kicker">LIVE PLAN CATALOGUE</span><h2>A plan for the way you connect.</h2><p>Plans and prices are loaded from K&amp;B Management Nexus. Final availability is confirmed by the team.</p></div><button className="nx-inline-link" type="button" onClick={onExplore}>View all plans <ArrowRight size={15} /></button></div>
-        {planSource === 'unavailable' && <div className="nx-live-plan-alert" role="status"><ShieldCheck size={17} /> Live plans are temporarily unavailable. We are not displaying sample prices.</div>}
-        <div className="nx-plan-grid-v2">{visiblePlans.length ? visiblePlans.map(plan => <PlanCard key={plan.id} plan={plan} onSelect={onSelectPlan} />) : <div className="nx-empty-plans"><b>{planSource === 'loading' ? 'Loading current K&amp;B plans…' : 'No active plans are published right now.'}</b><span>Contact K&amp;B to confirm current availability and pricing.</span><button type="button" onClick={onSupport}>Contact support <ArrowRight size={15} /></button></div>}</div>
-      </section>
-
-      <section className="nx-account-banner">
-        <div className="nx-account-banner-icon"><Router size={25} /></div>
-        <div className="nx-account-banner-copy"><span>YOUR K&amp;B ACCOUNT</span><h2>{hasLinkedService ? 'Your connection details are ready.' : 'Your connection journey starts here.'}</h2><p>{hasLinkedService ? 'View your service details, request progress and updates in one place.' : 'Verify your mobile number to access service details, requests, notifications and invoices.'}</p></div>
-        <div className="nx-account-banner-actions"><button type="button" onClick={isSignedIn ? onConnection : onSignIn}>{isSignedIn ? 'Open my connection' : 'Sign in securely'} <ArrowRight size={16} /></button>{isSignedIn && <button className="nx-account-text-link" type="button" onClick={onAccount}>Account settings</button>}</div>
-      </section>
-
-      <section className="nx-section-v2">
-        <div className="nx-section-heading-v2"><div><span className="nx-section-kicker">SELECTED CONNECTIVITY REFERENCES</span><h2>Connected to places that matter.</h2><p>Institutional and infrastructure photographs shared by K&amp;B as project references.</p></div><div className="nx-reference-count"><b>{references.length.toString().padStart(2, '0')}</b><small>references</small></div></div>
-        <div className="nx-reference-grid-v2">{references.map((item, index) => <figure className="nx-reference-card-v2" key={item.path || item.src || index}><div className="nx-reference-photo"><img src={item.src} alt={item.alt || 'K&B connectivity reference'} loading="lazy" /></div><figcaption><span>{String(index + 1).padStart(2, '0')}</span><b>{item.alt || 'K&B project reference'}</b><ArrowUpRight size={14} /></figcaption></figure>)}</div>
-      </section>
-
-      <section className="nx-about-v2">
-        <div className="nx-about-heading"><span className="nx-section-kicker">ABOUT K&amp;B NET SERVICE</span><h2>Technology connects us.<br /><span>Service brings us closer.</span></h2><p>K&amp;B NET SERVICE helps customers explore broadband options across established providers, request a connection and stay informed as the team reviews their service needs.</p><div className="nx-about-location"><MapPin size={16} /> Ahmedabad, Gujarat</div></div>
-        <div className="nx-about-details">
-          <article><span>01</span><div><b>Provider-led connectivity</b><p>RailWire / RailTel, BSNL, Tikona, One Broadband and Air Fibre options.</p></div></article>
-          <article><span>02</span><div><b>A clear customer journey</b><p>Plan exploration, connection requests, support tickets and request updates in one portal.</p></div></article>
-          <article><span>03</span><div><b>Support that stays human</b><p>Our team reviews each request and confirms coverage, pricing and installation details directly.</p></div></article>
-          <div className="nx-about-contact"><span>Need help choosing?</span><button type="button" onClick={onSupport}>Talk to K&amp;B <ArrowRight size={15} /></button></div>
+      <section className="n26-quick-section">
+        <div className="n26-section-intro"><span className="n26-overline">START HERE</span><h2>What brings you in today?</h2><p>Choose a starting point. We’ll take you to the right place.</p></div>
+        <div className="n26-quick-grid">
+          {quickActions.map(({title,description,icon:Icon,action,tone},index) => <button className={'n26-quick-card tone-'+tone} type="button" key={action} onClick={()=>runAction(action)}><span className="n26-quick-number">0{index+1}</span><span className="n26-quick-icon"><Icon size={21}/></span><b>{title}</b><small>{description}</small><ArrowUpRight className="n26-quick-arrow" size={17}/></button>)}
         </div>
       </section>
 
-      {promoVideoUrl && <section className="nx-discover-v2"><div className="nx-discover-copy"><span className="nx-section-kicker">DISCOVER K&amp;B</span><h2>Get to know your network.</h2><p>A closer look at K&amp;B NET SERVICE and the work behind your connection.</p><div><BadgeCheck size={16} /> Discover K&amp;B</div></div><video controls playsInline preload="metadata" poster={awardImage}><source src={promoVideoUrl} type="video/mp4" />Your browser does not support HTML video.</video></section>}
-
-      <section className="nx-section-v2">
-        <div className="nx-section-heading-v2"><div><span className="nx-section-kicker">CUSTOMER SERVICES</span><h2>What can we help you with?</h2><p>Choose a service to get started. Your requests stay connected to your K&amp;B account.</p></div></div>
-        <div className="nx-service-grid-v2">{actions.map(({ title, copy, icon: Icon, id }) => <button type="button" key={id} onClick={() => runAction(id)}><span className="nx-service-icon"><Icon size={20} /></span><span className="nx-service-copy"><b>{title}</b><small>{copy}</small></span><ArrowUpRight size={17} /></button>)}</div>
+      <section className="n26-provider-section">
+        <div className="n26-provider-copy"><span className="n26-overline">ONE LOCAL POINT OF CONTACT</span><h2>Different networks.<br /><em>One K&amp;B team.</em></h2><p>Explore broadband options available through our provider relationships. Coverage and service availability are confirmed by K&amp;B before booking.</p><button type="button" className="n26-text-link" onClick={onExplore}>Compare available plans <ArrowRight size={16}/></button></div>
+        <div className="n26-provider-art"><img src="/media/kb-network-partners.webp" alt="K&B broadband provider partner marks" loading="lazy"/><div className="n26-provider-names">{partnerNames.map(name=><span key={name}>{name}</span>)}</div><div className="n26-provider-stamp"><Building2 size={18}/><span><b>YOUR LOCAL CONNECTION DESK</b><small>Plan guidance · Requests · Support</small></span></div></div>
       </section>
 
-      <section className="nx-closing-v2"><div><span className="nx-section-kicker">K&amp;B NET SERVICE</span><h2>Let’s make your next connection a better one.</h2><p>Browse plans, share your requirements and let the K&amp;B team guide you through the next steps.</p></div><button type="button" onClick={onRequestConnection}>Start a connection request <ArrowRight size={17} /></button></section>
+      <section className="n26-plans-section">
+        <div className="n26-section-heading"><div><span className="n26-overline">THE PLAN COLLECTION</span><h2>Find your kind of fast.</h2><p>Published plans from K&amp;B Management Nexus. Final details are confirmed by the team.</p></div><button type="button" className="n26-text-link" onClick={onExplore}>See all plans <ArrowRight size={16}/></button></div>
+        {planSource === 'unavailable' && <div className="n26-catalog-alert" role="status"><ShieldCheck size={17}/> Live plan catalogue is unavailable. Sample prices are not being substituted.</div>}
+        <div className="n26-plan-grid">{visiblePlans.length ? visiblePlans.map(plan=><PlanCard key={plan.id} plan={plan} onSelect={onSelectPlan}/>) : <div className="n26-empty-plans"><b>{planSource==='loading'?'Loading current plans…':'No active plans are published right now.'}</b><p>Contact K&amp;B to confirm current availability and pricing.</p><button type="button" onClick={onSupport}>Talk to the team <ArrowRight size={15}/></button></div>}</div>
+      </section>
+
+      <section className="n26-account-callout">
+        <div className="n26-callout-copy"><span className="n26-overline">YOUR CUSTOMER SPACE</span><h2>{hasLinkedService?'Your connection, all in one place.':'A simpler way to manage your connection.'}</h2><p>{hasLinkedService?'See your service details, track requests and stay up to date.':'Sign in to see verified service details, request updates, notifications and confirmed invoices.'}</p></div>
+        <div className="n26-callout-actions"><button type="button" onClick={isSignedIn?onConnection:onSignIn}>{isSignedIn?'Open my connection':'Sign in securely'} <ArrowUpRight size={16}/></button>{isSignedIn&&<button type="button" className="n26-callout-secondary" onClick={onAccount}>Account preferences</button>}</div>
+        <div className="n26-callout-decoration"><Network size={110}/></div>
+      </section>
+
+      <section className="n26-reference-section">
+        <div className="n26-section-heading"><div><span className="n26-overline">OUR CONNECTIVITY FOOTPRINT</span><h2>Where connections matter.</h2><p>Project and institutional photographs provided by K&amp;B.</p></div><div className="n26-reference-count"><b>{references.length.toString().padStart(2,'0')}</b><small>photo references</small></div></div>
+        <div className="n26-reference-grid">{references.map((item,index)=><figure className={'n26-reference-card n26-ref-'+(index%4)} key={item.path||item.src||index}><div className="n26-reference-image"><img src={item.src} alt={item.alt||'K&B project reference'} loading="lazy"/></div><figcaption><span>0{index+1}</span><b>{item.alt||'K&B project reference'}</b><ArrowUpRight size={14}/></figcaption></figure>)}</div>
+      </section>
+
+      <section className="n26-award-story">
+        <div className="n26-award-photo"><img src={awardImage} alt="Original K&B award and recognition photograph" loading="lazy"/><span><Award size={15}/> K&amp;B recognition</span></div>
+        <div className="n26-award-copy"><span className="n26-overline">BUILT ON TRUST, NOT JUST SIGNAL</span><h2>Behind every connection, there are people doing the work.</h2><p>K&amp;B NET SERVICE helps customers navigate provider options, installation requests and ongoing support. The portal keeps the process clear while our team handles the details with you.</p><div className="n26-award-actions"><button type="button" onClick={onSupport}>Meet the support team <ArrowRight size={16}/></button><small><BadgeCheck size={14}/> Local service coordination</small></div></div>
+      </section>
+
+      {promoVideoUrl && <section className="n26-video-section"><div><span className="n26-overline">A CLOSER LOOK</span><h2>Discover K&amp;B.</h2><p>Get to know the service and the people behind your connection.</p><span className="n26-video-caption"><Sparkles size={14}/> Discover K&amp;B</span></div><video controls playsInline preload="metadata" poster={awardImage}><source src={promoVideoUrl} type="video/mp4"/>Your browser does not support HTML video.</video></section>}
+
+      <section className="n26-closing"><div><span className="n26-overline">LET’S GET YOU CONNECTED</span><h2>Your next connection starts with a conversation.</h2><p>Tell us what you need. K&amp;B will help you with the next step.</p></div><button type="button" onClick={onRequestConnection}>Start a request <ArrowUpRight size={17}/></button></section>
     </div>
   );
 }
