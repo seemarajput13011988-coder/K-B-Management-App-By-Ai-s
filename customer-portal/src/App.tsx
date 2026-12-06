@@ -579,6 +579,7 @@ function App() {
         setTrackError('');
       }
       setBookingRequestSubmitted(true);
+      setPortalFeedsRefreshKey(value => value + 1);
       setBookingTermsAccepted(false);
       toast('Your request has been sent to K&B for review.');
     } catch (error) {
@@ -1017,46 +1018,53 @@ function App() {
           <span className="quick-icon violet"><Ticket size={22} /></span>
           <div>
             <span className="eyebrow">CONNECTION REQUEST</span>
-            <h2 id="request-tracker-title">Track your request</h2>
+            <h2 id="request-tracker-title">Track your requests</h2>
           </div>
         </div>
-        <p>Enter the request reference shown after submission and the same mobile number used in your request.</p>
-        <label htmlFor="track-request-id">Request reference</label>
-        <input id="track-request-id" value={trackRequestId} onChange={event => { setTrackRequestId(event.target.value.trim().slice(0, 128)); setTrackError(''); }} placeholder="Paste your request reference" autoComplete="off" />
-        <label htmlFor="track-request-phone">Registered mobile number</label>
-        <div className="phone-input">
-          <span>🇮🇳 +91</span>
-          <input id="track-request-phone" className="phone-number-field" type="tel" inputMode="numeric" autoComplete="tel-national" value={trackPhone} onChange={event => { setTrackPhone(event.target.value.replace(/\D/g, '').slice(0, 10)); setTrackError(''); }} placeholder="10-digit mobile number" />
-        </div>
-        <button className="primary-button full" type="button" disabled={trackingRequest} onClick={() => void trackConnectionRequest()}>
-          {trackingRequest ? 'Checking request…' : 'Track request'} <ChevronRight size={16} />
-        </button>
-        {trackError && <p className="request-tracker-error" role="alert">{trackError}</p>}
-        {trackedRequest && (
-          <div className="request-tracker-result" aria-live="polite">
-            <div className="request-tracker-status">
-              <div><small>REQUEST STATUS</small><b>{trackedRequest.status}</b></div>
-              <span>{trackedRequest.requestId.slice(-8).toUpperCase()}</span>
-            </div>
-            {trackedRequest.plan && <p><b>Selected plan:</b> {trackedRequest.plan}</p>}
-            {trackedRequest.appointmentAt && <p><b>Appointment:</b> {new Date(trackedRequest.appointmentAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</p>}
-            <ol className="request-tracker-timeline">
-              {trackedRequest.timeline.map((event, index) => (
-                <li key={event.status + event.at + index}>
-                  <span className="request-tracker-dot" />
-                  <div><b>{event.status}</b><small>{new Date(event.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</small></div>
-                </li>
-              ))}
-            </ol>
-            <div className="request-tracker-footer">
-              <span>{trackedRequest.invoiceReady ? 'Invoice ready' : trackedRequest.paymentStatus === 'Paid' ? 'Payment confirmed' : 'No invoice yet'}</span>
-              <small>An invoice appears only after K&amp;B confirms receipt of payment.</small>
-              <div className="request-tracker-actions">
-                <button type="button" className="text-link" onClick={() => { setNoticeRequestId(trackRequestId); setNoticePhone(trackPhone); setModal('notifications'); }}>View updates <ChevronRight size={14} /></button>
-                {trackedRequest.invoiceReady && <button type="button" className="text-link" onClick={() => { setInvoiceRequestId(trackRequestId); setInvoicePhone(trackPhone); setModal('payments'); }}>Open invoice <ChevronRight size={14} /></button>}
-              </div>
-            </div>
+        <p>Your bookings and installation progress appear automatically after you sign in with the same mobile number used when booking. No request reference is needed.</p>
+        {!firebaseUser ? (
+          <div className="request-tracker-signin">
+            <p>Sign in with your verified mobile number to see your connection requests.</p>
+            <button className="primary-button full" type="button" onClick={() => setModal('login')}>Sign in to view requests <ChevronRight size={16} /></button>
           </div>
+        ) : (
+          <>
+            <button className="text-link" type="button" disabled={requestListLoading} onClick={() => void trackConnectionRequest()}>
+              {requestListLoading ? 'Refreshing requests…' : 'Refresh my requests'} <RefreshCw size={14} />
+            </button>
+            {requestListError && <p className="request-tracker-error" role="alert">{requestListError}</p>}
+            {requestListLoading && customerRequests.length === 0 ? <p className="notification-empty-copy">Loading your K&amp;B requests…</p> : null}
+            {!requestListLoading && !requestListError && customerRequests.length === 0 ? (
+              <p className="notification-empty-copy">No connection requests are linked to this mobile number yet.</p>
+            ) : null}
+            {customerRequests.map(request => (
+              <article className="request-tracker-result" key={request.requestId}>
+                <div className="request-tracker-status">
+                  <div><small>REQUEST STATUS</small><b>{request.status}</b></div>
+                  <span>{request.paymentStatus === 'Paid' ? 'PAYMENT CONFIRMED' : 'IN REVIEW'}</span>
+                </div>
+                {request.plan && <p><b>Selected plan:</b> {request.plan}</p>}
+                <p><b>Submitted:</b> {request.createdAt ? new Date(request.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'Recently'}</p>
+                {request.appointmentAt && <p><b>Appointment:</b> {new Date(request.appointmentAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</p>}
+                <ol className="request-tracker-timeline">
+                  {request.timeline.map((event, index) => (
+                    <li key={event.status + event.at + index}>
+                      <span className="request-tracker-dot" />
+                      <div><b>{event.status}</b><small>{new Date(event.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</small></div>
+                    </li>
+                  ))}
+                </ol>
+                <div className="request-tracker-footer">
+                  <span>{request.invoiceReady ? 'Invoice ready' : request.paymentStatus === 'Paid' ? 'Payment confirmed' : 'Awaiting K&amp;B update'}</span>
+                  <small>Payment is handled directly by K&amp;B. No online payment is collected in this portal.</small>
+                  <div className="request-tracker-actions">
+                    <button type="button" className="text-link" onClick={() => setModal('notifications')}>View updates <ChevronRight size={14} /></button>
+                    {request.invoiceReady && <button type="button" className="text-link" onClick={() => setModal('payments')}>Open invoice <ChevronRight size={14} /></button>}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </>
         )}
       </section>
       <section className="section-block">
@@ -1921,17 +1929,10 @@ function App() {
               <div className="invoice-empty-state">
                 <span className="quick-icon blue"><Bell size={24} /></span>
                 <h3>Your K&amp;B updates</h3>
-                <p>View status, appointment and invoice notifications linked to your connection request. Your request reference and matching mobile number are required.</p>
+                <p>All notifications for your verified K&amp;B mobile number appear here automatically.</p>
               </div>
-              <label htmlFor="notice-request-id">Connection request reference</label>
-              <input id="notice-request-id" value={noticeRequestId} onChange={event => { setNoticeRequestId(event.target.value.trim().slice(0, 128)); setNoticeLookupError(''); }} placeholder="Paste your request reference" autoComplete="off" />
-              <label htmlFor="notice-request-phone">Registered mobile number</label>
-              <div className="phone-input">
-                <span>🇮🇳 +91</span>
-                <input id="notice-request-phone" className="phone-number-field" type="tel" inputMode="numeric" autoComplete="tel-national" value={noticePhone} onChange={event => { setNoticePhone(event.target.value.replace(/\D/g, '').slice(0, 10)); setNoticeLookupError(''); }} placeholder="10-digit mobile number" />
-              </div>
-              <button className="primary-button full" type="button" disabled={noticeLoading} onClick={() => void lookupCustomerNotifications()}>
-                {noticeLoading ? 'Loading updates…' : 'View my updates'} <ChevronRight size={16} />
+              <button className="text-link" type="button" disabled={noticeLoading} onClick={() => void lookupCustomerNotifications()}>
+                {noticeLoading ? 'Refreshing updates…' : 'Refresh updates'} <RefreshCw size={14} />
               </button>
               {noticeLookupError && <p className="request-tracker-error" role="alert">{noticeLookupError}</p>}
               {customerNotices.length > 0 ? (
@@ -1943,27 +1944,32 @@ function App() {
                     </article>
                   ))}
                 </div>
-              ) : (!noticeLookupError && !noticeLoading) ? <p className="notification-empty-copy">No updates have been issued for this request yet.</p> : null}
+              ) : (!noticeLookupError && !noticeLoading) ? <p className="notification-empty-copy">No K&amp;B updates have been issued for this account yet.</p> : null}
             </div>
           )}
           {modal === 'payments' && (
             <div className="modal-content invoice-lookup">
               <div className="invoice-empty-state">
                 <span className="quick-icon green"><ReceiptText size={24} /></span>
-                <h3>Your K&amp;B invoice</h3>
-                <p>Invoices become available only after an authorised K&amp;B administrator confirms your payment in Management Nexus. No online payment is collected here.</p>
+                <h3>Your K&amp;B invoices</h3>
+                <p>Invoices appear here automatically after an authorised K&amp;B administrator confirms your payment. No online payment is collected here.</p>
               </div>
-              <label htmlFor="invoice-request-id">Connection request reference</label>
-              <input id="invoice-request-id" value={invoiceRequestId} onChange={event => { setInvoiceRequestId(event.target.value.trim().slice(0, 128)); setInvoiceError(''); }} placeholder="Paste your request reference" autoComplete="off" />
-              <label htmlFor="invoice-request-phone">Registered mobile number</label>
-              <div className="phone-input">
-                <span>🇮🇳 +91</span>
-                <input id="invoice-request-phone" className="phone-number-field" type="tel" inputMode="numeric" autoComplete="tel-national" value={invoicePhone} onChange={event => { setInvoicePhone(event.target.value.replace(/\D/g, '').slice(0, 10)); setInvoiceError(''); }} placeholder="10-digit mobile number" />
-              </div>
-              <button className="primary-button full" type="button" disabled={invoiceLoading} onClick={() => void lookupCustomerInvoice()}>
-                {invoiceLoading ? 'Checking invoice…' : 'Find my invoice'} <ChevronRight size={16} />
+              <button className="text-link" type="button" disabled={invoiceListLoading} onClick={() => void lookupCustomerInvoice()}>
+                {invoiceListLoading ? 'Refreshing invoices…' : 'Refresh invoices'} <RefreshCw size={14} />
               </button>
-              {invoiceError && <p className="request-tracker-error" role="alert">{invoiceError}</p>}
+              {invoiceListError && <p className="request-tracker-error" role="alert">{invoiceListError}</p>}
+              {customerInvoices.length > 0 && (
+                <div className="customer-notice-list">
+                  {customerInvoices.map(item => (
+                    <button className="customer-notice-item invoice-select-item" type="button" key={item.invoiceNumber} onClick={() => setCustomerInvoice(item)} aria-pressed={customerInvoice?.invoiceNumber === item.invoiceNumber}>
+                      <span className="customer-notice-icon"><ReceiptText size={16} /></span>
+                      <span><b>{item.planName || 'Internet service'}</b><small>{item.issuedAt ? new Date(item.issuedAt).toLocaleDateString('en-IN') : 'Issued'} · {item.invoiceNumber}</small></span>
+                      <b>{money(item.paidAmount)}</b>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {!invoiceListLoading && !invoiceListError && customerInvoices.length === 0 ? <p className="notification-empty-copy">No confirmed invoices are available for this mobile number yet.</p> : null}
               {customerInvoice && (
                 <div className="customer-invoice print-invoice" aria-live="polite">
                   <div className="customer-invoice-head">
