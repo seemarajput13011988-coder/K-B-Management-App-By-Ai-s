@@ -10,9 +10,6 @@ import SiteHeader from './components/SiteHeader';
 import NetworkHome from './components/NetworkHome';
 import { LanguageLayer, type Language } from './i18n/LanguageLayer';
 import {
-  Wifi,
-  Building2,
-  Award,
   Home,
   Router,
   Compass,
@@ -21,7 +18,6 @@ import {
   Bell,
   ChevronRight,
   ArrowUpRight,
-  Zap,
   ShieldCheck,
   ReceiptText,
   CircleHelp,
@@ -36,7 +32,6 @@ import {
   Phone,
   Globe,
   RefreshCw,
-  Plus,
   Search,
   SlidersHorizontal,
   Ticket,
@@ -777,8 +772,9 @@ function App() {
       hasLinkedService={Boolean(customerProfile)}
       planSource={planSource}
       plans={portalPlans}
+      featuredPlan={featuredPlan}
       portalContent={portalContent}
-      promoVideoUrl={portalContent.promo.videoUrl || ''}
+      promoVideoUrl={promoVideoUrl}
       onExplore={() => setTab('Explore')}
       onConnection={() => setTab('My Connection')}
       onSupport={() => setTab('Support')}

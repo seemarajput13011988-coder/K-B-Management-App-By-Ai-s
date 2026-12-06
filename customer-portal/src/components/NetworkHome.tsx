@@ -10,6 +10,7 @@ type Props = {
   hasLinkedService: boolean;
   planSource: string;
   plans: PortalContent['plans'];
+  featuredPlan?: Plan;
   portalContent: PortalContent;
   promoVideoUrl: string;
   onExplore: () => void;
@@ -26,7 +27,7 @@ type Props = {
 };
 
 export default function NetworkHome({
-  todayLabel, greeting, isSignedIn, hasLinkedService, planSource, plans, portalContent,
+  todayLabel, greeting, isSignedIn, hasLinkedService, planSource, plans, featuredPlan, portalContent,
   promoVideoUrl, onExplore, onConnection, onSupport, onAccount, onRequestConnection,
   onPlanChange, onComplaint, onInvoices, onAdvisor, onSignIn, onSelectPlan,
 }: Props) {
@@ -42,7 +43,7 @@ export default function NetworkHome({
           <div className="nx-eyebrow"><span className="nx-live-dot" /> K&amp;B NET SERVICE <i /> {todayLabel}</div>
           <div className="nx-experience-tag"><Award size={15} /> 7+ YEARS OF NETWORKING EXPERIENCE</div>
           <h1>More than internet.<br /><span>Your world, connected.</span></h1>
-          <p>Reliable connectivity for homes, workspaces and the places that keep our communities moving.</p>
+          <p>{greeting}. Reliable connectivity for homes, workspaces and the places that keep our communities moving.</p>
           <div className="nx-hero-actions">
             <button type="button" className="nx-btn-primary" onClick={onExplore}>Explore connections <ArrowRight size={17} /></button>
             <button type="button" className="nx-btn-glass" onClick={onRequestConnection}>Request a connection <ArrowUpRight size={16} /></button>
@@ -55,7 +56,7 @@ export default function NetworkHome({
           <div className="nx-art-node nx-art-node-a"><Router size={18} /><span>FIBRE</span></div>
           <div className="nx-art-node nx-art-node-b"><Building2 size={18} /><span>BUSINESS</span></div>
           <div className="nx-art-node nx-art-node-c"><Zap size={18} /><span>CONNECTED</span></div>
-          <div className="nx-art-caption"><b>7+</b><span>YEARS OF<br />NETWORKING</span></div>
+          <div className="nx-art-caption"><b>7+</b><span>YEARS OF<br />NETWORKING</span><small>{featuredPlan?.speed || 'FIBRE NETWORK'}</small></div>
         </div>
         <div className="nx-hero-bottomline"><span>BUILT AROUND YOUR CONNECTION</span><span>RELIABLE NETWORKS. REAL PEOPLE.</span></div>
       </section>
