@@ -692,6 +692,36 @@ export const handler = router({
     });
   }],
 
+  // Customer notifications are disclosed only after the request reference and
+  // matching mobile number are verified. No cross-customer inbox is exposed.
+  'POST /api/portal/notifications/lookup': [async ({ body }) => {
+    const input = (body || {}) as Record<string, unknown>;
+    const requestId = cleanText(input.requestId, 128);
+    const phone = cleanText(input.phone, 10);
+    if (!/^[A-Za-z0-9_-]{15,128}$/.test(requestId) || !/^[0-9]{10}$/.test(phone)) {
+      return error('Enter the request reference and the same 10-digit mobile number used when booking.', 400);
+    }
+    const requestSnapshot = await firestore.collection('portal_connection_requests').doc(requestId).get();
+    if (!requestSnapshot.exists || cleanText(requestSnapshot.data()?.phone, 10) !== phone) {
+      return error('The request reference or mobile number could not be verified.', 404);
+    }
+    const notificationSnapshot = await firestore.collection('customer_notifications')
+      .where('requestId', '==', requestId).limit(30).get();
+    const items = notificationSnapshot.docs.map(doc => {
+      const item = doc.data() || {};
+      return {
+        id: doc.id,
+        title: cleanText(item.title, 120),
+        message: cleanText(item.message, 500),
+        type: cleanText(item.type, 40),
+        createdAt: cleanText(item.createdAt, 40),
+        read: item.read === true,
+      };
+    }).filter(item => item.title && item.message)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return json({ items });
+  }],
+
   'GET /api/portal/connection-requests': protectedRoute(['admin'], async () => {
     const result = await db.list<Record<string, unknown>>('portal_connection_requests', { limit: 500 });
     const items = result.items.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
