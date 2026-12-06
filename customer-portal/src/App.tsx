@@ -117,6 +117,8 @@ function App() {
         // Do not carry request, invoice, complaint or booking data across accounts.
         setCustomerProfile(null);
         setCustomerProfileError('');
+        setCustomerRequests([]);
+        setCustomerInvoices([]);
         setCustomerInvoice(null);
         setCustomerNotices([]);
         setNoticeLookupError('');
@@ -145,6 +147,8 @@ function App() {
         setLastName('');
         setCustomerProfile(null);
         setCustomerProfileError('');
+        setCustomerRequests([]);
+        setCustomerInvoices([]);
         setCustomerInvoice(null);
         setCustomerNotices([]);
         setNoticeLookupError('');
