@@ -452,6 +452,8 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
       const appointmentEventId = 'request-appointment-' + stableId + '-' + createHash('sha256').update(appointmentIso || 'cleared').digest('hex').slice(0, 12);
       const appointmentNotificationRef = db.collection('customer_notifications').doc(appointmentEventId);
       const appointmentAuditRef = db.collection('audit_logs').doc();
+      const technicianEventId = 'request-technician-' + stableId + '-' + createHash('sha256').update((assignedTechnicianId || 'unassigned') + '|' + updatedAt).digest('hex').slice(0, 12);
+      const technicianNotificationRef = db.collection('customer_notifications').doc(technicianEventId);
       let nextStatus = status;
       await db.runTransaction(async transaction => {
         const latest = await transaction.get(requestRef);
@@ -468,10 +470,17 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
           updatedAt
         });
         const appointmentChanged = appointmentProvided && String(latestData.appointmentAt || '') !== appointmentIso;
+        const technicianChanged = technicianProvided && String(latestData.assignedTechnicianId || '') !== (assignedTechnicianId || '');
         if (statusChanged) transaction.create(statusNotificationRef, {
           id: statusEventId, customerId: clean(latestData.customerId, 128) || ('portal-request-' + stableId), requestId,
           type: 'booking-status', title: 'Booking request updated',
           message: 'Your booking request status is now: ' + nextStatus + '.',
+          createdAt: updatedAt, read: false
+        });
+        if (technicianChanged) transaction.create(technicianNotificationRef, {
+          id: technicianEventId, customerId: clean(latestData.customerId, 128) || ('portal-request-' + stableId), requestId,
+          type: 'installation-technician', title: assignedTechnicianId ? 'Installation technician assigned' : 'Technician assignment updated',
+          message: assignedTechnicianId ? 'K&B has assigned an installation technician to your connection request.' : 'K&B has updated the technician assignment for your connection request.',
           createdAt: updatedAt, read: false
         });
         if (appointmentChanged) transaction.create(appointmentNotificationRef, {
@@ -485,7 +494,7 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
           actorId: user.uid, actorName: user.displayName,
           action: statusChanged ? 'UPDATE_PORTAL_REQUEST' : 'UPDATE_PORTAL_REQUEST_NOTE',
           entityType: 'portal_connection_request', entityId: requestId,
-          description: clean(statusChanged ? 'Changed booking request status to ' + nextStatus : appointmentProvided ? 'Updated installation appointment for booking request' : 'Updated private admin notes for booking request', 240),
+          description: clean(statusChanged ? 'Changed booking request status to ' + nextStatus : appointmentProvided ? 'Updated installation appointment for booking request' : technicianProvided && adminNotes === null ? 'Updated assigned installation technician for booking request' : technicianProvided ? 'Updated technician assignment and private admin notes for booking request' : 'Updated private admin notes for booking request', 240),
           createdAt: updatedAt, serverCreatedAt: FieldValue.serverTimestamp()
         });
         if (appointmentChanged) transaction.create(appointmentAuditRef, {
