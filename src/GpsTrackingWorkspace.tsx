@@ -135,19 +135,19 @@ export default function GpsTrackingWorkspace({flash}:{flash:(message:string)=>vo
             return;
           }
           setLocationStatus('location-unavailable');
-          flash('The phone response was not fresh enough. Request a new location and check that the staff app is connected.');
+          flash('The phone shared an old location. Please ask the staff member to open the app and try again.');
           return;
         }
         if (requestStatus === 'unavailable' || requestStatus === 'expired') {
           setLocationStatus('location-unavailable');
-          flash(requestStatus === 'expired' ? 'The location request expired. Please try again.' : member.displayName+'’s phone could not provide a GPS fix.');
+          flash(requestStatus === 'expired' ? 'The location request expired. Please try again.' : 'GPS is turned off or unavailable on '+member.displayName+'’s phone.');
           return;
         }
         setLocationStatus('pending');
         await new Promise(resolve=>window.setTimeout(resolve,1800));
       }
       setLocationStatus('location-unavailable');
-      flash('No fresh response arrived from '+member.displayName+'’s phone. Check that their app is connected and the active shift is running.');
+      flash('No location came from '+member.displayName+'’s phone. Check that Location is turned on and the phone has an internet connection.');
     } catch(error) {
       setLocationStatus('location-unavailable');
       const message = error instanceof Error ? error.message : '';
