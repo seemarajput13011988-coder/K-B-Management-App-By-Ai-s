@@ -1,7 +1,7 @@
 name: Publish Nexus OTA bundle
 
 on:
-  # One explicitly requested restoration release. Only the dedicated marker file triggers this push path.
+  # One explicitly requested OTA regression-fix release. Only the dedicated marker file triggers this push path.
   push:
     branches: [main]
     paths: [.github/ota-release-request]
@@ -33,6 +33,9 @@ jobs:
           npx tsc --noEmit
           node scripts/audit-invoice-layout.mjs
           npm run build
+          # Guard against reintroducing the old Cancel/Okay OTA confirmation.
+          ! grep -Fq "window.confirm(" src/main.tsx
+          grep -Fq "CapacitorUpdater.current()" src/main.tsx
       - name: Verify redesigned Nexus UI is present in production build
         run: |
           set -euo pipefail
@@ -74,7 +77,7 @@ jobs:
           NODE
       - name: Validate the one-time OTA release request
         if: github.event_name == 'push'
-        run: test "$(cat .github/ota-release-request)" = "PUBLISH-OTA-MANDATORY"
+        run: test "$(cat .github/ota-release-request)" = "PUBLISH-OTA-REPEAT-PROMPT-FIX"
       - name: Publish OTA release as the canonical latest bundle
         if: (github.event_name == 'workflow_dispatch' && inputs.approval == 'PUBLISH-OTA') || github.event_name == 'push'
         uses: softprops/action-gh-release@v2
