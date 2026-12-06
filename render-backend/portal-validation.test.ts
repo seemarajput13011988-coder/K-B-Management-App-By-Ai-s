@@ -1,8 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isValidPortalConnectionRequest, isValidPortalPlanChangeRequest, isValidPortalComplaintInput, isValidPortalImageSignature, isValidPortalRequestReference } from './portal-validation.js';
+import { isValidPortalConnectionRequest, isValidPortalPlanChangeRequest, isValidPortalComplaintInput, isValidPortalImageSignature, isValidPortalRequestReference, normalizeVerifiedIndianPhone } from './portal-validation.js';
 
 const connection = { name: 'Aarav Patel', phone: '9876543210', state: 'Gujarat', city: 'Ahmedabad', pincode: '382430', address: 'B-8 Gokul Galaxy', planId: 'plan-50' };
+test('accepts only a complete verified Indian E.164 phone claim', () => {
+  assert.equal(normalizeVerifiedIndianPhone('+919876543210'), '9876543210');
+  for (const value of ['9876543210', '+19876543210', '+91987654321', '+9198765432100', '+91 9876543210', '', null, 123]) {
+    assert.equal(normalizeVerifiedIndianPhone(value), null);
+  }
+});
+
 test('validates complete connection requests and rejects malformed fields', () => {
   assert.equal(isValidPortalConnectionRequest(connection), true);
   for (const phone of ['987654321', '+919876543210', '98765A3210', '']) assert.equal(isValidPortalConnectionRequest({ ...connection, phone }), false);
