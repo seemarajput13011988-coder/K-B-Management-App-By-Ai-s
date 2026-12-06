@@ -1419,7 +1419,7 @@ function App() {
                     <span>SELECTED PLAN</span>
                     <b>{selectedPlan.name} · {selectedPlan.speed} · {money(selectedPlan.price)} / 30 days</b>
                   </div>
-                                    <p className="fine-print">K&amp;B must confirm coverage, final charges and installation details before service activation. This preview does not send a booking to K&amp;B.</p>
+                                    <p className="fine-print">Submitting this form sends a connection request to K&amp;B Management Nexus for review. K&amp;B must confirm coverage, final charges and installation details before service activation.</p>
                   <label className="terms-check">
                     <input
                       type="checkbox"
