@@ -71,6 +71,9 @@ jobs:
           grep -Fq "'GET /api/portal/invoices/my'" render-backend/legacy-routes.ts
           grep -Fq "'GET /api/portal/notifications/my'" render-backend/legacy-routes.ts
           grep -Fq "'POST /api/admin/image'" render-backend/legacy-routes.ts
+          grep -Fq "'POST /api/admin/video'" render-backend/legacy-routes.ts
+          grep -Fq "bytes.length > 30 * 1024 * 1024" render-backend/legacy-routes.ts
+          grep -Fq "app.use('/api/admin/video', express.json({ limit: '42mb' }))" render-backend/server.ts
           grep -Fq "firebaseStorage.bucket()" render-backend/legacy-routes.ts
           grep -Fq "firebaseStorageDownloadTokens" render-backend/legacy-routes.ts
           grep -Fq "bytes.length > 5 * 1024 * 1024" render-backend/legacy-routes.ts
@@ -225,6 +228,13 @@ jobs:
               exit 1
             fi
           done
+          # Portal campaign image and video uploads must require an admin session.
+          status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-admin-video.json -w '%{http_code}' -X POST "$base/api/admin/video" -H 'Content-Type: application/json' --data '{}')
+          if [ "$status" != "401" ]; then
+            cat /tmp/kb-admin-video.json
+            echo "::error::Expected the campaign video upload route to require an admin session (401), received HTTP $status."
+            exit 1
+          fi
           # Portal campaign image uploads must exist but remain admin-session protected.
           status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-admin-image.json -w '%{http_code}' -X POST "$base/api/admin/image" -H 'Content-Type: application/json' --data '{}')
           if [ "$status" != "401" ]; then
