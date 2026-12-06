@@ -228,7 +228,7 @@ function App() {
       })
       .finally(() => { if (active) setCustomerProfileLoading(false); });
     return () => { active = false; };
-  }, [firebaseUser?.uid, profileRefreshKey]);
+  }, [firebaseUser?.uid, firebaseUser?.phoneNumber, profileRefreshKey]);
   const [complaintType, setComplaintType] = useState('No internet');
   const [complaintText, setComplaintText] = useState('');
   const [complaintPhone, setComplaintPhone] = useState('');
@@ -663,7 +663,7 @@ function App() {
     };
     void loadFeeds();
     return () => { active = false; };
-  }, [firebaseUser?.uid, portalFeedsRefreshKey]);
+  }, [firebaseUser?.uid, firebaseUser?.phoneNumber, portalFeedsRefreshKey]);
 
   const readFileAsBase64 = (file: File) => new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
@@ -752,7 +752,7 @@ function App() {
       })
       .finally(() => { if (active) setComplaintTrackLoading(false); });
     return () => { active = false; };
-  }, [firebaseUser?.uid]);
+  }, [firebaseUser?.uid, firebaseUser?.phoneNumber]);
 
   const navItems: { label: Tab; icon: typeof Home }[] = [
     { label: 'Home', icon: Home },
