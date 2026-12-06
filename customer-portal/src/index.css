@@ -5843,6 +5843,11 @@ width: 56px;
 .notification-lookup > input { width:100%; min-width:0; box-sizing:border-box; padding:12px 13px; border:1px solid #dce4ef; border-radius:11px; background:#fbfcff; color:#24344e; font:inherit; font-size:13px; }
 .customer-notice-list { display:flex; flex-direction:column; gap:9px; margin-top:4px; }
 .customer-notice-item { display:flex; align-items:flex-start; gap:11px; padding:13px; border:1px solid #e2e9f3; border-radius:13px; background:#fbfcff; }
+.invoice-select-item { width:100%; color:inherit; text-align:left; cursor:pointer; }
+.invoice-select-item[aria-pressed='true'] { border-color:#3977ee; background:#f0f5ff; box-shadow:0 0 0 1px #3977ee inset; }
+.invoice-select-item > span:nth-child(2) { display:flex; flex:1; min-width:0; flex-direction:column; gap:5px; }
+.invoice-select-item > b:last-child { white-space:nowrap; }
+.request-tracker-signin { display:grid; gap:10px; }
 .customer-notice-icon { display:grid; flex:0 0 32px; width:32px; height:32px; place-items:center; border-radius:10px; background:#edf3ff; color:#3769c5; }
 .customer-notice-item > div { display:flex; flex:1; min-width:0; flex-direction:column; gap:5px; }
 .customer-notice-item b { color:#2b3d59; font-size:12px; }
