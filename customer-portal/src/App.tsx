@@ -880,7 +880,7 @@ function App() {
       {promoVideoUrl && (
         <section className="promo-video-card" aria-labelledby="discover-video-title">
           <div className="section-heading"><div><span className="eyebrow">DISCOVER K&amp;B</span><h2 id="discover-video-title">A closer look at K&amp;B NET SERVICE</h2></div></div>
-          <video controls playsInline preload="metadata" preload="metadata" poster="/media/kb-awards-original.webp">
+          <video controls playsInline preload="metadata" poster="/media/kb-awards-original.webp">
             <source src={promoVideoUrl} type="video/mp4" />
             Your browser does not support HTML video.
           </video>
