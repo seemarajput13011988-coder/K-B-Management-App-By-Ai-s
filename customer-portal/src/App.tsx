@@ -1,0 +1,1929 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { onAuthStateChanged, RecaptchaVerifier, signInWithPhoneNumber, signOut, updateProfile, type ConfirmationResult, type User } from 'firebase/auth';
+import { customerAuth, persistCustomerSession } from './lib/firebaseAuth';
+import { api } from './lib/api';
+import { plans, money, heroImages, getSeasonalFestival, getCustomerGreeting, type Plan } from './data/catalog';
+import PlanCard from './components/PlanCard';
+import AdminStudio from './components/AdminStudio';
+import { defaultPortalContent, type PortalContent } from './data/portalContent';
+import SiteHeader from './components/SiteHeader';
+import { LanguageLayer, type Language } from './i18n/LanguageLayer';
+import {
+  Wifi,
+  Home,
+  Router,
+  Compass,
+  Headphones,
+  UserRound,
+  Bell,
+  ChevronRight,
+  ArrowUpRight,
+  Zap,
+  ShieldCheck,
+  ReceiptText,
+  CircleHelp,
+  MessageCircle,
+  Camera,
+  Upload,
+  CheckCircle2,
+  Signal,
+  X,
+  LockKeyhole,
+  Sparkles,
+  Phone,
+  Globe,
+  RefreshCw,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Ticket,
+  Sun,
+  Moon,
+} from 'lucide-react';
+
+type Tab = 'Home' | 'My Connection' | 'Explore' | 'Support' | 'Account';
+type RequestTrackResult = {
+  requestId: string;
+  plan: string;
+  status: string;
+  createdAt: string;
+  appointmentAt: string | null;
+  paymentStatus: string;
+  invoiceReady: boolean;
+  timeline: { status: string; at: string }[];
+};
+
+type CustomerNotice = { id: string; title: string; message: string; type: string; createdAt: string; read: boolean };
+
+type CustomerInvoice = {
+  invoiceNumber: string;
+  customerName: string;
+  customerPhone: string;
+  customerAddress: string;
+  planName: string;
+  period: string;
+  issuedAt: string;
+  dueDate: string;
+  amount: number;
+  paidAmount: number;
+  status: string;
+  paymentStatus: string;
+};
+
+type Modal =
+  | null
+  | 'login'
+  | 'renew'
+  | 'booking'
+  | 'complaint'
+  | 'plan'
+  | 'notifications'
+  | 'payments'
+  | 'faq'
+  | 'advisor'
+  | 'callback'
+  | 'terms'
+  | 'admin';
+
+function App() {
+  const [language,setLanguage]=useState<Language>(()=>{const saved=window.localStorage.getItem('kb-customer-language');return saved==='hi'||saved==='gu'?saved:'en';});
+  useEffect(() => { document.documentElement.lang = language; }, [language]);
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(customerAuth, user => {
+      setFirebaseUser(user);
+      if (user?.phoneNumber?.startsWith('+91')) {
+        const verifiedMobile = user.phoneNumber.slice(3);
+        setPhone(verifiedMobile);
+        setBookingPhone(verifiedMobile);
+        setRenewPhone(verifiedMobile);
+        setComplaintPhone(verifiedMobile);
+        setTrackPhone(verifiedMobile);
+        setInvoicePhone(verifiedMobile);
+        setNoticePhone(verifiedMobile);
+        setComplaintTrackPhoneInput(verifiedMobile);
+      }
+      if (user?.displayName) {
+        const [given, ...family] = user.displayName.split(' ');
+        setFirstName(given || '');
+        setLastName(family.join(' '));
+      }
+    });
+    return () => {
+      unsubscribe();
+      recaptchaVerifierRef.current?.clear();
+      recaptchaVerifierRef.current = null;
+    };
+  }, []);
+  const [tab, setTab] = useState<Tab>('Home');
+  const [modal, setModal] = useState<Modal>(() => window.location.hash.startsWith('#admin-sso=') ? 'admin' : null);
+  const [managementHandoffToken] = useState(() => {
+    const hash = window.location.hash;
+    if (!hash.startsWith('#admin-sso=')) return '';
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    try { return decodeURIComponent(hash.slice('#admin-sso='.length)); } catch { return ''; }
+  });
+  const [registerMode, setRegisterMode] = useState(false);
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [selectedPlan, setSelectedPlan] = useState(plans[0]);
+  const [phone, setPhone] = useState('');
+  const [otpConfirmation, setOtpConfirmation] = useState<ConfirmationResult | null>(null);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpError, setOtpError] = useState('');
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
+  const [complaintType, setComplaintType] = useState('No internet');
+  const [complaintText, setComplaintText] = useState('');
+  const [complaintPhone, setComplaintPhone] = useState('');
+  const [complaintPhoto, setComplaintPhoto] = useState<File | null>(null);
+  const [photoName, setPhotoName] = useState('');
+  const [complaintSent, setComplaintSent] = useState(false);
+  const [complaintSubmitting, setComplaintSubmitting] = useState(false);
+  const [complaintMessage, setComplaintMessage] = useState('');
+  const [complaintTicketReference, setComplaintTicketReference] = useState('');
+  const [complaintTrackingCode, setComplaintTrackingCode] = useState('');
+  const [complaintTrackReferenceInput, setComplaintTrackReferenceInput] = useState('');
+  const [complaintTrackCodeInput, setComplaintTrackCodeInput] = useState('');
+  const [complaintTrackPhoneInput, setComplaintTrackPhoneInput] = useState('');
+  const [complaintTrackResult, setComplaintTrackResult] = useState<{ ticketReference: string; status: string; subject: string; createdAt: string; updatedAt: string | null; resolvedAt: string | null } | null>(null);
+  const [complaintTrackError, setComplaintTrackError] = useState('');
+  const [complaintTrackLoading, setComplaintTrackLoading] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('Recommended');
+  const [bookingStep, setBookingStep] = useState(1);
+  const [bookingFullName, setBookingFullName] = useState('');
+  const [bookingPhone, setBookingPhone] = useState('');
+
+  const [bookingState, setBookingState] = useState('');
+  const [bookingCity, setBookingCity] = useState('');
+  const [bookingPincode, setBookingPincode] = useState('');
+  const [bookingAddress, setBookingAddress] = useState('');
+  const [bookingMessage, setBookingMessage] = useState('');
+  const [bookingTermsAccepted, setBookingTermsAccepted] = useState(false);
+  const [renewPhone, setRenewPhone] = useState('');
+  const [renewPlanId, setRenewPlanId] = useState('');
+  const [renewSubmitting, setRenewSubmitting] = useState(false);
+  const [renewSubmitted, setRenewSubmitted] = useState(false);
+  const [renewMessage, setRenewMessage] = useState('');
+  const [faqOpen, setFaqOpen] = useState(0);
+  const [advisorMessages, setAdvisorMessages] = useState<{ role: 'user' | 'assistant'; content: string }[]>([
+    { role: 'assistant', content: 'Hi! I can help find a suitable K&B plan. First, how many people and devices usually use your internet at the same time?' }
+  ]);
+  const [advisorInput, setAdvisorInput] = useState('');
+  const [advisorLoading, setAdvisorLoading] = useState(false);
+  const [appearance, setAppearance] = useState<'light' | 'dark'>('light');
+  const [heroImageIndex, setHeroImageIndex] = useState(0);
+  const [floatingOfferDismissed, setFloatingOfferDismissed] = useState(false);
+  const [portalContent, setPortalContent] = useState<PortalContent>(() => ({ ...defaultPortalContent, plans: [] }));
+  const [planSource, setPlanSource] = useState<'loading' | 'management-nexus' | 'unavailable'>('loading');
+  const [bookingSubmitting, setBookingSubmitting] = useState(false);
+  const [bookingRequestSubmitted, setBookingRequestSubmitted] = useState(false);
+  const [bookingRequestId, setBookingRequestId] = useState('');
+  const [trackRequestId, setTrackRequestId] = useState('');
+  const [trackPhone, setTrackPhone] = useState('');
+  const [trackingRequest, setTrackingRequest] = useState(false);
+  const [trackedRequest, setTrackedRequest] = useState<RequestTrackResult | null>(null);
+  const [trackError, setTrackError] = useState('');
+  const [invoiceRequestId, setInvoiceRequestId] = useState('');
+  const [invoicePhone, setInvoicePhone] = useState('');
+  const [invoiceLoading, setInvoiceLoading] = useState(false);
+  const [customerInvoice, setCustomerInvoice] = useState<CustomerInvoice | null>(null);
+  const [invoiceError, setInvoiceError] = useState('');
+  const [noticeRequestId, setNoticeRequestId] = useState('');
+  const [noticePhone, setNoticePhone] = useState('');
+  const [noticeLoading, setNoticeLoading] = useState(false);
+  const [customerNotices, setCustomerNotices] = useState<CustomerNotice[]>([]);
+  const [noticeLookupError, setNoticeLookupError] = useState('');
+  const portalImages = portalContent.heroImages.length ? portalContent.heroImages : defaultPortalContent.heroImages;
+  const portalPlans = portalContent.plans.filter(plan => plan.active !== false);
+  const featuredPlan = portalPlans.find(plan => plan.featured) || portalPlans[0];
+
+  useEffect(() => {
+    const imageTimer = window.setInterval(() => {
+      setHeroImageIndex(current => (current + 1) % Math.max(portalImages.length, 1));
+    }, 4600);
+    return () => window.clearInterval(imageTimer);
+  }, [portalImages.length]);
+
+  useEffect(() => {
+    let active = true;
+    api.get('/api/portal/plans').then(response => {
+      if (!active) return;
+      const items = Array.isArray(response.data?.items) ? response.data.items as Plan[] : [];
+      setPortalContent({ ...defaultPortalContent, plans: items });
+      setPlanSource('management-nexus');
+      if (items.length) {
+        setSelectedPlan(current => items.find(plan => plan.id === current.id) || items[0]);
+      }
+    }).catch(() => {
+      if (active) { setPortalContent(current => ({ ...current, plans: [] })); setPlanSource('unavailable'); }
+    });
+    return () => { active = false; };
+  }, []);
+  const [festival, setFestival] = useState('auto');
+  const [clockNow, setClockNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setClockNow(new Date()), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const activeFestival = festival === 'auto' ? getSeasonalFestival(clockNow) : festival;
+  const customerGreeting = getCustomerGreeting(clockNow, [firstName, lastName].filter(Boolean).join(' '));
+  const todayLabel = new Intl.DateTimeFormat('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'Asia/Kolkata'
+  }).format(clockNow).toUpperCase();
+  const visiblePlans = useMemo(() => {
+    const filtered = portalPlans.filter(p =>
+      p.name.toLowerCase().includes(search.toLowerCase())
+    );
+    return filter === 'Price: low to high'
+      ? [...filtered].sort((a, b) => a.price - b.price)
+      : filtered;
+  }, [portalPlans, search, filter]);
+
+  const toast = (message: string) => {
+    setNotice(message);
+    window.setTimeout(() => setNotice(''), 3000);
+  };
+
+  const sendCustomerOtp = async () => {
+    if (otpSending) return;
+    if (registerMode && !firstName.trim()) { toast('Please enter your first name.'); return; }
+    if (registerMode && !lastName.trim()) { toast('Please enter your last name.'); return; }
+    if (!/^\\d{10}$/.test(phone)) { toast('Enter a valid 10-digit Indian mobile number.'); return; }
+    setOtpSending(true);
+    setOtpError('');
+    try {
+      await persistCustomerSession();
+      if (!recaptchaVerifierRef.current) {
+        recaptchaVerifierRef.current = new RecaptchaVerifier(customerAuth, 'recaptcha-container', {
+          size: 'normal',
+          'expired-callback': () => setOtpError('The security check expired. Please complete it again.')
+        });
+      }
+      const result = await signInWithPhoneNumber(customerAuth, '+91' + phone, recaptchaVerifierRef.current);
+      setOtpConfirmation(result);
+      setOtpCode('');
+      toast('Firebase sent a verification code to +91 ' + phone + '.');
+    } catch (error) {
+      recaptchaVerifierRef.current?.clear();
+      recaptchaVerifierRef.current = null;
+      const code = typeof error === 'object' && error && 'code' in error ? String((error as {code?:unknown}).code) : '';
+      const messages: Record<string,string> = {
+        'auth/operation-not-allowed': 'Phone sign-in is not enabled in the K&B Firebase project yet.',
+        'auth/unauthorized-domain': 'This website domain is not authorised for Firebase Phone Authentication.',
+        'auth/invalid-phone-number': 'Firebase rejected this mobile number. Check the 10 digits and try again.',
+        'auth/too-many-requests': 'Firebase temporarily limited SMS requests. Please wait before trying again.',
+        'auth/quota-exceeded': 'The Firebase SMS quota has been reached. Please contact the project administrator.',
+        'auth/captcha-check-failed': 'The security check failed. Refresh the page and try again.',
+        'auth/network-request-failed': 'Network error while contacting Firebase. Check your internet connection.',
+      };
+      setOtpError(messages[code] || 'Firebase could not send the verification SMS. ' + (code || 'Please check Firebase Authentication settings.'));
+    } finally {
+      setOtpSending(false);
+    }
+  };
+
+  const verifyCustomerOtp = async () => {
+    if (!otpConfirmation || otpVerifying) return;
+    if (!/^\\d{6}$/.test(otpCode.trim())) { setOtpError('Enter the 6-digit code sent by SMS.'); return; }
+    setOtpVerifying(true);
+    setOtpError('');
+    try {
+      const credential = await otpConfirmation.confirm(otpCode.trim());
+      if (registerMode) {
+        await updateProfile(credential.user, { displayName: [firstName.trim(), lastName.trim()].filter(Boolean).join(' ') });
+      }
+      setFirebaseUser(credential.user);
+      const verifiedMobile = (credential.user.phoneNumber || '').replace(/^\+91/, '').replace(/\D/g, '').slice(-10);
+      if (verifiedMobile) {
+        setPhone(verifiedMobile);
+        setBookingPhone(verifiedMobile);
+        setRenewPhone(verifiedMobile);
+        setComplaintPhone(verifiedMobile);
+        setTrackPhone(verifiedMobile);
+        setInvoicePhone(verifiedMobile);
+        setNoticePhone(verifiedMobile);
+        setComplaintTrackPhoneInput(verifiedMobile);
+      }
+      setOtpConfirmation(null);
+      setOtpCode('');
+      setOtpError('');
+      setModal(null);
+      toast('Your mobile number is verified with Firebase.');
+    } catch (error) {
+      const code = typeof error === 'object' && error && 'code' in error ? String((error as {code?:unknown}).code) : '';
+      setOtpError(code === 'auth/invalid-verification-code' || code === 'auth/code-expired'
+        ? 'That code is incorrect or expired. Request a new code and try again.'
+        : 'Firebase could not verify this code. Please try again.');
+    } finally {
+      setOtpVerifying(false);
+    }
+  };
+
+  const signOutCustomer = async () => {
+    await signOut(customerAuth);
+    setFirebaseUser(null);
+    setOtpConfirmation(null);
+    setOtpCode('');
+    setModal(null);
+    toast('You have signed out.');
+  };
+
+  const requireVerifiedCustomer = (submittedPhone?: string) => {
+    if (!firebaseUser?.phoneNumber) {
+      setModal('login');
+      toast('Verify your mobile number with SMS OTP before continuing.');
+      return false;
+    }
+    const verifiedMobile = firebaseUser.phoneNumber.replace(/^\+91/, '').replace(/\D/g, '').slice(-10);
+    if (submittedPhone && submittedPhone.replace(/\D/g, '').slice(-10) !== verifiedMobile) {
+      toast('Use the same mobile number that you verified with Firebase OTP.');
+      return false;
+    }
+    return true;
+  };
+
+  const sendAdvisorMessage = async (suggestedMessage?: string) => {
+    const message = (suggestedMessage ?? advisorInput).trim();
+    if (!message || advisorLoading) return;
+    const nextMessages = [...advisorMessages, { role: 'user' as const, content: message }];
+    setAdvisorMessages(nextMessages);
+    setAdvisorInput('');
+    setAdvisorLoading(true);
+    try {
+      const response = await api.post('/api/ai/assist', {
+        mode: 'customer',
+        message
+      });
+      const reply = typeof response.data?.answer === 'string'
+        ? response.data.answer
+        : 'I could not prepare a recommendation just now. Please try again.';
+      setAdvisorMessages(current => [...current, { role: 'assistant', content: reply }]);
+    } catch (error) {
+      const selfHostedModelOffline = error instanceof Error && /not connected|self-hosted AI model/i.test(error.message);
+      setAdvisorMessages(current => [...current, {
+        role: 'assistant',
+        content: selfHostedModelOffline
+          ? 'K&B’s own AI model server is not connected yet. K&B AI does not use an OpenAI API key; please contact K&B support until its private model server is online.'
+          : 'The plan advisor is temporarily unavailable. Please try again in a moment.'
+      }]);
+    } finally {
+      setAdvisorLoading(false);
+    }
+  };
+
+  const openPlan = (plan: Plan) => {
+    setSelectedPlan(plan);
+    setBookingStep(1);
+    setBookingTermsAccepted(false);
+    setBookingRequestSubmitted(false);
+    setBookingRequestId('');
+    setModal('booking');
+  };
+
+  const submitPlanChangeRequest = async () => {
+    if (!requireVerifiedCustomer(renewPhone)) return;
+    if (!/^[0-9]{10}$/.test(renewPhone)) {
+      setRenewMessage('Enter a valid 10-digit mobile number.');
+      return;
+    }
+    if (planSource !== 'management-nexus' || !portalPlans.some(plan => plan.id === renewPlanId)) {
+      setRenewMessage('The live K&B plan catalogue is unavailable. Please try again shortly.');
+      return;
+    }
+    setRenewSubmitting(true);
+    setRenewMessage('');
+    try {
+      const response = await api.post('/api/portal/plan-change-requests', { phone: renewPhone, planId: renewPlanId });
+      if (response.data?.accepted !== true) throw new Error('K&B could not accept the request just now. Please try again.');
+      setRenewSubmitted(true);
+      setRenewMessage('If this mobile number matches an active K&B connection, the plan-change request has been received for review. K&B will contact you to verify the account and confirm the next steps. No plan has been changed and no payment has been collected.');
+    } catch (error) {
+      setRenewMessage(error instanceof Error ? error.message : 'Could not submit the plan-change request. Please try again.');
+    } finally {
+      setRenewSubmitting(false);
+    }
+  };
+
+  const submitConnectionRequest = async () => {
+    if (!requireVerifiedCustomer(bookingPhone)) return;
+    if (planSource !== 'management-nexus' || !portalPlans.some(plan => plan.id === selectedPlan.id)) {
+      toast('The live K&B plan catalogue is not available yet. Please wait for plans to load before submitting.');
+      return;
+    }
+    if (!bookingTermsAccepted) {
+      toast('Please review and acknowledge the K&B terms first.');
+      return;
+    }
+    setBookingSubmitting(true);
+    try {
+      const response = await api.post('/api/portal/connection-requests', {
+        name: bookingFullName.trim(),
+        phone: bookingPhone,
+        state: bookingState.trim(),
+        city: bookingCity.trim(),
+        pincode: bookingPincode,
+        address: bookingAddress.trim(),
+        planId: selectedPlan.id,
+        notes: bookingMessage.trim(),
+      });
+      const submittedRequestId = String(response.data?.requestId || '');
+      setBookingRequestId(submittedRequestId);
+      if (submittedRequestId) {
+        setTrackRequestId(submittedRequestId);
+        setTrackPhone(bookingPhone);
+        setTrackedRequest(null);
+        setTrackError('');
+      }
+      setBookingRequestSubmitted(true);
+      setBookingTermsAccepted(false);
+      toast('Your request has been sent to K&B for review.');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Could not submit your request. Please try again.');
+    } finally {
+      setBookingSubmitting(false);
+    }
+  };
+
+  const trackConnectionRequest = async () => {
+    if (!requireVerifiedCustomer(trackPhone)) return;
+    const requestId = trackRequestId.trim();
+    const mobile = trackPhone.replace(/\D/g, '').slice(0, 10);
+    if (!/^[A-Za-z0-9_-]{15,128}$/.test(requestId) || !/^\d{10}$/.test(mobile)) {
+      setTrackError('Enter the request reference and the same 10-digit mobile number used when booking.');
+      setTrackedRequest(null);
+      return;
+    }
+    setTrackingRequest(true);
+    setTrackError('');
+    setTrackedRequest(null);
+    try {
+      const response = await api.post('/api/portal/connection-requests/track', { requestId, phone: mobile });
+      const data = response.data as RequestTrackResult;
+      if (!data?.requestId || !Array.isArray(data.timeline)) throw new Error('The tracking response was incomplete.');
+      setTrackedRequest(data);
+    } catch (error) {
+      setTrackError(error instanceof Error ? error.message : 'We could not verify this request. Check the details and try again.');
+    } finally {
+      setTrackingRequest(false);
+    }
+  };
+
+  const lookupCustomerInvoice = async () => {
+    if (!requireVerifiedCustomer(invoicePhone)) return;
+    const requestId = invoiceRequestId.trim();
+    const mobile = invoicePhone.replace(/\D/g, '').slice(0, 10);
+    if (!/^[A-Za-z0-9_-]{15,128}$/.test(requestId) || !/^\d{10}$/.test(mobile)) {
+      setInvoiceError('Enter the request reference and the same 10-digit mobile number used when booking.');
+      setCustomerInvoice(null);
+      return;
+    }
+    setInvoiceLoading(true);
+    setInvoiceError('');
+    setCustomerInvoice(null);
+    try {
+      const response = await api.post('/api/portal/invoices/lookup', { requestId, phone: mobile });
+      const data = response.data as CustomerInvoice;
+      if (!data?.invoiceNumber || data.paymentStatus !== 'Paid') throw new Error('The invoice response could not be verified.');
+      setCustomerInvoice(data);
+    } catch (error) {
+      setInvoiceError(error instanceof Error ? error.message : 'We could not find a confirmed invoice. Please check the details and try again.');
+    } finally {
+      setInvoiceLoading(false);
+    }
+  };
+
+  const lookupCustomerNotifications = async () => {
+    if (!requireVerifiedCustomer(noticePhone)) return;
+    const requestId = noticeRequestId.trim();
+    const mobile = noticePhone.replace(/\D/g, '').slice(0, 10);
+    if (!/^[A-Za-z0-9_-]{15,128}$/.test(requestId) || !/^\d{10}$/.test(mobile)) {
+      setNoticeLookupError('Enter the request reference and the same 10-digit mobile number used when booking.');
+      setCustomerNotices([]);
+      return;
+    }
+    setNoticeLoading(true);
+    setNoticeLookupError('');
+    setCustomerNotices([]);
+    try {
+      const response = await api.post('/api/portal/notifications/lookup', { requestId, phone: mobile });
+      setCustomerNotices(Array.isArray(response.data?.items) ? response.data.items as CustomerNotice[] : []);
+    } catch (error) {
+      setNoticeLookupError(error instanceof Error ? error.message : 'We could not load your updates. Please check the details and try again.');
+    } finally {
+      setNoticeLoading(false);
+    }
+  };
+
+  const readFileAsBase64 = (file: File) => new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const value = typeof reader.result === 'string' ? reader.result : '';
+      const comma = value.indexOf(',');
+      if (comma < 0) reject(new Error('The selected photo could not be read.'));
+      else resolve(value.slice(comma + 1));
+    };
+    reader.onerror = () => reject(new Error('The selected photo could not be read.'));
+    reader.readAsDataURL(file);
+  });
+
+  const submitComplaint = async () => {
+    if (!requireVerifiedCustomer(complaintPhone)) return;
+    if (!/^\d{10}$/.test(complaintPhone)) {
+      toast('Enter the registered 10-digit mobile number.');
+      return;
+    }
+    if (!complaintText.trim()) {
+      toast('Please describe your issue.');
+      return;
+    }
+    if (!complaintPhoto) {
+      toast('Please attach a router or modem photo.');
+      return;
+    }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(complaintPhoto.type) || complaintPhoto.size > 2 * 1024 * 1024) {
+      toast('Choose a JPG, PNG or WebP photo up to 2 MB.');
+      return;
+    }
+    setComplaintSubmitting(true);
+    setComplaintMessage('');
+    try {
+      const dataBase64 = await readFileAsBase64(complaintPhoto);
+      const response = await api.post('/api/portal/complaints', {
+        phone: complaintPhone,
+        subject: complaintType,
+        details: complaintText.trim(),
+        fileName: complaintPhoto.name,
+        mimeType: complaintPhoto.type,
+        dataBase64
+      });
+      setComplaintMessage(String(response.data?.message || 'Your support request was submitted.'));
+      setComplaintTicketReference(String(response.data?.ticketReference || ''));
+      setComplaintTrackingCode(String(response.data?.trackingCode || ''));
+      setComplaintSent(true);
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Your support request could not be submitted. Please try again.');
+    } finally {
+      setComplaintSubmitting(false);
+    }
+  };
+
+
+  const trackCustomerComplaint = async () => {
+    if (!requireVerifiedCustomer(complaintTrackPhoneInput)) return;
+    const ticketReference = complaintTrackReferenceInput.trim();
+    const trackingCode = complaintTrackCodeInput.trim();
+    const mobile = complaintTrackPhoneInput.replace(/\D/g, '').slice(0, 10);
+    if (!/^[A-Za-z0-9_-]{15,128}$/.test(ticketReference) || !/^[A-Za-z0-9_-]{24,64}$/.test(trackingCode) || !/^\d{10}$/.test(mobile)) {
+      setComplaintTrackError('Enter the ticket reference, private tracking code and registered 10-digit mobile number.');
+      setComplaintTrackResult(null);
+      return;
+    }
+    setComplaintTrackLoading(true);
+    setComplaintTrackError('');
+    setComplaintTrackResult(null);
+    try {
+      const response = await api.post('/api/portal/complaints/track', { ticketReference, trackingCode, phone: mobile });
+      const result = response.data;
+      if (!result?.ticketReference || !result?.status) throw new Error('The support tracking response could not be verified.');
+      setComplaintTrackResult(result);
+    } catch (error) {
+      setComplaintTrackError(error instanceof Error ? error.message : 'We could not verify this ticket. Check the details and try again.');
+    } finally {
+      setComplaintTrackLoading(false);
+    }
+  };
+
+  const navItems: { label: Tab; icon: typeof Home }[] = [
+    { label: 'Home', icon: Home },
+    { label: 'My Connection', icon: Router },
+    { label: 'Explore', icon: Compass },
+    { label: 'Support', icon: Headphones },
+    { label: 'Account', icon: UserRound },
+  ];
+
+  const HomeScreen = () => (
+    <div className="screen-stack">
+      {planSource === 'unavailable' && <div className="integration-notice" role="status"><ShieldCheck size={16} /><span>Live K&amp;B plans could not be loaded. We are not showing cached or sample prices. Please refresh or contact K&amp;B before submitting a connection request.</span></div>}
+      <section className="welcome-row">
+        <div>
+          <span className="eyebrow">{todayLabel}</span>
+          <h1>
+            {customerGreeting} <span>✦</span>
+          </h1>
+          <p>Explore your K&B customer portal.</p>
+        </div>
+        <div className="welcome-art">
+          <div className="orbit orbit-one" />
+          <div className="orbit orbit-two" />
+          <Wifi size={58} />
+          <span className="art-dot d1" />
+          <span className="art-dot d2" />
+        </div>
+      </section>
+      <section className="hero-card">
+        <div className="hero-copy">
+          <span className="hero-label">
+            <i /> YOUR K&B PORTAL PREVIEW
+          </span>
+          <h2>
+            Fast internet.
+            <br />
+            <span>More possibilities.</span>
+          </h2>
+          <p>Stay connected to everything that matters.</p>
+          <button
+            className="white-button"
+            onClick={() => setTab('My Connection')}
+          >
+            View my connection <ChevronRight size={17} />
+          </button>
+        </div>
+        <div className="hero-visual">
+          <div className="hero-photo">
+            <img
+              key={heroImageIndex}
+              src={portalImages[heroImageIndex % portalImages.length]?.src || heroImages[0]}
+              alt="K&B home internet, fiber and network technology"
+            />
+          </div>
+          <div className="hero-floating-image float-router" aria-hidden="true">
+            <img
+              src="https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=300&q=75"
+              alt=""
+            />
+          </div>
+          <div className="hero-floating-image float-network" aria-hidden="true">
+            <img
+              src="https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=300&q=75"
+              alt=""
+            />
+          </div>
+          <div className="wifi-rings">
+            <Wifi size={54} />
+          </div>
+          <div className="speed-chip">
+            <Zap size={14} /> {featuredPlan?.speed || 'Fiber broadband'}
+          </div>
+          <span className="spark s1">✦</span>
+          <span className="spark s2">✧</span>
+        </div>
+      </section>
+      <section className="recognition-card" aria-labelledby="recognition-title">
+        <div className="recognition-copy">
+          <span className="eyebrow">K&amp;B MILESTONES</span>
+          <h2 id="recognition-title">Built through trust and recognition.</h2>
+          <p>These are original photographs of K&amp;B’s framed appreciation and recognition certificates, shared by the K&amp;B team.</p>
+          <span className="recognition-caption"><ShieldCheck size={15} /> Original K&amp;B certificate photograph</span>
+        </div>
+        <div className="recognition-photo">
+          <img src="/media/kb-awards-original.webp" alt="Original K&B NET SERVICE photograph showing five framed appreciation and recognition certificates" loading="lazy" />
+        </div>
+      </section>
+      {portalContent.promo.active && (
+        <section className="kb-offer-banner">
+          <span className="kb-offer-icon"><Sparkles size={25} /></span>
+          <div className="kb-offer-copy">
+            <span>{portalContent.promo.badge}</span>
+            <h2>{portalContent.promo.title}</h2>
+            <p>{portalContent.promo.body}</p>
+          </div>
+          <button onClick={() => setTab('Explore')}>{portalContent.promo.cta} <ArrowUpRight size={16} /></button>
+        </section>
+      )}
+      <section className="partner-network-card" aria-labelledby="partner-network-title">
+        <div>
+          <span className="eyebrow">NETWORK ECOSYSTEM</span>
+          <h2 id="partner-network-title">Connectivity through established network partners.</h2>
+          <p>K&amp;B works with multiple broadband and network providers to support service availability across its coverage areas.</p>
+        </div>
+        <img src="/media/kb-network-partners.webp" alt="BSNL, One Broadband, RailTel and Tikona network partner logos" loading="lazy" />
+      </section>
+      {import.meta.env.VITE_KB_PROMO_VIDEO_URL && (
+        <section className="promo-video-card" aria-labelledby="discover-video-title">
+          <div className="section-heading">
+            <div><span className="eyebrow">DISCOVER K&amp;B</span><h2 id="discover-video-title">A closer look at K&amp;B NET SERVICE</h2></div>
+          </div>
+          <video controls playsInline preload="metadata" poster="/media/kb-awards-original.webp">
+            <source src={import.meta.env.VITE_KB_PROMO_VIDEO_URL} type="video/mp4" />
+            Your browser does not support HTML video.
+          </video>
+        </section>
+      )}
+      <section className="quick-grid">
+        <button className="quick-card" onClick={() => { setRenewPhone(''); setRenewPlanId(portalPlans[0]?.id || ''); setRenewSubmitted(false); setRenewMessage(''); setModal('renew'); }}>
+          <span className="quick-icon violet">
+            <RefreshCw />
+          </span>
+          <b>Request plan change</b>
+          <small>Ask K&amp;B about another plan</small>
+          <ChevronRight size={17} />
+        </button>
+        <button className="quick-card" onClick={() => setModal('complaint')}>
+          <span className="quick-icon blue">
+            <MessageCircle />
+          </span>
+          <b>Raise complaint</b>
+          <small>We’re here to help</small>
+          <ChevronRight size={17} />
+        </button>
+        <button className="quick-card" onClick={() => setModal('payments')}>
+          <span className="quick-icon green">
+            <ReceiptText />
+          </span>
+          <b>Invoices</b>
+          <small>After K&amp;B confirms payment</small>
+          <ChevronRight size={17} />
+        </button>
+        <button className="quick-card" onClick={() => setModal('booking')}>
+          <span className="quick-icon orange">
+            <Plus />
+          </span>
+          <b>New connection</b>
+          <small>Bring K&B to your home</small>
+          <ChevronRight size={17} />
+        </button>
+      </section>
+      <section className="section-block">
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">YOUR SUBSCRIPTION</span>
+            <h2>Connection overview</h2>
+          </div>
+          <button className="text-link" onClick={() => setTab('My Connection')}>
+            See details <ChevronRight size={16} />
+          </button>
+        </div>
+        <div className="invoice-empty-state">
+          <span className="quick-icon blue"><Router size={24} /></span>
+          <h3>Your connection details will appear here</h3>
+          <p>{firebaseUser ? 'Your mobile number is verified. K&B will link your confirmed service record before showing plan, renewal or usage information.' : 'Verify your mobile number to begin a secure account session. No sample customer ID, plan, renewal date or usage is presented as real account information.'}</p>
+          <button className="primary-button" onClick={() => setModal('login')}>Verify mobile <ChevronRight size={16} /></button>
+        </div>
+      </section>
+      <section className="section-block">
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">MADE FOR YOUR HOME</span>
+            <h2>Popular plans</h2>
+          </div>
+          <button className="text-link" onClick={() => setTab('Explore')}>
+            Explore all <ChevronRight size={16} />
+          </button>
+        </div>
+        <div className="plans-grid">
+          {portalPlans.length ? (portalPlans.filter(plan => plan.featured).length ? portalPlans.filter(plan => plan.featured) : portalPlans).slice(0, 3).map(p => (
+            <PlanCard key={p.id} plan={p} onSelect={openPlan} />
+          )) : <div className="invoice-empty-state"><h3>{planSource === 'loading' ? 'Loading current K&B plans…' : planSource === 'unavailable' ? 'Live plans are temporarily unavailable' : 'No active plans are currently published'}</h3><p>{planSource === 'loading' ? 'Getting the latest plan prices and availability from K&B Management Nexus.' : planSource === 'unavailable' ? 'Plan prices and availability must come directly from K&B Management Nexus. Please try again shortly.' : 'Please contact K&B to confirm when the next plan will be available.'}</p></div>}
+        </div>
+      </section>
+      <section className="promo-banner">
+        <div className="promo-icon">
+          <Sparkles />
+        </div>
+        <div>
+          <span>THE K&B EXPERIENCE</span>
+          <h3>Need a faster connection?</h3>
+          <p>Find a plan that fits your streaming, gaming and work.</p>
+        </div>
+        <div className="promo-actions">
+          <button onClick={() => setTab('Explore')}>
+            Explore plans <ArrowUpRight size={16} />
+          </button>
+          <button className="advisor-promo-button" onClick={() => setModal('advisor')}>
+            Ask K&B AI <Sparkles size={16} />
+          </button>
+        </div>
+        <div className="promo-photo">
+          <img
+            src="https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=900&q=85"
+            alt="High-speed internet network equipment"
+          />
+          <span>POWERED BY FIBER</span>
+        </div>
+      </section>
+    </div>
+  );
+
+  const ConnectionScreen = () => (
+    <div className="screen-stack">
+      <div className="page-title">
+        <span className="eyebrow">YOUR K&B ACCOUNT</span>
+        <h1>My Connection</h1>
+        <p>Your verified service details and request updates will appear here.</p>
+      </div>
+      <div className="invoice-empty-state">
+        <span className="quick-icon blue"><Router size={24} /></span>
+        <h3>No verified connection is linked yet</h3>
+        <p>{firebaseUser ? 'Your mobile number is verified, but a matching K&B service record has not been linked yet. We will show your plan, installation address, router information, data usage and subscription history only after the service record is confirmed.' : 'Verify your mobile number to begin a secure account session. We will show your real plan, installation address, router information, data usage and subscription history only after the service record is confirmed.'}</p>
+        <button className="primary-button" onClick={() => setModal('login')}>Verify mobile <ChevronRight size={16} /></button>
+      </div>
+      <section className="request-tracker-card" aria-labelledby="request-tracker-title">
+        <div className="request-tracker-heading">
+          <span className="quick-icon violet"><Ticket size={22} /></span>
+          <div>
+            <span className="eyebrow">CONNECTION REQUEST</span>
+            <h2 id="request-tracker-title">Track your request</h2>
+          </div>
+        </div>
+        <p>Enter the request reference shown after submission and the same mobile number used in your request.</p>
+        <label htmlFor="track-request-id">Request reference</label>
+        <input id="track-request-id" value={trackRequestId} onChange={event => { setTrackRequestId(event.target.value.trim().slice(0, 128)); setTrackError(''); }} placeholder="Paste your request reference" autoComplete="off" />
+        <label htmlFor="track-request-phone">Registered mobile number</label>
+        <div className="phone-input">
+          <span>🇮🇳 +91</span>
+          <input id="track-request-phone" className="phone-number-field" type="tel" inputMode="numeric" autoComplete="tel-national" value={trackPhone} onChange={event => { setTrackPhone(event.target.value.replace(/\D/g, '').slice(0, 10)); setTrackError(''); }} placeholder="10-digit mobile number" />
+        </div>
+        <button className="primary-button full" type="button" disabled={trackingRequest} onClick={() => void trackConnectionRequest()}>
+          {trackingRequest ? 'Checking request…' : 'Track request'} <ChevronRight size={16} />
+        </button>
+        {trackError && <p className="request-tracker-error" role="alert">{trackError}</p>}
+        {trackedRequest && (
+          <div className="request-tracker-result" aria-live="polite">
+            <div className="request-tracker-status">
+              <div><small>REQUEST STATUS</small><b>{trackedRequest.status}</b></div>
+              <span>{trackedRequest.requestId.slice(-8).toUpperCase()}</span>
+            </div>
+            {trackedRequest.plan && <p><b>Selected plan:</b> {trackedRequest.plan}</p>}
+            {trackedRequest.appointmentAt && <p><b>Appointment:</b> {new Date(trackedRequest.appointmentAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</p>}
+            <ol className="request-tracker-timeline">
+              {trackedRequest.timeline.map((event, index) => (
+                <li key={event.status + event.at + index}>
+                  <span className="request-tracker-dot" />
+                  <div><b>{event.status}</b><small>{new Date(event.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</small></div>
+                </li>
+              ))}
+            </ol>
+            <div className="request-tracker-footer">
+              <span>{trackedRequest.invoiceReady ? 'Invoice ready' : trackedRequest.paymentStatus === 'Paid' ? 'Payment confirmed' : 'No invoice yet'}</span>
+              <small>An invoice appears only after K&amp;B confirms receipt of payment.</small>
+              <div className="request-tracker-actions">
+                <button type="button" className="text-link" onClick={() => { setNoticeRequestId(trackRequestId); setNoticePhone(trackPhone); setModal('notifications'); }}>View updates <ChevronRight size={14} /></button>
+                {trackedRequest.invoiceReady && <button type="button" className="text-link" onClick={() => { setInvoiceRequestId(trackRequestId); setInvoicePhone(trackPhone); setModal('payments'); }}>Open invoice <ChevronRight size={14} /></button>}
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
+      <section className="section-block">
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">NEW TO K&B?</span>
+            <h2>Request a new connection</h2>
+          </div>
+        </div>
+        <div className="plan-info-card">
+          <span className="plan-info-icon"><ShieldCheck size={18} /></span>
+          <div>
+            <b>Choose a plan and send a request</b>
+            <p>K&B will review availability, contact you directly and confirm the installation details and payment arrangements. No online payment is collected in this portal.</p>
+            <button className="text-link" onClick={() => setTab('Explore')}>Explore available plans <ChevronRight size={15} /></button>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+
+  const ExploreScreen = () => (
+    <div className="screen-stack">
+      <div className="page-title">
+        <span className="eyebrow">FIND YOUR PERFECT SPEED</span>
+        <h1>Explore plans</h1>
+        <p>Pick the connection that works for your home.</p>
+      </div>
+      <div className="search-row">
+        <Search size={18} />
+        <input
+          type="search"
+          aria-label="Search internet plans"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Search internet plans..."
+        />
+        <button
+          onClick={() =>
+            setFilter(
+              filter === 'Recommended' ? 'Price: low to high' : 'Recommended'
+            )
+          }
+        >
+          <SlidersHorizontal size={17} />
+          <span>{filter}</span>
+        </button>
+      </div>
+      <div className="plan-highlight">
+        <div>
+          <span className="eyebrow">K&B RECOMMENDS</span>
+          <h2>Great internet starts here.</h2>
+          <p>Reliable fiber plans for work, learning and entertainment.</p>
+        </div>
+        <div className="highlight-symbol">
+          <img
+            src="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=500&q=85"
+            alt="Modern network technology"
+          />
+          <Signal size={25} />
+        </div>
+      </div>
+      <div className="plans-grid explore-plans">
+        {visiblePlans.map(p => (
+          <PlanCard key={p.id} plan={p} onSelect={openPlan} />
+        ))}
+        {!visiblePlans.length && <div className="invoice-empty-state"><h3>{portalPlans.length ? 'No plans match your search' : planSource === 'loading' ? 'Loading current K&B plans…' : planSource === 'unavailable' ? 'Live plan catalogue unavailable' : 'No active plans are currently published'}</h3><p>{portalPlans.length ? 'Try another search or clear the current filter.' : planSource === 'loading' ? 'Getting the latest plan prices and availability from K&B Management Nexus.' : planSource === 'unavailable' ? 'The portal will not substitute sample plans or outdated prices. Please refresh or contact K&B for current availability.' : 'Please contact K&B to confirm when the next plan will be available.'}</p></div>}
+      </div>
+      <div className="plan-info-card">
+        <span className="plan-info-icon"><ShieldCheck size={18} /></span>
+        <div>
+          <b>About K&B Fiber plans</b>
+          <p>
+            Prices shown are monthly base amounts before applicable taxes.
+            Speed and data allowances depend on network availability and fair-use
+            terms. K&B will confirm final charges and installation details before
+            booking.
+          </p>
+        </div>
+      </div>
+      <p className="fine-print">
+        *Plan benefits, availability, taxes and fair-use terms are subject to
+        confirmation by K&B NET SERVICE.
+      </p>
+    </div>
+  );
+
+  const SupportScreen = () => (
+    <div className="screen-stack">
+      <div className="page-title">
+        <span className="eyebrow">WE’RE WITH YOU</span>
+        <h1>Support centre</h1>
+        <p>Tell us what’s happening. We’ll help you get back online.</p>
+      </div>
+      <div className="support-hero">
+        <div className="support-orb">
+          <Headphones size={34} />
+        </div>
+        <div>
+          <span>NEED A HAND?</span>
+          <h2>We’re just a message away.</h2>
+          <p>Send a support request with a clear router or modem photo. K&amp;B will review it.</p>
+        </div>
+      </div>
+      <div className="support-actions">
+        <button
+          onClick={() => {
+            setComplaintSent(false);
+            setModal('complaint');
+          }}
+        >
+          <span className="quick-icon blue">
+            <MessageCircle />
+          </span>
+          <b>Raise a complaint</b>
+          <small>Report a connection issue</small>
+          <ChevronRight />
+        </button>
+        <button onClick={() => setModal('faq')}>
+          <span className="quick-icon violet">
+            <CircleHelp />
+          </span>
+          <b>Browse FAQs</b>
+          <small>Quick answers and guides</small>
+          <ChevronRight />
+        </button>
+      </div>
+      <section className="section-block">
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">YOUR RECENT REQUEST</span>
+            <h2>Support tickets</h2>
+          </div>
+        </div>
+        <div className="invoice-empty-state">
+          <span className="quick-icon violet"><Ticket size={24} /></span>
+          <h3>Track a support ticket</h3>
+          <p>After submitting a complaint, use the ticket reference and private tracking code shown once in the confirmation. Keep the code private.</p>
+          <label>Ticket reference</label>
+          <input value={complaintTrackReferenceInput} onChange={e => setComplaintTrackReferenceInput(e.target.value.trim().slice(0, 128))} placeholder="Enter ticket reference" autoComplete="off" />
+          <label>Private tracking code</label>
+          <input value={complaintTrackCodeInput} onChange={e => setComplaintTrackCodeInput(e.target.value.trim().slice(0, 64))} placeholder="Enter tracking code" autoComplete="off" />
+          <label>Registered mobile number</label>
+          <input type="tel" inputMode="numeric" value={complaintTrackPhoneInput} onChange={e => setComplaintTrackPhoneInput(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit mobile number" autoComplete="tel" />
+          <button className="primary-button" disabled={complaintTrackLoading} onClick={() => void trackCustomerComplaint()}>{complaintTrackLoading ? 'Checking ticket…' : 'Track complaint'} <ChevronRight size={16} /></button>
+          {complaintTrackError && <p role="alert">{complaintTrackError}</p>}
+          {complaintTrackResult && <div className="support-ticket-result" role="status">
+            <b>Ticket status: {complaintTrackResult.status}</b>
+            <p>Reference: {complaintTrackResult.ticketReference}</p>
+            <p>Issue: {complaintTrackResult.subject}</p>
+            <small>Submitted: {new Date(complaintTrackResult.createdAt).toLocaleString('en-IN')}</small>
+            {complaintTrackResult.updatedAt && <small>Last updated: {new Date(complaintTrackResult.updatedAt).toLocaleString('en-IN')}</small>}
+            {complaintTrackResult.resolvedAt && <small>Resolved: {new Date(complaintTrackResult.resolvedAt).toLocaleString('en-IN')}</small>}
+          </div>}
+          <button className="primary-button" onClick={() => { setComplaintSent(false); setComplaintTicketReference(''); setComplaintTrackingCode(''); setModal('complaint'); }}>Raise a complaint <ChevronRight size={16} /></button>
+        </div>
+      </section>
+      <div className="agent-call-card">
+        <div className="agent-call-icon"><Phone size={21} /></div>
+        <div>
+          <b>Contact K&amp;B support</b>
+          <small>Call K&amp;B directly or open the official contact page.</small>
+        </div>
+        <button onClick={() => setModal('callback')}>
+          Contact support <ChevronRight size={16} />
+        </button>
+      </div>
+      <div className="contact-strip">
+        <div>
+          <b>Prefer to talk?</b>
+          <small>Customer support: 079-29992999</small>
+        </div>
+        <a href="tel:07929992999">
+          <Phone size={16} /> Call 079-29992999
+        </a>
+      </div>
+    </div>
+  );
+
+  const AccountScreen = () => (
+    <div className="screen-stack">
+      <div className="page-title">
+        <span className="eyebrow">YOUR PROFILE</span>
+        <h1>Account</h1>
+        <p>Manage your profile, payments and preferences.</p>
+      </div>
+      <section className="appearance-panel">
+        <div className="appearance-heading">
+          <span className="menu-icon"><Sparkles /></span>
+          <div>
+            <b>Personalise your portal</b>
+            <small>Choose day/night mode and seasonal festival colours.</small>
+          </div>
+        </div>
+        <div className="appearance-controls">
+          <button
+            className="appearance-toggle"
+            onClick={() => setAppearance(appearance === 'light' ? 'dark' : 'light')}
+          >
+            {appearance === 'light' ? <Moon size={17} /> : <Sun size={17} />}
+            {appearance === 'light' ? 'Switch to night mode' : 'Switch to day mode'}
+          </button>
+          <label className="festival-select-label" htmlFor="festival-theme">Festival theme</label>
+          <select
+            id="festival-theme"
+            value={festival}
+            onChange={e => setFestival(e.target.value)}
+          >
+            <option value="auto">Automatic seasonal theme</option>
+            <option value="none">Default K&B theme</option>
+            <option value="diwali">Diwali lights</option>
+            <option value="holi">Holi colours</option>
+            <option value="navratri">Navratri celebration</option>
+            <option value="christmas">Christmas sparkle</option>
+            <option value="newyear">New Year glow</option>
+          </select>
+        </div>
+      </section>
+      <div className="profile-card">
+        <div className="profile-avatar">{firebaseUser?.displayName?.slice(0, 1).toUpperCase() || 'K'}</div>
+        <div>
+          <h2>{firebaseUser?.displayName || (firebaseUser ? 'K&B customer' : 'Guest customer')}</h2>
+          <p>{firebaseUser?.phoneNumber || 'Customer account not verified'}</p>
+          <span className="verified">
+            <ShieldCheck size={14} /> {firebaseUser ? 'Mobile verified by Firebase' : 'Sign-in verification not active'}
+          </span>
+        </div>
+        {firebaseUser
+          ? <button className="profile-verify-button" onClick={() => void signOutCustomer()}>Sign out <ChevronRight /></button>
+          : <button className="profile-verify-button" onClick={() => setModal('login')}>Verify mobile <ChevronRight /></button>}
+      </div>
+      <div className="account-menu">
+        {managementHandoffToken && <button onClick={() => setModal('admin')}>
+          <span className="menu-icon"><ShieldCheck /></span>
+          <span><b>Admin studio</b><small>Manage plans, offers and images</small></span>
+          <ChevronRight />
+        </button>}
+        <button onClick={() => setModal('payments')}>
+          <span className="menu-icon">
+            <ReceiptText />
+          </span>
+          <span>
+            <b>Invoices</b>
+            <small>Available after K&amp;B confirms payment</small>
+          </span>
+          <ChevronRight />
+        </button>
+        <button onClick={() => setModal('notifications')}>
+          <span className="menu-icon">
+            <Bell />
+          </span>
+          <span>
+            <b>Notifications</b>
+            <small>Updates about your connection</small>
+          </span>
+          <ChevronRight />
+        </button>
+        <button onClick={() => setModal('faq')}>
+          <span className="menu-icon">
+            <CircleHelp />
+          </span>
+          <span>
+            <b>Help & FAQs</b>
+            <small>Guides and common questions</small>
+          </span>
+          <ChevronRight />
+        </button>
+        <button
+          onClick={() =>
+            toast('Security settings will be enabled with real authentication.')
+          }
+        >
+          <span className="menu-icon">
+            <LockKeyhole />
+          </span>
+          <span>
+            <b>Privacy & security</b>
+            <small>Login and account protection</small>
+          </span>
+          <ChevronRight />
+        </button>
+        <a className="account-menu-link" href="https://www.kandbnetservice.in/" target="_blank" rel="noreferrer">
+          <span className="menu-icon"><Globe /></span>
+          <span><b>K&B official website</b><small>kandbnetservice.in</small></span>
+          <ArrowUpRight />
+        </a>
+      </div>
+      <div className="account-footer">
+        <span>Version 0.1 · Preview</span>
+        <span>Powered by K&B NET SERVICE</span>
+      </div>
+    </div>
+  );
+
+  // Call these screen renderers directly. They are declared inside App;
+  // rendering them as component types would remount the whole screen on every
+  // keystroke and dismiss the mobile keyboard.
+  const renderScreen = () => {
+    switch (tab) {
+      case 'Home':
+        return HomeScreen();
+      case 'My Connection':
+        return ConnectionScreen();
+      case 'Explore':
+        return ExploreScreen();
+      case 'Support':
+        return SupportScreen();
+      case 'Account':
+        return AccountScreen();
+    }
+  };
+
+  const ModalView = () => {
+    if (!modal) return null;
+    const close = () => {
+      if (modal === 'booking') setBookingTermsAccepted(false);
+      if (modal === 'login') {
+        recaptchaVerifierRef.current?.clear();
+        recaptchaVerifierRef.current = null;
+        setOtpConfirmation(null);
+            setOtpCode('');
+        setOtpError('');
+      }
+      setModal(null);
+    };
+    return (
+      <div
+        className="modal-backdrop"
+        onMouseDown={e => {
+          if (e.target === e.currentTarget) close();
+        }}
+      >
+        <div className="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+          <div className="modal-head">
+            <div>
+              <span className="eyebrow">K&B NET SERVICE</span>
+              <h2 id="modal-title">
+                {modal === 'login'
+                  ? 'Sign in to your account'
+                  : modal === 'renew'
+                    ? 'Request a plan change'
+                    : modal === 'booking'
+                      ? 'Book a new connection'
+                      : modal === 'complaint'
+                        ? 'Raise a complaint'
+                        : modal === 'plan'
+                          ? selectedPlan.name
+                          : modal === 'notifications'
+                            ? 'Notifications'
+                            : modal === 'payments'
+                              ? 'Payments & bills'
+                              : modal === 'advisor'
+                                ? 'K&B AI plan advisor'
+                                : modal === 'callback'
+                                  ? 'Contact K&B support'
+                                  : modal === 'terms'
+                                    ? 'Terms & booking protocol'
+                                    : modal === 'admin'
+                                      ? 'Admin studio'
+                                      : 'Help centre'}
+              </h2>
+            </div>
+            <button className="icon-btn" onClick={close} aria-label="Close">
+              <X />
+            </button>
+          </div>
+          {modal === 'login' && (
+            <div className="modal-content">
+              <p className="muted">
+                {registerMode
+                  ? 'Create your K&B customer profile. First and last name are required.'
+                  : 'Sign in with your registered mobile number to continue.'}
+              </p>
+              {registerMode && (
+                <>
+                  <label htmlFor="customer-first-name">First name <span className="required">*</span></label>
+                  <input
+                    id="customer-first-name"
+                    type="text"
+                    autoComplete="given-name"
+                    value={firstName}
+                    onChange={e => setFirstName(e.target.value.replace(/[^a-zA-Z .'-]/g, '').slice(0, 50))}
+                    placeholder="Enter first name"
+                    required
+                  />
+                  <label htmlFor="customer-last-name">Last name <span className="required">*</span></label>
+                  <input
+                    id="customer-last-name"
+                    type="text"
+                    autoComplete="family-name"
+                    value={lastName}
+                    onChange={e => setLastName(e.target.value.replace(/[^a-zA-Z .'-]/g, '').slice(0, 50))}
+                    placeholder="Enter last name"
+                    required
+                  />
+                </>
+              )}
+              <label htmlFor="customer-mobile">Mobile number</label>
+              <div className="phone-input">
+                <span>🇮🇳 +91</span>
+                <input
+                  id="customer-mobile"
+                  className="phone-number-field"
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
+                  value={phone}
+                  onChange={e =>
+                    setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))
+                  }
+                  placeholder="Enter 10-digit number"
+                />
+              </div>
+              {otpConfirmation ? (
+                <>
+                  <label htmlFor="customer-otp-code">6-digit SMS verification code</label>
+                  <input
+                    id="customer-otp-code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    value={otpCode}
+                    onChange={event => setOtpCode(event.target.value.replace(/\\D/g, '').slice(0, 6))}
+                    placeholder="Enter the code from SMS"
+                  />
+                  {otpError && <p className="request-tracker-error" role="alert">{otpError}</p>}
+                  <button className="primary-button full" disabled={otpVerifying} onClick={() => void verifyCustomerOtp()}>
+                    {otpVerifying ? 'Verifying with Firebase…' : 'Verify & sign in'} <ChevronRight />
+                  </button>
+                  <button className="auth-mode-switch" disabled={otpVerifying} onClick={() => {
+                    setOtpConfirmation(null);
+                                    setOtpCode('');
+                    setOtpError('');
+                    recaptchaVerifierRef.current?.clear();
+                    recaptchaVerifierRef.current = null;
+                  }}>Change mobile number</button>
+                </>
+              ) : (
+                <>
+                  <div id="recaptcha-container" className="customer-recaptcha" />
+                  {otpError && <p className="request-tracker-error" role="alert">{otpError}</p>}
+                  <div className="auth-options">
+                    <button disabled={otpSending} onClick={() => void sendCustomerOtp()}>
+                      {otpSending ? 'Contacting Firebase…' : 'Send SMS verification code'} <ChevronRight />
+                    </button>
+                  </div>
+                  <button
+                    className="auth-mode-switch"
+                    onClick={() => {
+                      setRegisterMode(!registerMode);
+                                        setOtpError('');
+                    }}
+                  >
+                    {registerMode ? 'Already registered? Sign in' : 'New customer? Create an account'}
+                  </button>
+                </>
+              )}
+              <p className="fine-print">
+                Firebase sends the code by SMS after the security check. Standard SMS charges may apply. Your number is processed by Google Firebase for authentication and abuse prevention.
+              </p>
+            </div>
+          )}
+          {modal === 'admin' && (
+            <AdminStudio
+              managementSessionToken={managementHandoffToken}
+              initialContent={portalContent}
+              onPublished={content => {
+                setPortalContent(content);
+                setSelectedPlan(current => content.plans.find(plan => plan.id === current.id) || content.plans[0] || current);
+                setHeroImageIndex(0);
+                toast('Customer app content updated.');
+              }}
+            />
+          )}
+          {modal === 'advisor' && (
+            <div className="modal-content advisor-modal">
+              <div className="advisor-intro">
+                <span className="advisor-avatar"><Sparkles size={20} /></span>
+                <div>
+                  <b>K&B AI assistant</b>
+                  <small>Plan advice, Wi-Fi help, billing explanations and customer guidance.</small>
+                </div>
+              </div>
+              <div className="advisor-demo-note">
+                <b>K&B AI assistant:</b> Get help with plan selection, basic Wi-Fi troubleshooting, billing and invoice explanations, new connections, and general support. It uses the displayed plan catalogue and cannot access live account, router, payment, or ticket records.
+              </div>
+              <div className="advisor-tools" aria-label="Choose an AI help topic">
+                <button type="button" onClick={() => sendAdvisorMessage('Help me choose the best K&B internet plan for my household.')}>Plan advice</button>
+                <button type="button" onClick={() => sendAdvisorMessage('Help me troubleshoot my Wi-Fi or internet connection with safe basic checks.')}>Wi-Fi help</button>
+                <button type="button" onClick={() => sendAdvisorMessage('Explain the plan price, GST and invoice preview shown in this portal.')}>Billing & invoice</button>
+                <button type="button" onClick={() => sendAdvisorMessage('Guide me through requesting a new K&B connection and explain what happens next.')}>New connection</button>
+                <button type="button" onClick={() => sendAdvisorMessage('Help me find the right support option for my issue.')}>General support</button>
+              </div>
+              <div className="advisor-chat" aria-live="polite">
+                {advisorMessages.map((item, index) => (
+                  <div key={index} className={'advisor-message ' + item.role}>
+                    {item.content}
+                  </div>
+                ))}
+                {advisorLoading && <div className="advisor-message assistant">Thinking about the best fit…</div>}
+              </div>
+              <div className="advisor-compose">
+                <input
+                  value={advisorInput}
+                  onChange={e => setAdvisorInput(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter') sendAdvisorMessage(); }}
+                  placeholder="e.g. 4 people, streaming and online classes..."
+                  aria-label="Message the K&B plan advisor"
+                />
+                <button onClick={() => void sendAdvisorMessage()} disabled={advisorLoading || !advisorInput.trim()} aria-label="Send message">
+                  <ArrowUpRight size={18} />
+                </button>
+              </div>
+              <p className="fine-print">Recommendations are guidance only. K&B must confirm plan availability, final price, taxes and fair-use terms.</p>
+            </div>
+          )}
+          {modal === 'callback' && (
+            <div className="modal-content">
+              <div className="invoice-empty-state">
+                <span className="quick-icon blue"><Phone size={24} /></span>
+                <h3>Contact K&amp;B support</h3>
+                <p>Automated callback assignment and private calling PINs are not connected in this staging version. Use the official K&amp;B contact page or call the published support number directly.</p>
+                <a className="primary-button full" href="https://www.kandbnetservice.in/contact-us" target="_blank" rel="noreferrer">Open official K&amp;B contact page <ArrowUpRight size={16} /></a>
+              </div>
+            </div>
+          )}
+          {modal === 'plan' && (
+            <div className="modal-content">
+              <div className={'modal-plan ' + selectedPlan.color}>
+                <span>{selectedPlan.tag || 'K&B FIBER'}</span>
+                <strong>
+                  {money(selectedPlan.price)}
+                  <small> / 30 days</small>
+                </strong>
+                <div>
+                  <b>{selectedPlan.speed}</b>
+                  <b>{selectedPlan.data}</b>
+                </div>
+              </div>
+              <div className="plan-about">
+                <b>About this plan</b>
+                <p>
+                  {selectedPlan.id === 'p2'
+                    ? 'Designed for larger households, multiple devices and frequent streaming.'
+                    : selectedPlan.id === 'p1'
+                      ? 'A balanced monthly option for everyday family internet, streaming and online classes.'
+                      : 'A practical monthly option for browsing, study and everyday internet use.'}
+                </p>
+              </div>
+              <ul className="feature-list">
+                {selectedPlan.features.map(f => (
+                  <li key={f}>
+                    <CheckCircle2 size={16} />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+              <button
+                className="primary-button full"
+                onClick={() => {
+                  setModal('booking');
+                  setBookingStep(1);
+                }}
+              >
+                Select this plan <ChevronRight />
+              </button>
+              <p className="fine-print">
+                Availability and final charges are confirmed by K&B NET SERVICE.
+              </p>
+            </div>
+          )}
+          {modal === 'renew' && (
+            <div className="modal-content plan-change-request">
+              {renewSubmitted ? (
+                <div className="invoice-empty-state" role="status">
+                  <span className="quick-icon green"><CheckCircle2 size={24} /></span>
+                  <h3>Request received for review</h3>
+                  <p>{renewMessage}</p>
+                  <button className="primary-button full" onClick={() => setModal(null)}>Done</button>
+                </div>
+              ) : (
+                <>
+                  <div className="invoice-empty-state">
+                    <span className="quick-icon blue"><RefreshCw size={24} /></span>
+                    <h3>Choose a plan to request</h3>
+                    <p>This sends a plan-change request only. K&amp;B will verify the existing connection and confirm availability and charges before making any change.</p>
+                  </div>
+                  <label htmlFor="renew-phone">Registered mobile number</label>
+                  <div className="phone-input">
+                    <span>🇮🇳 +91</span>
+                    <input id="renew-phone" className="phone-number-field" type="tel" inputMode="numeric" autoComplete="tel-national" value={renewPhone} onChange={event => setRenewPhone(event.target.value.replace(/[^0-9]/g, '').slice(0, 10))} placeholder="10-digit mobile number" />
+                  </div>
+                  <label htmlFor="renew-plan">Requested plan</label>
+                  <select id="renew-plan" value={renewPlanId} onChange={event => setRenewPlanId(event.target.value)} disabled={!portalPlans.length}>
+                    <option value="">Choose a live K&amp;B plan</option>
+                    {portalPlans.map(plan => <option key={plan.id} value={plan.id}>{plan.name} · {plan.speed} · {money(plan.price)}</option>)}
+                  </select>
+                  {!portalPlans.length && <p className="request-tracker-error">Live plan options are unavailable. No sample plan or price is being shown.</p>}
+                  {renewMessage && <p className="request-tracker-error" role="alert">{renewMessage}</p>}
+                  <div className="payment-timing-card">
+                    <b>No online payment</b>
+                    <p>An authorised K&amp;B administrator will contact you to verify the account, confirm the plan and explain payment arrangements. This request does not change your current service.</p>
+                  </div>
+                  <button className="primary-button full" type="button" disabled={renewSubmitting || !portalPlans.length || !renewPlanId} onClick={() => void submitPlanChangeRequest()}>
+                    {renewSubmitting ? 'Sending request…' : 'Send plan-change request'} <ChevronRight size={16} />
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+          {modal === 'terms' && (
+            <div className="modal-content terms-content">
+              <div className="terms-source-note">
+                <ShieldCheck size={18} />
+                <div>
+                  <b>K&B service information</b>
+                  <p>This is an informational summary for the staging portal, not an approved legal policy. Confirm current terms directly with K&amp;B before accepting a service agreement.</p>
+                  <a href="https://www.kandbnetservice.in/contact-us" target="_blank" rel="noreferrer">
+                    Official website and booking page <ArrowUpRight size={14} />
+                  </a>
+                </div>
+              </div>
+              <nav className="policy-jump-links" aria-label="Policy sections">
+                <a href="#privacy-policy">Privacy</a>
+                <a href="#refund-cancellation">Refunds & cancellation</a>
+                <a href="#terms-of-use">Terms of use</a>
+                <a href="#data-security">Data security</a>
+              </nav>
+              <section className="policy-section" id="privacy-policy">
+                <h3>1. Privacy Policy</h3>
+                <p className="policy-intro">How we collect and use your information</p>
+                <h4>Information We Collect</h4>
+                <p>K&B Net Service collects personal information such as your name, address, email, phone number, and service usage details when you register for or use our broadband, fiber-optic, or wireless internet services.</p>
+                <h4>How We Use It</h4>
+                <p>Information submitted through this portal may be used to review connection requests, contact customers, provide service and support, and manage billing. K&amp;B works with network partners including RailWire, RailTel, BSNL, Tikona, One Broadband and Air Fibre.</p>
+                <h4>Policy Updates</h4>
+                <p>For the current privacy notice and any policy updates, check the official K&amp;B website or request the latest written policy from K&amp;B support.</p>
+              </section>
+              <section className="policy-section" id="refund-cancellation">
+                <h3>2. Refund &amp; Cancellation</h3>
+                <p className="policy-intro">Our fair cancellation and refund process</p>
+                <h4>Service Cancellation</h4>
+                <p>Customers may cancel services according to their subscription plan terms. Written or email notice is required for cancellation requests.</p>
+                <h4>Refund Process</h4>
+                <p>Refund eligibility, amount and timing depend on the applicable service agreement and law. Contact K&amp;B for written confirmation of the current refund process before making a payment.</p>
+                <h4>No Liability for Outages</h4>
+                <p>Temporary interruptions may occur because of maintenance, technical issues or third-party network conditions. Contact K&amp;B support for information about a specific interruption and its resolution.</p>
+              </section>
+              <section className="policy-section" id="terms-of-use">
+                <h3>3. Terms of Use</h3>
+                <p className="policy-intro">Rules and conditions for using our services</p>
+                <h4>As-Is Services</h4>
+                <p>Service availability, speed and performance depend on the selected plan, coverage, network conditions and applicable fair-use terms. K&amp;B will confirm the relevant service details before activation.</p>
+                <h4>User Responsibility</h4>
+                <p>You are responsible for the legal use of your internet connection. Misuse including illegal downloads, network attacks, or reselling bandwidth without authorization is strictly prohibited.</p>
+                <h4>External Links</h4>
+                <p>We may link to external websites not controlled by K&amp;B Net Service. Inclusion of any links does not imply endorsement; we are not responsible for the content or availability of those sites.</p>
+              </section>
+              <section className="policy-section" id="data-security">
+                <h3>4. Data Security</h3>
+                <p className="policy-intro">How we protect your personal data</p>
+                <h4>Security Measures</h4>
+                <p>This portal uses secure HTTPS connections. For details about storage, access controls and other data-security measures, request the current K&amp;B privacy and security notice.</p>
+                <h4>Data Retention</h4>
+                <p>For questions about access, correction or deletion of personal information, contact K&amp;B. Requests may be subject to applicable law and records that must be retained for service or legal reasons.</p>
+                <h4>No Third-Party Selling</h4>
+                <p>Ask K&amp;B for the current privacy notice describing any service partners or other parties that may process information submitted through this portal.</p>
+              </section>
+              <h3>Connection booking process</h3>
+              <ol className="booking-protocol-list">
+                <li><b>Submit your details</b><span>Provide your full name, mobile number, and complete installation address.</span></li>
+                <li><b>OTP check</b><span>Complete the mobile verification step when live OTP service is enabled.</span></li>
+                <li><b>Coverage and plan confirmation</b><span>K&amp;B checks availability and confirms the plan, charges and installation schedule.</span></li>
+                <li><b>Installation and activation</b><span>Your connection becomes active after K&amp;B confirms installation and activation.</span></li>
+              </ol>
+              <p className="terms-disclaimer">This page is an informational summary, not a legal service agreement or an approved privacy/refund policy. Connection requests submitted through this form are saved in the K&amp;B request queue for administrator review. Live customer OTP verification is not active yet; the K&amp;B team will contact you to verify your number before service activation. No payment is collected in this portal.</p>
+              <button className="primary-button full" onClick={close}>Close policies <CheckCircle2 size={16} /></button>
+            </div>
+          )}
+          {modal === 'booking' && (
+            <div className="modal-content">
+              {bookingRequestSubmitted ? (
+                <div className="submitted-state">
+                  <span><CheckCircle2 size={38} /></span>
+                  <h3>Request sent to K&amp;B</h3>
+                  <p>Your connection request has been saved in K&amp;B Management Nexus for administrator review.</p>
+                  {bookingRequestId && <p className="request-reference">Request reference: <b>{bookingRequestId}</b></p>}
+                  <p className="fine-print">This is a connection request, not an active customer account or invoice. K&amp;B will confirm coverage, installation details and final charges before activation. No payment has been collected.</p>
+                  <button className="primary-button full" onClick={() => { setModal(null); setBookingRequestSubmitted(false); setBookingRequestId(''); }}>Done</button>
+                </div>
+              ) : (
+                <>
+              <div className="stepper">
+                <span className="active">1</span>
+                <i />
+                <span className={bookingStep > 1 ? 'active' : ''}>2</span>
+              </div>
+              {bookingStep === 1 ? (
+                <>
+                  <p className="muted">Enter your contact and installation details to continue with your selected plan.</p>
+                  <label>Full name <span className="required">*</span></label>
+                  <input value={bookingFullName} onChange={e => setBookingFullName(e.target.value.slice(0, 100))} placeholder="Enter your full name" autoComplete="name" />
+                  <label htmlFor="booking-mobile">Mobile number <span className="required">*</span></label>
+                  <div className="phone-input">
+                    <span>🇮🇳 +91</span>
+                    <input id="booking-mobile" className="phone-number-field" type="tel" inputMode="numeric" autoComplete="tel-national" value={bookingPhone} onChange={e => setBookingPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit mobile number" />
+                  </div>
+                  <div className="booking-otp-panel">
+                    <div className="otp-panel-heading">
+                      <span className="otp-preview-icon"><ShieldCheck size={17} /></span>
+                      <div><b>Mobile confirmation</b><small>Verified by K&amp;B before activation</small></div>
+                    </div>
+                    <p className="otp-panel-copy">Live SMS OTP is not configured yet. You can submit a connection request now; the K&amp;B team will contact you to confirm your mobile number before service activation. Never share an OTP or password in this form.</p>
+                  </div>
+                  <label>State <span className="required">*</span></label>
+                  <input value={bookingState} onChange={e => setBookingState(e.target.value)} placeholder="Enter state" autoComplete="address-level1" />
+                  <label>City <span className="required">*</span></label>
+                  <input value={bookingCity} onChange={e => setBookingCity(e.target.value)} placeholder="Enter city" autoComplete="address-level2" />
+                  <label>PIN code <span className="required">*</span></label>
+                  <input inputMode="numeric" maxLength={6} value={bookingPincode} onChange={e => setBookingPincode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="6-digit PIN code" autoComplete="postal-code" />
+                  <label>Full address <span className="required">*</span></label>
+                  <textarea value={bookingAddress} onChange={e => setBookingAddress(e.target.value)} placeholder="House / flat number, building, street, area or landmark" autoComplete="street-address" />
+                  <label>Additional requirements <span className="muted-inline">(optional)</span></label>
+                  <textarea value={bookingMessage} onChange={e => setBookingMessage(e.target.value)} placeholder="Any installation preference or additional information?" />
+                  <button className="primary-button full" onClick={() => {
+                    if (!bookingFullName.trim() || !/^\d{10}$/.test(bookingPhone) || !bookingState.trim() || !bookingCity.trim() || !/^\d{6}$/.test(bookingPincode) || bookingAddress.trim().length < 8) {
+                      toast('Please complete all required booking fields.');
+                      return;
+                    }
+                    setBookingStep(3);
+                  }}>Continue to review request <ChevronRight /></button>
+                </>
+              ) : (
+                <>
+                  <div className="success-note">
+                    <CheckCircle2 /> Review your connection request before sending it to K&amp;B.
+                  </div>
+                  <div className="booking-review-card">
+                    <span>CUSTOMER</span>
+                    <b>{bookingFullName} · +91 {bookingPhone}</b>
+                    <span>INSTALLATION ADDRESS</span>
+                    <b>{bookingAddress}, {bookingCity}, {bookingState} - {bookingPincode}</b>
+                    {bookingMessage.trim() && <><span>ADDITIONAL REQUIREMENTS</span><b>{bookingMessage}</b></>}
+                    <span>SELECTED PLAN</span>
+                    <b>{selectedPlan.name} · {selectedPlan.speed} · {money(selectedPlan.price)} / 30 days</b>
+                  </div>
+                                    <p className="fine-print">Submitting this form sends a connection request to K&amp;B Management Nexus for review. K&amp;B must confirm coverage, final charges and installation details before service activation.</p>
+                  <label className="terms-check">
+                    <input
+                      type="checkbox"
+                      checked={bookingTermsAccepted}
+                      onChange={e => setBookingTermsAccepted(e.target.checked)}
+                    />
+                    <span>I have reviewed the official K&B booking terms and conditions.</span>
+                  </label>
+                  <button type="button" className="terms-inline-link" onClick={() => setModal('terms')}>
+                    Read K&B privacy, refund, terms & data security policies <ArrowUpRight size={14} />
+                  </button>
+                  <div className="booking-office-followup">
+                    <b>No online payment or checkout</b>
+                    <p>Your request will be sent to K&amp;B for review. An administrator will call you directly to confirm coverage, final charges, installation details and payment arrangements. No payment is collected in this portal.</p>
+                    <div className="booking-plan-reference"><span>Selected plan</span><b>{selectedPlan.name} · {selectedPlan.speed}</b><strong>{money(selectedPlan.price)} / {selectedPlan.validity}</strong></div>
+                  </div>
+                  <button
+                    className="primary-button full"
+                    disabled={bookingSubmitting}
+                    onClick={() => {
+                      if (!bookingTermsAccepted) {
+                        toast('Please review and acknowledge the K&B terms first.');
+                        return;
+                      }
+                      void submitConnectionRequest();
+                    }}
+                  >
+                    {bookingSubmitting ? 'Sending request…' : 'Submit connection request'} <ChevronRight />
+                  </button>
+                  <p className="fine-print">Submitting sends a pending connection request to K&amp;B Management Nexus. An authorised K&amp;B administrator will call you directly to discuss payment after reviewing your request. No payment is collected in this portal.</p>
+                </>
+              )}
+                </>
+              )}
+            </div>
+          )}
+          {modal === 'complaint' && (
+            <div className="modal-content">
+              {complaintSent ? (
+                <div className="submitted-state">
+                  <span><CheckCircle2 size={38} /></span>
+                  <h3>Support request received</h3>
+                  <p>{complaintMessage}</p>
+                  {complaintTicketReference && complaintTrackingCode && <div className="support-ticket-result">
+                    <b>Your private ticket details</b>
+                    <p>Ticket reference: <strong>{complaintTicketReference}</strong></p>
+                    <p>Tracking code: <strong>{complaintTrackingCode}</strong></p>
+                    <p className="fine-print">Save both values now. The tracking code is shown only in this confirmation and cannot be recovered later.</p>
+                    <button className="secondary-button" onClick={() => { void navigator.clipboard?.writeText('Ticket reference: ' + complaintTicketReference + '\\nTracking code: ' + complaintTrackingCode); }}>Copy ticket details</button>
+                  </div>}
+                  <p className="fine-print">K&B may contact you to verify the account before taking action. This confirmation does not mean the issue has been resolved.</p>
+                  <button className="primary-button full" onClick={close}>Done</button>
+                </div>
+              ) : (
+                <>
+                  <p className="muted">Enter the mobile number registered with K&B, describe the issue and attach a clear router or modem photo. Requests are matched to active accounts by the management system.</p>
+                  <label>Registered mobile number <span className="required">*</span></label>
+                  <div className="phone-input">
+                    <span>🇮🇳 +91</span>
+                    <input className="phone-number-field" type="tel" inputMode="numeric" value={complaintPhone} onChange={e => setComplaintPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit mobile number" />
+                  </div>
+                  <label>Issue category</label>
+                  <select value={complaintType} onChange={e => setComplaintType(e.target.value)}>
+                    {['No internet','Slow internet','Frequent disconnection','Router / modem issue','Wi-Fi issue','IPTV issue','Billing','Other'].map(x => <option key={x}>{x}</option>)}
+                  </select>
+                  <label>Describe your issue</label>
+                  <textarea value={complaintText} onChange={e => setComplaintText(e.target.value)} placeholder="Tell us what is happening..." maxLength={1500} />
+                  <label>Router / modem photo <span className="required">*</span></label>
+                  <label className="upload-box">
+                    <Camera size={23} />
+                    <b>{photoName || 'Add a router or modem photo'}</b>
+                    <small>JPG, PNG or WebP · Maximum 2 MB</small>
+                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => {
+                      const file = e.target.files?.[0] || null;
+                      if (file && (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024)) {
+                        toast('Choose a JPG, PNG or WebP photo up to 2 MB.');
+                        e.target.value = '';
+                        setComplaintPhoto(null);
+                        setPhotoName('');
+                        return;
+                      }
+                      setComplaintPhoto(file);
+                      setPhotoName(file?.name || '');
+                    }} />
+                    <span className="upload-action"><Upload size={15} /> Choose photo</span>
+                  </label>
+                  <button className="primary-button full" disabled={complaintSubmitting} onClick={() => void submitComplaint()}>
+                    {complaintSubmitting ? 'Sending support request…' : 'Submit complaint'} <ChevronRight />
+                  </button>
+                  <p className="fine-print">Your photo is uploaded securely to K&B Management Nexus only when the server accepts the request. A generic confirmation is used to protect customer account privacy.</p>
+                </>
+              )}
+            </div>
+          )}
+          {modal === 'notifications' && (
+            <div className="modal-content notification-lookup">
+              <div className="invoice-empty-state">
+                <span className="quick-icon blue"><Bell size={24} /></span>
+                <h3>Your K&amp;B updates</h3>
+                <p>View status, appointment and invoice notifications linked to your connection request. Your request reference and matching mobile number are required.</p>
+              </div>
+              <label htmlFor="notice-request-id">Connection request reference</label>
+              <input id="notice-request-id" value={noticeRequestId} onChange={event => { setNoticeRequestId(event.target.value.trim().slice(0, 128)); setNoticeLookupError(''); }} placeholder="Paste your request reference" autoComplete="off" />
+              <label htmlFor="notice-request-phone">Registered mobile number</label>
+              <div className="phone-input">
+                <span>🇮🇳 +91</span>
+                <input id="notice-request-phone" className="phone-number-field" type="tel" inputMode="numeric" autoComplete="tel-national" value={noticePhone} onChange={event => { setNoticePhone(event.target.value.replace(/\D/g, '').slice(0, 10)); setNoticeLookupError(''); }} placeholder="10-digit mobile number" />
+              </div>
+              <button className="primary-button full" type="button" disabled={noticeLoading} onClick={() => void lookupCustomerNotifications()}>
+                {noticeLoading ? 'Loading updates…' : 'View my updates'} <ChevronRight size={16} />
+              </button>
+              {noticeLookupError && <p className="request-tracker-error" role="alert">{noticeLookupError}</p>}
+              {customerNotices.length > 0 ? (
+                <div className="customer-notice-list" aria-live="polite">
+                  {customerNotices.map(item => (
+                    <article className="customer-notice-item" key={item.id}>
+                      <span className="customer-notice-icon"><Bell size={16} /></span>
+                      <div><b>{item.title}</b><p>{item.message}</p><small>{item.createdAt ? new Date(item.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'Recently'}</small></div>
+                    </article>
+                  ))}
+                </div>
+              ) : (!noticeLookupError && !noticeLoading) ? <p className="notification-empty-copy">No updates have been issued for this request yet.</p> : null}
+            </div>
+          )}
+          {modal === 'payments' && (
+            <div className="modal-content invoice-lookup">
+              <div className="invoice-empty-state">
+                <span className="quick-icon green"><ReceiptText size={24} /></span>
+                <h3>Your K&amp;B invoice</h3>
+                <p>Invoices become available only after an authorised K&amp;B administrator confirms your payment in Management Nexus. No online payment is collected here.</p>
+              </div>
+              <label htmlFor="invoice-request-id">Connection request reference</label>
+              <input id="invoice-request-id" value={invoiceRequestId} onChange={event => { setInvoiceRequestId(event.target.value.trim().slice(0, 128)); setInvoiceError(''); }} placeholder="Paste your request reference" autoComplete="off" />
+              <label htmlFor="invoice-request-phone">Registered mobile number</label>
+              <div className="phone-input">
+                <span>🇮🇳 +91</span>
+                <input id="invoice-request-phone" className="phone-number-field" type="tel" inputMode="numeric" autoComplete="tel-national" value={invoicePhone} onChange={event => { setInvoicePhone(event.target.value.replace(/\D/g, '').slice(0, 10)); setInvoiceError(''); }} placeholder="10-digit mobile number" />
+              </div>
+              <button className="primary-button full" type="button" disabled={invoiceLoading} onClick={() => void lookupCustomerInvoice()}>
+                {invoiceLoading ? 'Checking invoice…' : 'Find my invoice'} <ChevronRight size={16} />
+              </button>
+              {invoiceError && <p className="request-tracker-error" role="alert">{invoiceError}</p>}
+              {customerInvoice && (
+                <div className="customer-invoice print-invoice" aria-live="polite">
+                  <div className="customer-invoice-head">
+                    <div><span className="eyebrow">K&amp;B NET SERVICE</span><h3>Payment receipt &amp; invoice</h3></div>
+                    <span className="paid-stamp">PAID</span>
+                  </div>
+                  <div className="customer-invoice-meta"><span>Invoice reference</span><b>{customerInvoice.invoiceNumber}</b><span>Issued</span><b>{customerInvoice.issuedAt ? new Date(customerInvoice.issuedAt).toLocaleDateString('en-IN') : '—'}</b></div>
+                  <div className="customer-invoice-party"><b>{customerInvoice.customerName}</b><span>{customerInvoice.customerPhone}</span><span>{customerInvoice.customerAddress}</span></div>
+                  <div className="customer-invoice-line"><span>{customerInvoice.planName || 'Internet service'}{customerInvoice.period ? ' · ' + customerInvoice.period : ''}</span><b>{money(customerInvoice.amount)}</b></div>
+                  <div className="customer-invoice-total"><span>Amount received</span><b>{money(customerInvoice.paidAmount)}</b></div>
+                  <p className="customer-invoice-note">Payment has been recorded and confirmed by K&amp;B. Keep this invoice reference for your records.</p>
+                  <button className="primary-button full no-print" type="button" onClick={() => window.print()}><ReceiptText size={16} /> Print / Save as PDF</button>
+                </div>
+              )}
+              <div className="payment-timing-card">
+                <b>When will my invoice be ready?</b>
+                <p>Your invoice is created only after an administrator records and confirms that your payment has been received in Management Nexus.</p>
+              </div>
+            </div>
+          )}
+          {modal === 'faq' && (
+            <div className="modal-content faq-list">
+              {[
+                'How can I renew my internet plan?',
+                'What should I do if my internet is not working?',
+                'How do I track a complaint?',
+                'Can I change my current plan?',
+              ].map((q, i) => (
+                <button
+                  key={q}
+                  className="faq-item"
+                  onClick={() => setFaqOpen(faqOpen === i ? -1 : i)}
+                >
+                  <b>{q}</b>
+                  <ChevronRight className={faqOpen === i ? 'rotated' : ''} />
+                  {faqOpen === i && (
+                    <p>
+                      {
+                        [
+                          'Contact K&B using the details in this portal. The team will verify your account, confirm the renewal amount and discuss payment directly. This portal does not collect online payments.',
+                          'Check that your router is powered on and cables are connected. If the issue continues, raise a complaint with a router photo.',
+                          'Customer-safe complaint tracking is not enabled yet. Keep your registered mobile available so K&B can contact you after reviewing your request.',
+                          'Explore available plans and submit a plan-change request. K&B will confirm availability.',
+                        ][i]
+                      }
+                    </p>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <LanguageLayer language={language}>
+    <div className={'app-shell theme-' + appearance + (activeFestival !== 'none' ? ' festival-' + activeFestival : '')}>
+      {activeFestival !== 'none' && (
+        <div className={'festival-decoration festival-decoration-' + activeFestival} aria-live="polite">
+          <span>✦</span>
+          <b>{activeFestival === 'diwali' ? 'Diwali celebration' : activeFestival === 'holi' ? 'Holi celebration' : activeFestival === 'navratri' ? 'Navratri celebration' : activeFestival === 'christmas' ? 'Christmas celebration' : 'New Year celebration'}</b>
+          <small>{activeFestival === 'diwali' ? 'Wishing you light and happiness' : activeFestival === 'holi' ? 'Wishing you a colourful celebration' : activeFestival === 'navratri' ? 'Wishing you a joyful Navratri' : activeFestival === 'christmas' ? 'Wishing you a joyful Christmas' : 'Wishing you a happy New Year'}</small>
+          <span>✧</span>
+        </div>
+      )}
+      <SiteHeader language={language} onLanguageChange={next => { setLanguage(next); window.localStorage.setItem('kb-customer-language', next); document.documentElement.lang = next; }} appearance={appearance} onToggleAppearance={() => setAppearance(current => current === 'light' ? 'dark' : 'light')} onOpenNotifications={() => setModal('notifications')} onGoHome={() => setTab('Home')} onGoAccount={() => setTab('Account')} />
+      <main className="main-layout">
+        <aside className="desktop-nav" aria-label="Customer navigation">
+          <div className="nav-caption">CUSTOMER MENU</div>
+          {navItems.map(({ label, icon: Icon }) => (
+            <button
+              key={label}
+              className={tab === label ? 'selected' : ''}
+              onClick={() => setTab(label)}
+            >
+              <Icon size={19} />
+              {label}
+              {tab === label && <span />}
+            </button>
+          ))}
+          <div className="sidebar-help">
+            <div className="help-orb">
+              <Headphones />
+            </div>
+            <b>Need help?</b>
+            <p>Our support team is ready.</p>
+            <button onClick={() => setTab('Support')}>
+              Get support <ArrowUpRight size={14} />
+            </button>
+          </div>
+          <div className="sidebar-foot">
+            K&B NET SERVICE
+            <br />
+            K&B Customer Nexus
+          </div>
+        </aside>
+        <div className="content-area">
+          <div className="mobile-greeting">
+            <span>YOUR CONNECTION, YOUR WAY</span>
+            <button onClick={() => setTab('Account')}>
+              <UserRound size={15} /> My account
+            </button>
+          </div>
+          {renderScreen()}
+        </div>
+      </main>
+      <nav className="bottom-nav" aria-label="Customer navigation">
+        {navItems.map(({ label, icon: Icon }) => (
+          <button
+            key={label}
+            className={tab === label ? 'active' : ''}
+            onClick={() => setTab(label)}
+          >
+            <Icon size={20} />
+            <span>{label === 'My Connection' ? 'Connection' : label}</span>
+          </button>
+        ))}
+      </nav>
+      <button
+        className="advisor-fab"
+        onClick={() => setModal('advisor')}
+        aria-label="Open K&B AI plan advisor"
+        title="Ask K&B AI plan advisor"
+      >
+        <Sparkles size={22} />
+      </button>
+      {portalContent.promo.active && !floatingOfferDismissed && (tab === 'Home' || tab === 'Explore') && (
+        <aside className="kb-floating-offer" aria-label="K&B promotional offer">
+          <button className="kb-floating-offer-close" type="button" onClick={() => setFloatingOfferDismissed(true)} aria-label="Dismiss promotion">
+            <X size={16} />
+          </button>
+          <span className="kb-floating-offer-kicker"><Sparkles size={12} /> {portalContent.promo.badge}</span>
+          <b>{portalContent.promo.title}</b>
+          <p>{portalContent.promo.body}</p>
+          <button className="kb-floating-offer-cta" type="button" onClick={() => { setFloatingOfferDismissed(true); setTab('Explore'); }}>
+            {portalContent.promo.cta} <ArrowUpRight size={15} />
+          </button>
+        </aside>
+      )}
+      {ModalView()}
+      {notice && (
+        <div className="toast">
+          <CheckCircle2 size={17} />
+          {notice}
+        </div>
+      )}
+      <footer className="site-footer">
+        <span>© 2026 K&B NET SERVICE</span>
+        <button className="footer-terms-link" onClick={() => setModal('terms')}>
+          Terms & booking <ArrowUpRight size={13} />
+        </button>
+        <a
+          href="https://www.kandbnetservice.in/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Official website <ArrowUpRight size={13} />
+        </a>
+        <span>Customer portal preview</span>
+      </footer>
+    </div>
+    </LanguageLayer>
+  );
+}
+
+export default App;
