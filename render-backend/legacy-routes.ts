@@ -872,6 +872,112 @@ export const handler = router({
     return json({ updated: true, status: 'Rejected' });
   }),
 
+  // Customer self-service views use only the Firebase-verified phone number.
+  // Request IDs remain internal identifiers and are never required from customers.
+  'GET /api/portal/connection-requests/my': [async ({ request }) => {
+    if (!allowPortalLookup(request, 'track')) return error('Too many requests. Please wait a minute and try again.', 429);
+    const identity = await getVerifiedCustomerIdentity(request);
+    if (!identity?.phone) return error('Sign in with Firebase SMS OTP to view your connection requests.', 401);
+    const snapshot = await firestore.collection('portal_connection_requests')
+      .where('phone', '==', identity.phone).limit(100).get();
+    const items = snapshot.docs.map(doc => {
+      const record = doc.data() || {};
+      const rawStatus = cleanText(record.status, 40) || 'Request Submitted';
+      const timeline = Array.isArray(record.statusHistory)
+        ? record.statusHistory.slice(-30).flatMap((entry: Record<string, unknown>) => {
+            const status = cleanText(entry?.status, 40);
+            const at = cleanText(entry?.at, 40);
+            return status && Number.isFinite(Date.parse(at)) ? [{ status, at }] : [];
+          })
+        : [];
+      const createdAt = cleanText(record.createdAt, 40);
+      if (!timeline.length && createdAt && Number.isFinite(Date.parse(createdAt))) {
+        timeline.push({ status: rawStatus === 'Pending' ? 'Request Submitted' : rawStatus, at: createdAt });
+      }
+      const appointmentAt = cleanText(record.appointmentAt, 40);
+      const paymentStatus = cleanText(record.paymentStatus, 20) || 'Pending';
+      const paidAt = cleanText(record.paymentConfirmedAt, 40);
+      if (paidAt && paymentStatus === 'Paid' && !timeline.some(entry => entry.status === 'Payment Confirmed')) {
+        timeline.push({ status: 'Payment Confirmed', at: paidAt });
+      }
+      return {
+        requestId: doc.id,
+        plan: cleanText(record.plan, 100),
+        status: rawStatus === 'Pending' ? 'Request Submitted' : rawStatus,
+        createdAt,
+        appointmentAt: appointmentAt || null,
+        paymentStatus,
+        invoiceReady: Boolean(record.invoiceId && record.paymentConfirmedAt),
+        timeline,
+      };
+    }).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return json({ items });
+  }],
+
+  'GET /api/portal/invoices/my': [async ({ request }) => {
+    if (!allowPortalLookup(request, 'invoice')) return error('Too many requests. Please wait a minute and try again.', 429);
+    const identity = await getVerifiedCustomerIdentity(request);
+    if (!identity?.phone) return error('Sign in with Firebase SMS OTP to view your invoices.', 401);
+    const requestSnapshot = await firestore.collection('portal_connection_requests')
+      .where('phone', '==', identity.phone).limit(100).get();
+    const readyRequests = requestSnapshot.docs.filter(doc => {
+      const record = doc.data() || {};
+      return Boolean(record.invoiceId && record.paymentConfirmedAt && cleanText(record.paymentStatus, 20) === 'Paid');
+    }).slice(0, 50);
+    const invoices = await Promise.all(readyRequests.map(async doc => {
+      const record = doc.data() || {};
+      const invoiceId = cleanText(record.invoiceId, 128);
+      if (!invoiceId) return null;
+      const invoiceSnapshot = await firestore.collection('invoices').doc(invoiceId).get();
+      if (!invoiceSnapshot.exists) return null;
+      const invoice = invoiceSnapshot.data() || {};
+      if (cleanText(invoice.requestId, 128) !== doc.id ||
+          cleanText(invoice.customerPhone, 10) !== identity.phone ||
+          cleanText(invoice.paymentStatus, 20) !== 'Paid') return null;
+      return {
+        invoiceNumber: invoiceId,
+        customerName: cleanText(invoice.customerName, 100),
+        customerPhone: cleanText(invoice.customerPhone, 10),
+        customerAddress: cleanText(invoice.customerAddress, 500),
+        planName: cleanText(invoice.planName, 100),
+        period: cleanText(invoice.period, 20),
+        issuedAt: cleanText(invoice.issuedAt, 40),
+        dueDate: cleanText(invoice.dueDate, 20),
+        amount: Number(invoice.amount || 0),
+        paidAmount: Number(invoice.paidAmount || 0),
+        status: cleanText(invoice.status, 20),
+        paymentStatus: 'Paid',
+      };
+    }));
+    return json({ items: invoices.filter(Boolean).sort((a, b) => b.issuedAt.localeCompare(a.issuedAt)) });
+  }],
+
+  'GET /api/portal/notifications/my': [async ({ request }) => {
+    if (!allowPortalLookup(request, 'notifications')) return error('Too many requests. Please wait a minute and try again.', 429);
+    const identity = await getVerifiedCustomerIdentity(request);
+    if (!identity?.phone) return error('Sign in with Firebase SMS OTP to view your updates.', 401);
+    const requestSnapshot = await firestore.collection('portal_connection_requests')
+      .where('phone', '==', identity.phone).limit(100).get();
+    const requestIds = requestSnapshot.docs.slice(0, 30).map(doc => doc.id);
+    if (!requestIds.length) return json({ items: [] });
+    const batches = await Promise.all(requestIds.map(requestId =>
+      firestore.collection('customer_notifications').where('requestId', '==', requestId).limit(30).get()
+    ));
+    const items = batches.flatMap(snapshot => snapshot.docs.map(doc => {
+      const record = doc.data() || {};
+      return {
+        id: doc.id,
+        title: cleanText(record.title, 120),
+        message: cleanText(record.message, 500),
+        type: cleanText(record.type, 40),
+        createdAt: cleanText(record.createdAt, 40),
+        read: record.read === true,
+      };
+    })).filter(item => item.title && item.message)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 100);
+    return json({ items });
+  }],
+
   // Customer-facing connection requests are leads, not active customer accounts.
   // They are reviewed by an administrator before being converted into a customer record.
   'POST /api/portal/connection-requests': [async ({ body, request }) => {
