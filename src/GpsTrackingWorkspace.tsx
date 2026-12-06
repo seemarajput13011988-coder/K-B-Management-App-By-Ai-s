@@ -176,7 +176,7 @@ export default function GpsTrackingWorkspace({flash}:{flash:(message:string)=>vo
     } finally { setBusyStaffId(''); }
   }
 
-  // Keep the selected staff member's map data fresh between explicit requests.
+  // Refresh the selected staff member's map data frequently; the server marks points older than 30 seconds stale.
   // Pause this cached-point refresh while a new server-mediated GPS request is pending.
   useEffect(()=>{
     if(!selectedStaff || section!=='live' || busyStaffId===selectedStaff.id) return;
