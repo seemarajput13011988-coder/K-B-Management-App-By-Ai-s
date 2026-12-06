@@ -132,10 +132,26 @@ async function requestLatestOtaSafely() {
   }
 }
 
+function compareOtaVersions(left: unknown, right: unknown): number | null {
+  if (typeof left !== 'string' || typeof right !== 'string') return null;
+  const parse = (value: string) => /^\\d+\\.\\d+\\.\\d+$/.test(value)
+    ? value.split('.').map(Number)
+    : null;
+  const a = parse(left);
+  const b = parse(right);
+  if (!a || !b) return null;
+  return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+}
+
 async function runRequiredUpdate(updateWasPreviouslyRequired = false): Promise<void> {
   let updateWasAdvertised = updateWasPreviouslyRequired;
   try {
     showUpdateChecking();
+    // The server also receives the native app version, which can remain unchanged
+    // across OTA releases. Always inspect the active Capgo bundle so an OTA that
+    // has already been installed is never offered again on every app launch.
+    const active = await CapacitorUpdater.current();
+    const activeBundleVersion = active?.bundle?.version;
     const latest = await requestLatestOtaSafely();
     if (!latest?.url || !latest.version) {
       if (updateWasPreviouslyRequired) {
@@ -144,6 +160,14 @@ async function runRequiredUpdate(updateWasPreviouslyRequired = false): Promise<v
         });
         return;
       }
+      mountApp(true);
+      return;
+    }
+
+    const activeVersionComparison = compareOtaVersions(activeBundleVersion, latest.version);
+    if (activeVersionComparison !== null && activeVersionComparison >= 0) {
+      // This exact release (or a newer one) is already active. Open the app
+      // normally instead of repeating the download/install prompt.
       mountApp(true);
       return;
     }
