@@ -1,7 +1,7 @@
 import { router, json, error, db, secrets, firestore, FieldValue, firebaseAuth } from './firestore-adapter.js';
 import type { RouterMiddleware } from './firestore-adapter.js';
 import { attendanceAbsenceDecision, computeShiftDeadline, isConfirmedGpsLossReason, isFreshLocationTimestamp, isGpsGraceExemptHolidayStatus, isValidDateRange } from './route-path.js';
-import { isValidPortalConnectionRequest, isValidPortalPlanChangeRequest, isValidPortalComplaintInput, isValidPortalImageSignature, isValidPortalRequestReference } from './portal-validation.js';
+import { isValidPortalConnectionRequest, isValidPortalPlanChangeRequest, isValidPortalComplaintInput, isValidPortalImageSignature, isValidPortalRequestReference, normalizeVerifiedIndianPhone } from './portal-validation.js';
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 const notifySubscribers = async (..._args: unknown[]) => undefined; // Live updates are refreshed through the authenticated API.
 
@@ -89,8 +89,8 @@ const getVerifiedCustomerIdentity = async (
   if (!match) return null;
   try {
     const decoded = await firebaseAuth.verifyIdToken(match[1]);
-    const phone = String(decoded.phone_number || '').replace(/^\+91/, '').replace(/\D/g, '').slice(-10);
-    if (!/^\d{10}$/.test(phone)) return null;
+    const phone = normalizeVerifiedIndianPhone(decoded.phone_number);
+    if (!phone) return null;
     return { uid: decoded.uid, phone };
   } catch {
     return null;
