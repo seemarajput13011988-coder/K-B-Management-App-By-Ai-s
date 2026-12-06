@@ -589,74 +589,101 @@ function App() {
   };
 
   const trackConnectionRequest = async () => {
-    if (!requireVerifiedCustomer(trackPhone)) return;
-    const requestId = trackRequestId.trim();
-    const mobile = trackPhone.replace(/\D/g, '').slice(0, 10);
-    if (!/^[A-Za-z0-9_-]{15,128}$/.test(requestId) || !/^\d{10}$/.test(mobile)) {
-      setTrackError('Enter the request reference and the same 10-digit mobile number used when booking.');
-      setTrackedRequest(null);
-      return;
-    }
-    setTrackingRequest(true);
-    setTrackError('');
-    setTrackedRequest(null);
+    if (!requireVerifiedCustomer()) return;
+    setRequestListLoading(true);
+    setRequestListError('');
     try {
-      const response = await api.post('/api/portal/connection-requests/track', { requestId, phone: mobile });
-      const data = response.data as RequestTrackResult;
-      if (!data?.requestId || !Array.isArray(data.timeline)) throw new Error('The tracking response was incomplete.');
-      setTrackedRequest(data);
+      const response = await api.get('/api/portal/connection-requests/my');
+      setCustomerRequests(Array.isArray(response.data?.items) ? response.data.items as RequestTrackResult[] : []);
     } catch (error) {
-      setTrackError(error instanceof Error ? error.message : 'We could not verify this request. Check the details and try again.');
+      setRequestListError(error instanceof Error ? error.message : 'Your connection requests could not be loaded. Please refresh.');
     } finally {
-      setTrackingRequest(false);
+      setRequestListLoading(false);
     }
   };
 
   const lookupCustomerInvoice = async () => {
-    if (!requireVerifiedCustomer(invoicePhone)) return;
-    const requestId = invoiceRequestId.trim();
-    const mobile = invoicePhone.replace(/\D/g, '').slice(0, 10);
-    if (!/^[A-Za-z0-9_-]{15,128}$/.test(requestId) || !/^\d{10}$/.test(mobile)) {
-      setInvoiceError('Enter the request reference and the same 10-digit mobile number used when booking.');
-      setCustomerInvoice(null);
-      return;
-    }
-    setInvoiceLoading(true);
-    setInvoiceError('');
-    setCustomerInvoice(null);
+    if (!requireVerifiedCustomer()) return;
+    setInvoiceListLoading(true);
+    setInvoiceListError('');
     try {
-      const response = await api.post('/api/portal/invoices/lookup', { requestId, phone: mobile });
-      const data = response.data as CustomerInvoice;
-      if (!data?.invoiceNumber || data.paymentStatus !== 'Paid') throw new Error('The invoice response could not be verified.');
-      setCustomerInvoice(data);
+      const response = await api.get('/api/portal/invoices/my');
+      const items = Array.isArray(response.data?.items) ? response.data.items as CustomerInvoice[] : [];
+      setCustomerInvoices(items);
+      setCustomerInvoice(current => current && items.some(item => item.invoiceNumber === current.invoiceNumber) ? current : (items[0] || null));
     } catch (error) {
-      setInvoiceError(error instanceof Error ? error.message : 'We could not find a confirmed invoice. Please check the details and try again.');
+      setInvoiceListError(error instanceof Error ? error.message : 'Your invoices could not be loaded. Please refresh.');
     } finally {
-      setInvoiceLoading(false);
+      setInvoiceListLoading(false);
     }
   };
 
   const lookupCustomerNotifications = async () => {
-    if (!requireVerifiedCustomer(noticePhone)) return;
-    const requestId = noticeRequestId.trim();
-    const mobile = noticePhone.replace(/\D/g, '').slice(0, 10);
-    if (!/^[A-Za-z0-9_-]{15,128}$/.test(requestId) || !/^\d{10}$/.test(mobile)) {
-      setNoticeLookupError('Enter the request reference and the same 10-digit mobile number used when booking.');
-      setCustomerNotices([]);
-      return;
-    }
+    if (!requireVerifiedCustomer()) return;
     setNoticeLoading(true);
     setNoticeLookupError('');
-    setCustomerNotices([]);
     try {
-      const response = await api.post('/api/portal/notifications/lookup', { requestId, phone: mobile });
+      const response = await api.get('/api/portal/notifications/my');
       setCustomerNotices(Array.isArray(response.data?.items) ? response.data.items as CustomerNotice[] : []);
     } catch (error) {
-      setNoticeLookupError(error instanceof Error ? error.message : 'We could not load your updates. Please check the details and try again.');
+      setNoticeLookupError(error instanceof Error ? error.message : 'Your updates could not be loaded. Please refresh.');
     } finally {
       setNoticeLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!firebaseUser) {
+      setCustomerRequests([]);
+      setCustomerInvoices([]);
+      setCustomerInvoice(null);
+      setCustomerNotices([]);
+      setRequestListError('');
+      setInvoiceListError('');
+      setNoticeLookupError('');
+      setRequestListLoading(false);
+      setInvoiceListLoading(false);
+      setNoticeLoading(false);
+      return;
+    }
+    let active = true;
+    setRequestListLoading(true);
+    setInvoiceListLoading(true);
+    setNoticeLoading(true);
+    const loadFeeds = async () => {
+      const [requests, invoices, notices] = await Promise.allSettled([
+        api.get('/api/portal/connection-requests/my'),
+        api.get('/api/portal/invoices/my'),
+        api.get('/api/portal/notifications/my'),
+      ]);
+      if (!active) return;
+      if (requests.status === 'fulfilled') {
+        setCustomerRequests(Array.isArray(requests.value.data?.items) ? requests.value.data.items as RequestTrackResult[] : []);
+        setRequestListError('');
+      } else {
+        setRequestListError(requests.reason instanceof Error ? requests.reason.message : 'Your requests could not be loaded.');
+      }
+      if (invoices.status === 'fulfilled') {
+        const items = Array.isArray(invoices.value.data?.items) ? invoices.value.data.items as CustomerInvoice[] : [];
+        setCustomerInvoices(items);
+        setCustomerInvoice(items[0] || null);
+        setInvoiceListError('');
+      } else {
+        setInvoiceListError(invoices.reason instanceof Error ? invoices.reason.message : 'Your invoices could not be loaded.');
+      }
+      if (notices.status === 'fulfilled') {
+        setCustomerNotices(Array.isArray(notices.value.data?.items) ? notices.value.data.items as CustomerNotice[] : []);
+        setNoticeLookupError('');
+      } else {
+        setNoticeLookupError(notices.reason instanceof Error ? notices.reason.message : 'Your updates could not be loaded.');
+      }
+      setRequestListLoading(false);
+      setInvoiceListLoading(false);
+      setNoticeLoading(false);
+    };
+    void loadFeeds();
+    return () => { active = false; };
+  }, [firebaseUser?.uid, portalFeedsRefreshKey]);
 
   const readFileAsBase64 = (file: File) => new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
