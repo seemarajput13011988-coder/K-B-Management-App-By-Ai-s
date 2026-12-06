@@ -1,5 +1,6 @@
 import { cert, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
+import { getStorage } from 'firebase-admin/storage';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import type { Request, Response, NextFunction } from 'express';
 
@@ -7,8 +8,13 @@ const credentialJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '';
 if (!credentialJson) throw new Error('FIREBASE_SERVICE_ACCOUNT_JSON is required.');
 const credential = JSON.parse(credentialJson);
 if (credential.project_id !== 'kandb-net-sevice') throw new Error('Firebase service account must belong to project kandb-net-sevice.');
-initializeApp({ credential: cert(credential), projectId: 'kandb-net-sevice' });
+initializeApp({
+  credential: cert(credential),
+  projectId: 'kandb-net-sevice',
+  storageBucket: process.env.FIREBASE_STORAGE_BUCKET || 'kandb-net-sevice.firebasestorage.app',
+});
 export const firebaseAuth = getAuth();
+export const firebaseStorage = getStorage();
 const firestore = getFirestore();
 
 export type RouterContext = {
