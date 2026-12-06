@@ -445,8 +445,8 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
       if (!requestSnap.exists) { send(res, 404, { error: 'Booking request not found.' }); return; }
       const updatedAt = now();
       const stableId = createHash('sha256').update(requestId).digest('hex').slice(0, 28);
-      const statusChanged = Boolean(status);
-      const statusEventId = 'request-status-' + stableId + '-' + createHash('sha256').update((status || 'note') + '|' + updatedAt).digest('hex').slice(0, 12);
+      let statusChanged = Boolean(status);
+      const statusEventId = 'request-status-' + stableId + '-' + createHash('sha256').update((status || 'technician-assigned') + '|' + updatedAt).digest('hex').slice(0, 12);
       const statusNotificationRef = db.collection('customer_notifications').doc(statusEventId);
       const statusAuditRef = db.collection('audit_logs').doc();
       const appointmentEventId = 'request-appointment-' + stableId + '-' + createHash('sha256').update(appointmentIso || 'cleared').digest('hex').slice(0, 12);
@@ -460,7 +460,10 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
         if (!latest.exists) throw new Error('request-not-found');
         const latestData = latest.data() || {};
         const currentStatus = clean(latestData.status, 40);
-        nextStatus = status || (currentStatus === 'Pending' ? 'Request Submitted' : currentStatus) || 'Request Submitted';
+        const terminalStatus = ['Installation Completed', 'Connection Activated', 'Rejected', 'Cancelled'].includes(currentStatus);
+        const assignStatus = technicianProvided && Boolean(assignedTechnicianId) && !terminalStatus && currentStatus !== 'Technician Assigned';
+        statusChanged = Boolean(status) || assignStatus;
+        nextStatus = status || (assignStatus ? 'Technician Assigned' : (currentStatus === 'Pending' ? 'Request Submitted' : currentStatus) || 'Request Submitted');
         const latestHistory = Array.isArray(latestData.statusHistory) ? latestData.statusHistory.slice(-29) : [];
         transaction.update(requestRef, {
           ...(statusChanged ? { status: nextStatus, statusHistory: [...latestHistory, { status: nextStatus, at: updatedAt, byId: user.uid, byName: user.displayName }] } : {}),
