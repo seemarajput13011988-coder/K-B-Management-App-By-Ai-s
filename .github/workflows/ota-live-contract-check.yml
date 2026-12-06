@@ -29,7 +29,14 @@ jobs:
           import fs from 'node:fs';
           const result = JSON.parse(fs.readFileSync('/tmp/ota.json', 'utf8'));
           if (!/^1\.0\.\d+$/.test(result.version || '')) throw new Error('OTA response did not advertise a newer semantic version.');
-          if (typeof result.url !== 'string' || !result.url.includes('/releases/download/nexus-ota-' + result.version + '/nexus-update.zip')) throw new Error('OTA ZIP URL does not match the advertised immutable release tag.');
+          if (typeof result.url !== 'string' || !result.url.endsWith('/api/app-updates/bundle/' + result.version)) throw new Error('OTA ZIP URL does not match the version-pinned backend bundle route.');
+const bundleStatus = await fetch(result.url, { redirect: 'follow' });
+if (!bundleStatus.ok) throw new Error('Version-pinned OTA bundle route returned HTTP ' + bundleStatus.status);
+const bundle = Buffer.from(await bundleStatus.arrayBuffer());
+if (bundle.length < 100000 || bundle[0] !== 0x50 || bundle[1] !== 0x4b) throw new Error('OTA bundle response is not a valid ZIP archive.');
+const { createHash } = await import('node:crypto');
+const digest = createHash('sha256').update(bundle).digest('hex');
+if (digest.toLowerCase() !== result.checksum.toLowerCase()) throw new Error('OTA ZIP checksum does not match the advertised manifest.');
           if (!/^[a-f0-9]{64}$/i.test(result.checksum || '')) throw new Error('OTA checksum is missing or invalid.');
           console.log('Verified live OTA response:', JSON.stringify({version: result.version, url: result.url, checksum: result.checksum}));
           NODE
