@@ -1971,7 +1971,7 @@ function App() {
                         [
                           'Contact K&B using the details in this portal. The team will verify your account, confirm the renewal amount and discuss payment directly. This portal does not collect online payments.',
                           'Check that your router is powered on and cables are connected. If the issue continues, raise a complaint with a router photo.',
-                          'Customer-safe complaint tracking is not enabled yet. Keep your registered mobile available so K&B can contact you after reviewing your request.',
+                          'Open Support tickets after signing in with the same verified mobile number used when you submitted the complaint. Your ticket status appears there automatically; no ticket reference number or separate lookup is needed.',
                           'Explore available plans and submit a plan-change request. K&B will confirm availability.',
                         ][i]
                       }
