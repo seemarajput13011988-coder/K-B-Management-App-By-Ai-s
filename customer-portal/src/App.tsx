@@ -122,6 +122,11 @@ function App() {
   const [bookingAddress, setBookingAddress] = useState('');
   const [bookingMessage, setBookingMessage] = useState('');
   const [bookingTermsAccepted, setBookingTermsAccepted] = useState(false);
+  const [renewPhone, setRenewPhone] = useState('');
+  const [renewPlanId, setRenewPlanId] = useState('');
+  const [renewSubmitting, setRenewSubmitting] = useState(false);
+  const [renewSubmitted, setRenewSubmitted] = useState(false);
+  const [renewMessage, setRenewMessage] = useState('');
   const [faqOpen, setFaqOpen] = useState(0);
   const [advisorMessages, setAdvisorMessages] = useState<{ role: 'user' | 'assistant'; content: string }[]>([
     { role: 'assistant', content: 'Hi! I can help find a suitable K&B plan. First, how many people and devices usually use your internet at the same time?' }
@@ -243,6 +248,29 @@ function App() {
     setBookingRequestSubmitted(false);
     setBookingRequestId('');
     setModal('booking');
+  };
+
+  const submitPlanChangeRequest = async () => {
+    if (!/^[0-9]{10}$/.test(renewPhone)) {
+      setRenewMessage('Enter a valid 10-digit mobile number.');
+      return;
+    }
+    if (planSource !== 'management-nexus' || !portalPlans.some(plan => plan.id === renewPlanId)) {
+      setRenewMessage('The live K&B plan catalogue is unavailable. Please try again shortly.');
+      return;
+    }
+    setRenewSubmitting(true);
+    setRenewMessage('');
+    try {
+      const response = await api.post('/api/portal/plan-change-requests', { phone: renewPhone, planId: renewPlanId });
+      if (response.data?.accepted !== true) throw new Error('K&B could not accept the request just now. Please try again.');
+      setRenewSubmitted(true);
+      setRenewMessage('If this mobile number matches an active K&B connection, the plan-change request has been received for review. K&B will contact you to verify the account and confirm the next steps. No plan has been changed and no payment has been collected.');
+    } catch (error) {
+      setRenewMessage(error instanceof Error ? error.message : 'Could not submit the plan-change request. Please try again.');
+    } finally {
+      setRenewSubmitting(false);
+    }
   };
 
   const submitConnectionRequest = async () => {
@@ -488,12 +516,12 @@ function App() {
         </section>
       )}
       <section className="quick-grid">
-        <button className="quick-card" onClick={() => setModal('renew')}>
+        <button className="quick-card" onClick={() => { setRenewPhone(''); setRenewPlanId(portalPlans[0]?.id || ''); setRenewSubmitted(false); setRenewMessage(''); setModal('renew'); }}>
           <span className="quick-icon violet">
             <RefreshCw />
           </span>
-          <b>Renew plan</b>
-          <small>Keep your internet active</small>
+          <b>Request plan change</b>
+          <small>Ask K&amp;B about another plan</small>
           <ChevronRight size={17} />
         </button>
         <button className="quick-card" onClick={() => setModal('complaint')}>
@@ -961,7 +989,7 @@ function App() {
                 {modal === 'login'
                   ? 'Sign in to your account'
                   : modal === 'renew'
-                    ? 'Renew your connection'
+                    ? 'Request a plan change'
                     : modal === 'booking'
                       ? 'Book a new connection'
                       : modal === 'complaint'
@@ -1263,24 +1291,42 @@ function App() {
             </div>
           )}
           {modal === 'renew' && (
-            <div className="modal-content">
-              <div className="bill-summary">
-                <span>Current plan</span>
-                <b>K&B Fiber 499 · 50 Mbps</b>
-                <span>Renewal date</span>
-                <b>20 November 2026</b>
-                <span>Amount due</span>
-                <strong>₹499</strong>
-              </div>
-              <button
-                className="primary-button full"
-                onClick={() => setModal('payments')}
-              >
-                Review fixed demo payment <CreditCard />
-              </button>
-              <p className="fine-print">
-                Demo checkout only. No payment will be collected.
-              </p>
+            <div className="modal-content plan-change-request">
+              {renewSubmitted ? (
+                <div className="invoice-empty-state" role="status">
+                  <span className="quick-icon green"><CheckCircle2 size={24} /></span>
+                  <h3>Request received for review</h3>
+                  <p>{renewMessage}</p>
+                  <button className="primary-button full" onClick={() => setModal(null)}>Done</button>
+                </div>
+              ) : (
+                <>
+                  <div className="invoice-empty-state">
+                    <span className="quick-icon blue"><RefreshCw size={24} /></span>
+                    <h3>Choose a plan to request</h3>
+                    <p>This sends a plan-change request only. K&amp;B will verify the existing connection and confirm availability and charges before making any change.</p>
+                  </div>
+                  <label htmlFor="renew-phone">Registered mobile number</label>
+                  <div className="phone-input">
+                    <span>🇮🇳 +91</span>
+                    <input id="renew-phone" className="phone-number-field" type="tel" inputMode="numeric" autoComplete="tel-national" value={renewPhone} onChange={event => setRenewPhone(event.target.value.replace(/\\D/g, '').slice(0, 10))} placeholder="10-digit mobile number" />
+                  </div>
+                  <label htmlFor="renew-plan">Requested plan</label>
+                  <select id="renew-plan" value={renewPlanId} onChange={event => setRenewPlanId(event.target.value)} disabled={!portalPlans.length}>
+                    <option value="">Choose a live K&amp;B plan</option>
+                    {portalPlans.map(plan => <option key={plan.id} value={plan.id}>{plan.name} · {plan.speed} · {money(plan.price)}</option>)}
+                  </select>
+                  {!portalPlans.length && <p className="request-tracker-error">Live plan options are unavailable. No sample plan or price is being shown.</p>}
+                  {renewMessage && <p className="request-tracker-error" role="alert">{renewMessage}</p>}
+                  <div className="payment-timing-card">
+                    <b>No online payment</b>
+                    <p>An authorised K&amp;B administrator will contact you to verify the account, confirm the plan and explain payment arrangements. This request does not change your current service.</p>
+                  </div>
+                  <button className="primary-button full" type="button" disabled={renewSubmitting || !portalPlans.length || !renewPlanId} onClick={() => void submitPlanChangeRequest()}>
+                    {renewSubmitting ? 'Sending request…' : 'Send plan-change request'} <ChevronRight size={16} />
+                  </button>
+                </>
+              )}
             </div>
           )}
           {modal === 'terms' && (
