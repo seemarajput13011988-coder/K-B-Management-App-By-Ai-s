@@ -133,8 +133,6 @@ function App() {
   ]);
   const [advisorInput, setAdvisorInput] = useState('');
   const [advisorLoading, setAdvisorLoading] = useState(false);
-  const [callbackIssue, setCallbackIssue] = useState('Slow internet');
-  const [callbackSent, setCallbackSent] = useState(false);
   const [appearance, setAppearance] = useState<'light' | 'dark'>('light');
   const [heroImageIndex, setHeroImageIndex] = useState(0);
   const [floatingOfferDismissed, setFloatingOfferDismissed] = useState(false);
@@ -1202,47 +1200,12 @@ function App() {
           )}
           {modal === 'callback' && (
             <div className="modal-content">
-              {callbackSent ? (
-                <>
-                  <div className="success-note"><CheckCircle2 /> Demo callback request created.</div>
-                  <div className="calling-pin-card">
-                    <small>DEMO CALLING PIN · SAMPLE ONLY</small>
-                    <strong>482731</strong>
-                    <p>In the live system, this private PIN will be generated securely for this ticket and verified by the assigned agent. Do not treat this sample PIN as an active security code.</p>
-                  </div>
-                  <div className="agent-contact-pending">
-                    <b>Assigned agent contact</b>
-                    <span>Not available in this preview.</span>
-                    <small>The live portal must retrieve the assigned employee's approved contact number from Management Nexus after assignment. No agent has been assigned to this demo request.</small>
-                  </div>
-                  <button className="primary-button full" onClick={() => { setModal(null); setCallbackSent(false); }}>Done</button>
-                </>
-              ) : (
-                <>
-                  <p className="muted">Tell K&B what you need help with. The real system will show the assigned agent's contact number and a private calling PIN once the request is assigned.</p>
-                  <label>Customer name</label>
-                  <input value={[firstName, lastName].filter(Boolean).join(' ')} readOnly placeholder="Customer name after sign-in" />
-                  <label>Registered mobile number</label>
-                  <input value={phone} readOnly placeholder="Sign in to verify your number" />
-                  <label>Reason for call</label>
-                  <select value={callbackIssue} onChange={e => setCallbackIssue(e.target.value)}>
-                    <option>Slow internet</option>
-                    <option>No internet</option>
-                    <option>Billing or payment</option>
-                    <option>Plan advice</option>
-                    <option>New connection</option>
-                    <option>Other support</option>
-                  </select>
-                  <button className="primary-button full" onClick={() => {
-                    if (phone.length !== 10) {
-                      toast('Sign in with your registered 10-digit mobile number first.');
-                      return;
-                    }
-                    setCallbackSent(true);
-                  }}>Create demo callback request <Phone size={16} /></button>
-                  <p className="fine-print">Demo only: this request is not sent to Management Nexus and does not notify an employee.</p>
-                </>
-              )}
+              <div className="invoice-empty-state">
+                <span className="quick-icon blue"><Phone size={24} /></span>
+                <h3>Contact K&amp;B support</h3>
+                <p>Automated callback assignment and private calling PINs are not connected in this staging version. Use the official K&amp;B contact page or call the published support number directly.</p>
+                <a className="primary-button full" href="https://www.kandbnetservice.in/contact-us" target="_blank" rel="noreferrer">Open official K&amp;B contact page <ArrowUpRight size={16} /></a>
+              </div>
             </div>
           )}
           {modal === 'plan' && (
