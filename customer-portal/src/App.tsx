@@ -859,6 +859,16 @@ function App() {
         </div>
         <img src="/media/kb-network-partners.webp" alt="BSNL, One Broadband, RailTel and Tikona network partner logos" loading="lazy" />
       </section>
+      <section className="institution-connections-card" aria-labelledby="institution-connections-title">
+        <div className="section-heading">
+          <div><span className="eyebrow">SELECTED CONNECTIVITY REFERENCES</span><h2 id="institution-connections-title">Institutional and infrastructure connections</h2></div>
+        </div>
+        <div className="institution-connections-grid">
+          {['NIOH', 'EPFO', 'Railway Station', 'Bullet Train Project', 'Bank of India', 'Canara Bank', 'Bank of Baroda', 'Union Bank', 'Airport', 'UGVCL', 'IPR Ahmedabad'].map(name => (
+            <span className="institution-connection-chip" key={name}>{name}</span>
+          ))}
+        </div>
+      </section>
       {promoVideoUrl && (
         <section className="promo-video-card" aria-labelledby="discover-video-title">
           <div className="section-heading">
