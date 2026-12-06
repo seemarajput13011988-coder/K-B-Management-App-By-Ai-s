@@ -1699,9 +1699,13 @@ function App() {
                 <h3>1. Privacy Policy</h3>
                 <p className="policy-intro">How we collect and use your information</p>
                 <h4>Information We Collect</h4>
-                <p>K&B Net Service collects personal information such as your name, address, email, phone number, and service usage details when you register for or use our broadband, fiber-optic, or wireless internet services.</p>
+                <p>The portal may collect your name, verified mobile number, installation address, selected plan, connection and appointment requests, support messages, and any router or modem photos you choose to submit with a complaint.</p>
+                <h4>Phone Verification and Account Access</h4>
+                <p>Customer sign-in uses SMS one-time-password verification through Google Firebase. Your verified mobile number is used to associate your connection requests, support tickets, appointment updates and confirmed invoices. These records are shown after sign-in with the same verified mobile number; a separate support-ticket reference number is not required.</p>
                 <h4>How We Use It</h4>
-                <p>Information submitted through this portal may be used to review connection requests, contact customers, provide service and support, and manage billing. K&amp;B works with network partners including RailWire, RailTel, BSNL, Tikona, One Broadband and Air Fibre.</p>
+                <p>Information is used to review coverage and connection requests, contact customers, arrange installation, provide service and support, respond to complaints, and manage billing. Where needed, relevant service details may be shared with the network provider handling the requested connection. K&amp;B works with providers including RailWire, RailTel, BSNL, Tikona, One Broadband and Air Fibre.</p>
+                <h4>Payments and Invoices</h4>
+                <p>This portal does not collect online payments. An authorised K&amp;B administrator records and confirms payments received through the business's payment process. The related invoice becomes available in your signed-in account after confirmation.</p>
                 <h4>Policy Updates</h4>
                 <p>For the current privacy notice and any policy updates, check the official K&amp;B website or request the latest written policy from K&amp;B support.</p>
               </section>
@@ -1729,7 +1733,7 @@ function App() {
                 <h3>4. Data Security</h3>
                 <p className="policy-intro">How we protect your personal data</p>
                 <h4>Security Measures</h4>
-                <p>This portal uses secure HTTPS connections. For details about storage, access controls and other data-security measures, request the current K&amp;B privacy and security notice.</p>
+                <p>This portal uses HTTPS and SMS OTP sign-in. Private customer feeds require a verified mobile identity, and campaign controls require an administrator session. Do not share OTPs or passwords. For details about storage, access controls and other data-security measures, request the current K&amp;B privacy and security notice.</p>
                 <h4>Data Retention</h4>
                 <p>For questions about access, correction or deletion of personal information, contact K&amp;B. Requests may be subject to applicable law and records that must be retained for service or legal reasons.</p>
                 <h4>No Third-Party Selling</h4>
