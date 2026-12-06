@@ -451,7 +451,8 @@ function App() {
   const signOutCustomer = async () => {
     try {
       await signOut(customerAuth);
-      // onAuthStateChanged clears customer-specific state for this session.
+      // Immediately close the signed-in UI; onAuthStateChanged clears customer-specific state.
+      setFirebaseUser(null);
       setModal(null);
       toast('You have signed out.');
     } catch {
