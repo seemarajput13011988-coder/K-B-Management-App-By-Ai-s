@@ -25,7 +25,7 @@ test('rejects malformed or credential-bearing model host URLs', () => {
 });
 
 test('normalizes trailing slashes and applies a configurable default model', () => {
-  const config = getSelfHostedAiConfig({ KB_AI_BASE_URL: 'https://ai.kandb.internal///' });
+  const config = getSelfHostedAiConfig({ KB_AI_BASE_URL: 'https://ai.kandb.internal///', KB_AI_INTERNAL_TOKEN: 'x'.repeat(64) });
   assert.equal(config?.baseUrl, 'https://ai.kandb.internal');
   assert.equal(config?.chatUrl, 'https://ai.kandb.internal/api/chat');
   assert.equal(config?.model, 'qwen2.5:3b');
@@ -39,4 +39,9 @@ test('loads the private K&B service-to-service token without exposing it in the 
   });
   assert.equal(config?.internalToken, 'private-service-token');
   assert.equal(config?.chatUrl, 'https://ai.kandb.example/api/chat');
+});
+
+test('requires service authentication for non-local model hosts', () => {
+  assert.equal(getSelfHostedAiConfig({ KB_AI_BASE_URL: 'https://ai.kandb.example' }), null);
+  assert.notEqual(getSelfHostedAiConfig({ KB_AI_BASE_URL: 'https://ai.kandb.example', KB_AI_INTERNAL_TOKEN: 'x'.repeat(64) }), null);
 });
