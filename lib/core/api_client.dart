@@ -59,25 +59,16 @@ class KbApiClient {
     };
 
     late http.Response response;
-    switch (method) {
-      case 'GET':
-        response = await _client.get(uri, headers: headers);
-      case 'POST':
-        response = await _client.post(
-          uri,
-          headers: headers,
-          body: jsonEncode(body ?? <String, Object?>{}),
-        );
-      case 'PUT':
-        response = await _client.put(
-          uri,
-          headers: headers,
-          body: jsonEncode(body ?? <String, Object?>{}),
-        );
-      case 'DELETE':
-        response = await _client.delete(uri, headers: headers);
-      default:
-        throw ArgumentError.value(method, 'method');
+    if (method == 'GET') {
+      response = await _client.get(uri, headers: headers);
+    } else if (method == 'POST') {
+      response = await _client.post(uri, headers: headers, body: jsonEncode(body ?? <String, Object?>{}));
+    } else if (method == 'PUT') {
+      response = await _client.put(uri, headers: headers, body: jsonEncode(body ?? <String, Object?>{}));
+    } else if (method == 'DELETE') {
+      response = await _client.delete(uri, headers: headers);
+    } else {
+      throw ArgumentError.value(method, 'method');
     }
 
     Map<String, dynamic> data = <String, dynamic>{};
