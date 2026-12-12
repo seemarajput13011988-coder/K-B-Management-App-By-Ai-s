@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'core/api_client.dart';
 import 'core/firebase_config.dart';
 import 'features/auth/auth_service.dart';
+import 'features/home/nexus_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -250,32 +251,6 @@ class _KbSessionGateState extends State<KbSessionGate> {
     if (_profile == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('K&B Management Nexus'),
-        actions: [IconButton(
-          tooltip: 'Sign out',
-          onPressed: widget.auth.signOut,
-          icon: const Icon(Icons.logout_rounded),
-        )],
-      ),
-      body: Center(child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.verified_user_outlined, size: 48, color: Color(0xFF168447)),
-          const SizedBox(height: 14),
-          Text('Welcome, ${_profile!.displayName}',
-            style: Theme.of(context).textTheme.titleLarge,
-            textAlign: TextAlign.center),
-          const SizedBox(height: 8),
-          Text('Signed in as ${_profile!.role}. The existing K&B API connection is active.',
-            textAlign: TextAlign.center),
-          const SizedBox(height: 16),
-          const Text('Dashboard and business modules will be ported next.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.black54)),
-        ]),
-      )),
-    );
+    return NexusShell(profile: _profile!, api: widget.api, auth: widget.auth);
   }
 }
