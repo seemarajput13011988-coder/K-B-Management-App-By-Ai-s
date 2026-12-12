@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'core/api_client.dart';
@@ -57,7 +58,7 @@ class _KbManagementNexusAppState extends State<KbManagementNexusApp> {
         ),
       ),
       home: StreamBuilder(
-        stream: _authUserChanges,
+        stream: FirebaseAuth.instance.authStateChanges(),
         builder: (context, snapshot) {
           final firebaseUser = snapshot.data;
           if (firebaseUser == null) {
@@ -69,13 +70,7 @@ class _KbManagementNexusAppState extends State<KbManagementNexusApp> {
     );
   }
 
-  Stream get _authUserChanges => _authStream;
-  Stream get _authStream => _authUserStream;
-  Stream get _authUserStream => _authState;
-  Stream get _authState => _firebaseAuthState;
-  Stream get _firebaseAuthState => _authStateChanges;
-  Stream get _authStateChanges => _authChanges;
-  Stream get _authChanges => _auth.authStateChanges;
+
 }
 
 class KbLoginScreen extends StatefulWidget {
