@@ -98,21 +98,26 @@ class _NexusShellState extends State<NexusShell> {
       Row(children:[const Expanded(child:Text('Live overview',style:TextStyle(fontSize:19,fontWeight:FontWeight.w800,color:ink))),TextButton.icon(onPressed:refresh,icon:const Icon(Icons.refresh,size:17),label:const Text('Refresh'))]),
       if(loading) const Padding(padding:EdgeInsets.all(24),child:Center(child:CircularProgressIndicator()))
       else if(error!=null) card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Could not refresh data',style:TextStyle(fontWeight:FontWeight.bold)),Text(error!,style:const TextStyle(color:muted)),TextButton(onPressed:refresh,child:const Text('Try again'))]))
-      else GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,mainAxisSpacing:11,crossAxisSpacing:11,childAspectRatio:1.48,children:[
-        metric('Customers','$customers',Icons.people_alt_rounded,cyan,const Color(0xFFE3FAFC)),
-        metric('Open complaints','$complaints',Icons.support_agent_rounded,coral,const Color(0xFFFFEFEB)),
-        metric('Pending tasks','$tasks',Icons.checklist_rounded,violet,const Color(0xFFEEECFF)),
-        metric('Payments logged','$payments',Icons.currency_rupee_rounded,const Color(0xFF4D9B69),const Color(0xFFEAF7EE)),
+      else Column(children:[
+        Row(children:[
+          Expanded(child:statLine('CUSTOMERS','$customers',cyan)),
+          Container(width:1,height:48,color:const Color(0xFFE1E5ED)),
+          Expanded(child:statLine('OPEN ISSUES','$complaints',coral)),
+        ]),
+        const SizedBox(height:18),
+        Row(children:[
+          Expanded(child:statLine('PENDING WORK','$tasks',violet)),
+          Container(width:1,height:48,color:const Color(0xFFE1E5ED)),
+          Expanded(child:statLine('PAYMENTS','$payments',const Color(0xFF4D9B69))),
+        ]),
       ]),
       const SizedBox(height:23),
       const Text('Quick actions',style:TextStyle(fontSize:19,fontWeight:FontWeight.w800,color:ink)),
       const SizedBox(height:12),
-      Row(children:[
-        quick('Customers',Icons.person_add_alt_1_rounded,cyan,1),
-        quick('Team & shifts',Icons.groups_rounded,violet,2),
-        quick('Payments',Icons.currency_rupee_rounded,coral,3),
-        quick('AI assistant',Icons.auto_awesome_rounded,const Color(0xFF188C91),4),
-      ]),
+      actionRow('Add or find a customer','Profiles, plans and connection details',Icons.person_search_rounded,cyan,1),
+      actionRow('Team and shift activity','Attendance, assignments and visits',Icons.route_rounded,violet,2),
+      actionRow('Review collections','Payments and business records',Icons.receipt_long_rounded,coral,3),
+      actionRow('Ask K&B AI','Guidance for daily operations',Icons.auto_awesome_rounded,const Color(0xFF188C91),4),
       const SizedBox(height:23),
       const Text('Recent connections',style:TextStyle(fontSize:19,fontWeight:FontWeight.w800,color:ink)),
       const SizedBox(height:10),
@@ -140,13 +145,32 @@ class _NexusShellState extends State<NexusShell> {
     ]),
   ]));
 
-  Widget metric(String label,String value,IconData icon,Color color,Color soft)=>card(Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
-    Row(children:[Container(width:34,height:34,decoration:BoxDecoration(color:soft,borderRadius:BorderRadius.circular(12)),child:Icon(icon,color:color,size:19)),const Spacer(),const Icon(Icons.north_east,size:15,color:Color(0xFFB2BAC7))]),
-    Text(value,style:const TextStyle(fontSize:25,fontWeight:FontWeight.w800,color:ink)),
-    Text(label,style:const TextStyle(fontSize:11,color:muted,fontWeight:FontWeight.w600),maxLines:1,overflow:TextOverflow.ellipsis),
-  ])));
+  Widget statLine(String label,String value,Color accent)=>Padding(
+    padding:const EdgeInsets.symmetric(horizontal:5,vertical:5),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(label,style:const TextStyle(fontSize:9,letterSpacing:1.15,fontWeight:FontWeight.w800,color:muted)),
+      const SizedBox(height:5),
+      Row(children:[
+        Container(width:5,height:23,decoration:BoxDecoration(color:accent,borderRadius:BorderRadius.circular(5))),
+        const SizedBox(width:9),
+        Text(value,style:const TextStyle(fontSize:27,fontWeight:FontWeight.w800,color:ink)),
+      ]),
+    ]),
+  );
 
-  Widget quick(String label,IconData icon,Color color,int destination)=>Expanded(child:InkWell(onTap:()=>setState(()=>tab=destination),borderRadius:BorderRadius.circular(17),child:Padding(padding:const EdgeInsets.symmetric(vertical:6),child:Column(children:[Container(width:49,height:49,decoration:BoxDecoration(color:color.withValues(alpha:.12),borderRadius:BorderRadius.circular(16)),child:Icon(icon,color:color)),const SizedBox(height:7),Text(label,textAlign:TextAlign.center,style:const TextStyle(fontSize:9,fontWeight:FontWeight.w700,color:ink))]))));
+  Widget actionRow(String title,String subtitle,IconData icon,Color accent,int destination)=>InkWell(
+    onTap:()=>setState(()=>tab=destination),
+    child:Padding(padding:const EdgeInsets.symmetric(vertical:13),child:Row(children:[
+      SizedBox(width:42,height:42,child:DecoratedBox(decoration:BoxDecoration(color:accent.withValues(alpha:.10),shape:BoxShape.circle),child:Icon(icon,color:accent,size:21))),
+      const SizedBox(width:14),
+      Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(title,style:const TextStyle(fontSize:14,fontWeight:FontWeight.w700,color:ink)),
+        const SizedBox(height:3),
+        Text(subtitle,style:const TextStyle(fontSize:11,color:muted)),
+      ])),
+      const Icon(Icons.arrow_forward_ios_rounded,size:14,color:Color(0xFF9AA3B2)),
+    ])),
+  );
 
   Widget module(String title,String description,IconData icon,Color color)=>ListView(padding:const EdgeInsets.all(22),children:[
     Row(children:[CircleAvatar(backgroundColor:color.withValues(alpha:.13),child:Icon(icon,color:color)),const SizedBox(width:12),Expanded(child:Text(title,style:const TextStyle(fontSize:24,fontWeight:FontWeight.w800,color:ink))),iconButton(Icons.logout,widget.auth.signOut)]),
