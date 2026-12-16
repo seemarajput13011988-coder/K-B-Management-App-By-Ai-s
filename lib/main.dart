@@ -85,7 +85,7 @@ class Team extends StatelessWidget{const Team({super.key,required this.admin});f
  const SizedBox(height:17),Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(color:const Color(0xFF28214F),borderRadius:BorderRadius.circular(23)),child:Row(children:[const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('TEAM CAPACITY',style:TextStyle(color:Colors.white60,fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.3)),SizedBox(height:9),Text('12 of 14 on duty',style:TextStyle(color:Colors.white,fontSize:22,fontWeight:FontWeight.w900)),Text('85% team availability',style:TextStyle(color:Colors.white60,fontSize:11))])),SizedBox(width:68,height:68,child:CircularProgressIndicator(value:.85,strokeWidth:8,backgroundColor:Colors.white12,valueColor:const AlwaysStoppedAnimation(Color(0xFF9B8AFF))) )])),
  const SizedBox(height:22),section('Team members','PEOPLE'),member(context,'Brajraj Rajput','Super Admin','Online','BR',purple),member(context,'Kunal Patel','Field Technician','On field','KP',const Color(0xFF1B9A7A)),member(context,'Dhruv Shah','Support Executive','Available','DS',const Color(0xFFE17A58)),member(context,'Rohit Parmar','Installation Team','On field','RP',const Color(0xFF498BCB)),
  const SizedBox(height:20),section('Work queue','ASSIGNMENTS'),priority(context,Icons.router_rounded,'Router replacement','Assigned to Kunal · Naroda','10:30 AM',lilac,purple),priority(context,Icons.wifi_rounded,'Connection inspection','Assigned to Dhruv · Nikol','12:15 PM',mint,const Color(0xFF188765)),priority(context,Icons.home_repair_service_rounded,'New installation','Awaiting assignment','Today',gold,const Color(0xFFCB8B22))
- ]);}
+ ]);
 }
 class Attendance extends StatelessWidget{const Attendance({super.key});
  @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(19),children:[
@@ -94,7 +94,7 @@ class Attendance extends StatelessWidget{const Attendance({super.key});
  const SizedBox(height:21),section('Attendance summary','TODAY'),const SizedBox(height:11),Row(children:[attStat('Present','12',mint,const Color(0xFF188765)),const SizedBox(width:8),attStat('On field','02',lilac,purple),const SizedBox(width:8),attStat('Pending','02',gold,const Color(0xFFCB8B22))]),
  const SizedBox(height:22),section('Shift activity','TEAM TIMELINE'),timeline(context,'Kunal Patel','Checked in · Naroda zone','08:04 AM','Present',mint,const Color(0xFF188765)),timeline(context,'Dhruv Shah','Checked in · Office','08:16 AM','Present',mint,const Color(0xFF188765)),timeline(context,'Rohit Parmar','Field visit started','09:02 AM','On field',lilac,purple),timeline(context,'Amit Desai','Awaiting check-in','—','Pending',gold,const Color(0xFFCB8B22)),
  const SizedBox(height:12),const Text('Sample preview only. No employee attendance is changed.',style:TextStyle(color:muted,fontSize:11))
- ]);}
+ ]);
 }
 class Finance extends StatelessWidget{const Finance({super.key});
  @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(19),children:[
@@ -103,7 +103,7 @@ class Finance extends StatelessWidget{const Finance({super.key});
  const SizedBox(height:13),Row(children:[financeTile('Received','₹ 3.2L',mint,const Color(0xFF188765)),const SizedBox(width:9),financeTile('Outstanding','₹ 62.4K',peach,const Color(0xFFD96B52))]),
  const SizedBox(height:21),section('Recent transactions','PAYMENT ACTIVITY'),transaction(context,'Ravi Patel','Monthly broadband plan','₹ 649','Today · 11:42 AM',true),transaction(context,'Nisha Shah','Internet + IPTV plan','₹ 899','Today · 10:18 AM',true),transaction(context,'Amit Prajapati','Monthly renewal','₹ 549','Yesterday · 05:34 PM',false),transaction(context,'Mehul Parmar','Installation charge','₹ 1,200','Yesterday · 02:12 PM',true),
  const SizedBox(height:20),section('Finance tools','SHORTCUTS'),Row(children:[quick('New invoice',Icons.receipt_long_rounded,purple,()=>toast(context,'Invoice preview')),quick('Payment',Icons.add_card_rounded,const Color(0xFF1B9A7A),()=>toast(context,'Payment preview')),quick('Reports',Icons.bar_chart_rounded,const Color(0xFFE17A58),()=>toast(context,'Reports preview')),quick('Export',Icons.ios_share_rounded,const Color(0xFF498BCB),()=>toast(context,'Export preview'))])
- ]);}
+ ]);
 }
 
 Widget heading(String a,String b)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(a,style:const TextStyle(fontSize:27,fontWeight:FontWeight.w900,letterSpacing:-.8)),const SizedBox(height:5),Text(b,style:const TextStyle(color:muted,fontSize:13))]);
