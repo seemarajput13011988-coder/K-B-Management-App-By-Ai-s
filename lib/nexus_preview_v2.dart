@@ -16,6 +16,7 @@ class NexusPreviewApp extends StatefulWidget {
   @override State<NexusPreviewApp> createState()=>_NexusPreviewAppState();
 }
 class _NexusPreviewAppState extends State<NexusPreviewApp>{
+  final GlobalKey<NavigatorState> navigatorKey=GlobalKey<NavigatorState>();
   ThemeMode mode=ThemeMode.light;
   ThemeData buildTheme(Brightness brightness){
     final dark=brightness==Brightness.dark;
@@ -42,8 +43,9 @@ class _NexusPreviewAppState extends State<NexusPreviewApp>{
   }
   @override Widget build(BuildContext context)=>MaterialApp(
     title:'K&B Management Nexus',debugShowCheckedModeBanner:false,
+    navigatorKey:navigatorKey,
     theme:buildTheme(Brightness.light),darkTheme:buildTheme(Brightness.dark),themeMode:mode,
-    home:NexusSignIn(onEnter:(name,role)=>Navigator.of(context).pushReplacement(PageRouteBuilder<void>(
+    home:NexusSignIn(onEnter:(name,role)=>navigatorKey.currentState!.pushReplacement(PageRouteBuilder<void>(
       transitionDuration:const Duration(milliseconds:430),
       pageBuilder:(_,animation,__)=>FadeTransition(opacity:animation,child:NexusShell(name:name,role:role,onTheme:()=>setState(()=>mode=mode==ThemeMode.dark?ThemeMode.light:ThemeMode.dark))),
     ))),
