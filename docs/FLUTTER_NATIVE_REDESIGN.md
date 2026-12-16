@@ -36,7 +36,7 @@ Authentication and role permissions; admin and staff accounts; customer records 
 
 ## Current phase: design-only prototype
 
-- The Flutter app entry point is currently a standalone visual prototype.
+- The Flutter app entry point launches `lib/nexus_preview.dart`, a standalone visual prototype.
 - It uses local sample data only; no Firebase initialization, authentication, Render API calls, network requests, or data writes are made by this prototype.
 - Preview navigation includes Overview, Customers, Team, Attendance, and Finance.
 - The top-right preview control switches Admin/Staff presentation and light/dark appearance.
@@ -47,11 +47,13 @@ Authentication and role permissions; admin and staff accounts; customer records 
 - [x] Create an isolated Flutter redesign branch.
 - [x] Add a custom light/dark Material 3 theme.
 - [x] Add a role-aware native navigation shell.
-- [x] Build the first dashboard pass with live API-backed summary data.
-- [x] Add native customer, team/work, attendance, finance and assistant screen foundations.
+- [x] Build an isolated, sample-data-only native preview with an animated business-pulse dashboard.
+- [x] Add distinct customer search/filter, team, attendance timeline, finance and AI-assistant concept screens.
+- [x] Add animated page transitions, custom orbit/sparkline graphics, dark/light themes and admin/staff preview switching.
+- [x] Add widget tests for overview rendering, customer filters and role switching.
 - [x] Add a light/dark appearance control.
 - [x] Add a Flutter Android QA workflow and initial theme tests.
-- [ ] Run Flutter analyzer, tests and Android APK build successfully for the design-only prototype.
+- [ ] Run Flutter analyzer, tests and Android APK build successfully for the design-only prototype (latest workflow is in progress after fixing XML escaping in the generated app label).
 - [ ] Complete visual QA on a real Android phone and correct layout/performance issues.
 - [ ] Port create/edit/delete workflows and every existing business module.
 - [ ] Verify Firebase Android app configuration and notification/GPS permissions.
