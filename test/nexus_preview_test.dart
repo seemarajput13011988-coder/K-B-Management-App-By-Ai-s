@@ -39,6 +39,7 @@ void main() {
 
     expect(find.text('Your K&B workspace'), findsOneWidget);
     expect(find.text('Staff & admins'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Plans & pricing'), 220, scrollable: find.byType(Scrollable).last);
     expect(find.text('Plans & pricing'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Data centre'), 220, scrollable: find.byType(Scrollable).last);
     await tester.tap(find.text('Data centre'));
