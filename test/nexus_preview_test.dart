@@ -83,7 +83,7 @@ void main() {
     await openWorkspace(tester);
     await tester.tap(find.byKey(const ValueKey('nexus-menu-button')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Customers').first);
+    await tester.tap(find.byKey(const ValueKey('feature-customers')));
     await tester.pumpAndSettle();
 
     expect(find.text('Ravi Patel'), findsOneWidget);
