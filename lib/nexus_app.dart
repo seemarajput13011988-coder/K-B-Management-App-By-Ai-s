@@ -207,9 +207,12 @@ class _NexusSignInState extends State<NexusSignIn> {
                   ),
                   Row(children: [
                     Checkbox(value: remember, activeColor: NexusStyle.violet, visualDensity: VisualDensity.compact, onChanged: (value) => setState(() => remember = value ?? false)),
-                    const Text('Remember this device', style: TextStyle(color: NexusStyle.muted, fontSize: 10)),
-                    const Spacer(),
-                    TextButton(onPressed: () => _toast(context, 'Account recovery will be connected after design approval.'), child: const Text('Account help', style: TextStyle(fontSize: 10))),
+                    const Expanded(child: Text('Remember this device', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: NexusStyle.muted, fontSize: 10))),
+                    TextButton(
+                      style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 4)),
+                      onPressed: () => _toast(context, 'Account recovery will be connected after design approval.'),
+                      child: const Text('Account help', style: TextStyle(fontSize: 10)),
+                    ),
                   ]),
                   const SizedBox(height: 7),
                   SizedBox(
@@ -709,7 +712,7 @@ class _QuickAction extends StatelessWidget {
   final Color color;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => Expanded(child: InkWell(
+  Widget build(BuildContext context) => InkWell(
     onTap: onTap,
     borderRadius: BorderRadius.circular(14),
     child: Column(children: [
@@ -717,7 +720,7 @@ class _QuickAction extends StatelessWidget {
       const SizedBox(height: 6),
       Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _ink(context), fontSize: 7.2, fontWeight: FontWeight.w800)),
     ]),
-  ));
+  );
 }
 
 class _AttentionRow extends StatelessWidget {
