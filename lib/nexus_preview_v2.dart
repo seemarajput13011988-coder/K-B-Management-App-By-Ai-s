@@ -178,6 +178,7 @@ const destinations=<Dest>[
   Dest('messages','Messages & groups','WORKPLACE',Icons.forum_rounded,'Direct conversations and group chat'),
   Dest('notifications','Notifications','SYSTEM',Icons.notifications_rounded,'Approvals, reminders and updates'),
   Dest('audit','Activity & audit trail','SYSTEM',Icons.history_rounded,'Who changed what and when',adminOnly:true),
+  Dest('data','Data centre','SYSTEM',Icons.account_tree_rounded,'How customer, staff, plans and money records connect',adminOnly:true),
   Dest('settings','Settings','SYSTEM',Icons.settings_rounded,'Account, language and appearance'),
   Dest('assistant','Nexus AI assistant','ASSISTANT',Icons.auto_awesome_rounded,'Help with daily operations'),
 ];
@@ -295,7 +296,7 @@ class _NexusShellState extends State<NexusShell>{
   void select(String id)=>setState(()=>page=id);
   void openMenu()=>showModalBottomSheet<void>(
     context:context,isScrollControlled:true,useSafeArea:true,backgroundColor:Colors.transparent,
-    builder:(sheet)=>_MenuSheet(selected:page,items:visible,name:widget.name,role:widget.role,onSelected:(id){Navigator.pop(sheet);select(id);}),
+    builder:(sheet)=>_MenuSheet(selected:page,items:visible,name:widget.name,role:widget.role,onSelected:(id){Navigator.pop(sheet);select(id);},onSignOut:(){Navigator.pop(sheet);Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute<void>(builder:(routeContext)=>NexusSignIn(onEnter:(name,role){Navigator.of(routeContext).pushReplacement(PageRouteBuilder<void>(transitionDuration:const Duration(milliseconds:430),pageBuilder:(_,animation,__)=>FadeTransition(opacity:animation,child:NexusShell(name:name,role:role,onTheme:widget.onTheme))));})),(route)=>false);}),
   );
   void openSearch()=>showModalBottomSheet<void>(
     context:context,isScrollControlled:true,useSafeArea:true,backgroundColor:Colors.transparent,
@@ -346,8 +347,8 @@ class _TopBar extends StatelessWidget{
 class _TopButton extends StatelessWidget{const _TopButton({required this.icon,required this.tip,required this.tap});final IconData icon;final String tip;final VoidCallback tap;@override Widget build(BuildContext context)=>IconButton(tooltip:tip,onPressed:tap,style:IconButton.styleFrom(fixedSize:const Size(37,37),padding:EdgeInsets.zero,backgroundColor:Theme.of(context).colorScheme.surface,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(13))),icon:Icon(icon,size:19));}
 
 class _MenuSheet extends StatefulWidget{
-  const _MenuSheet({required this.selected,required this.items,required this.name,required this.role,required this.onSelected});
-  final String selected,name,role;final List<Dest> items;final ValueChanged<String> onSelected;
+  const _MenuSheet({required this.selected,required this.items,required this.name,required this.role,required this.onSelected,required this.onSignOut});
+  final String selected,name,role;final List<Dest> items;final ValueChanged<String> onSelected;final VoidCallback onSignOut;
   @override State<_MenuSheet> createState()=>_MenuSheetState();
 }
 class _MenuSheetState extends State<_MenuSheet>{
@@ -386,7 +387,7 @@ class _MenuSheetState extends State<_MenuSheet>{
           if(filtered.isEmpty)const Padding(padding:EdgeInsets.all(25),child:Text('No feature matches that search.',textAlign:TextAlign.center,style:TextStyle(color:P.muted))),
           const Divider(height:22),
           ListTile(leading:const Icon(Icons.settings_rounded,color:P.violet),title:const Text('Settings',style:TextStyle(fontSize:10,fontWeight:FontWeight.w800)),onTap:()=>widget.onSelected('settings')),
-          ListTile(leading:const Icon(Icons.logout_rounded,color:P.coral),title:const Text('Sign out of preview',style:TextStyle(fontSize:10,fontWeight:FontWeight.w800)),onTap:()=>_snack(context,'Sign out is shown as a preview action.')),
+          ListTile(leading:const Icon(Icons.logout_rounded,color:P.coral),title:const Text('Sign out',style:TextStyle(fontSize:10,fontWeight:FontWeight.w800)),onTap:widget.onSignOut),
         ])),
       ]),
     );
@@ -479,6 +480,7 @@ class _NexusModulePageState extends State<NexusModulePage>{
   @override Widget build(BuildContext context){
     if(widget.page=='assistant')return const _AssistantPage();
     if(widget.page=='settings')return const _SettingsPage();
+    if(widget.page=='data')return const _DataCentrePage();
     if(widget.page=='map')return _MapPage(records:Demo.staff);
     final q=search.text.trim().toLowerCase();
     final visible=records.where((item){
@@ -598,6 +600,239 @@ class _DataNote extends StatelessWidget{
   }
 }
 class _EmptyList extends StatelessWidget{const _EmptyList({required this.query});final String query;@override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.all(24),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surface,borderRadius:BorderRadius.circular(17)),child:Column(children:[const Icon(Icons.manage_search_rounded,color:P.violet,size:30),const SizedBox(height:8),Text(query.isEmpty?'No sample records yet':'No matching records',style:TextStyle(color:ink(context),fontSize:11,fontWeight:FontWeight.w900)),const SizedBox(height:4),const Text('Try another search or status filter.',style:TextStyle(color:P.muted,fontSize:8))]));}
+
+class _DataCentrePage extends StatelessWidget {
+  const _DataCentrePage();
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.fromLTRB(18, 12, 18, 34),
+    children: [
+      const _PageHeading(
+        title: 'Data centre',
+        subtitle: 'A calmer structure for every K&B record',
+        icon: Icons.account_tree_rounded,
+        color: P.violet,
+      ),
+      const SizedBox(height: 14),
+      Container(
+        height: 172,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF211B48), Color(0xFF5140AE), Color(0xFF7965E7)],
+          ),
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Stack(
+          children: [
+            Positioned.fill(child: CustomPaint(painter: _DataLinksPainter())),
+            const Positioned(
+              left: 17,
+              top: 18,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('ONE SOURCE OF TRUTH', style: TextStyle(color: P.lime, fontSize: 7.5, letterSpacing: 1.4, fontWeight: FontWeight.w900)),
+                  SizedBox(height: 9),
+                  Text('One ID.\nConnected records.', style: TextStyle(color: Colors.white, fontSize: 22, height: 1.02, letterSpacing: -.6, fontWeight: FontWeight.w900)),
+                  SizedBox(height: 8),
+                  Text('Find it once. Follow every relationship.', style: TextStyle(color: Colors.white70, fontSize: 8.5)),
+                ],
+              ),
+            ),
+            Positioned(
+              right: 18,
+              bottom: 19,
+              child: Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .12),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white38),
+                ),
+                child: const Icon(Icons.hub_rounded, color: Colors.white, size: 34),
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 17),
+      const _SectionDataHeading(title: 'THE RECORD SYSTEM', sub: 'Each type has one home. Related details are linked, not copied.'),
+      const SizedBox(height: 9),
+      const _DataEntityCard(
+        icon: Icons.person_rounded,
+        color: P.cyan,
+        title: 'Customer profile',
+        code: 'CUSTOMER ID  ·  KB-2048',
+        detail: 'The customer is the anchor for their active plan, subscription, payment history, complaints and visits.',
+        links: ['Plan', 'Payments', 'Complaints', 'Visits'],
+      ),
+      const _DataEntityCard(
+        icon: Icons.groups_rounded,
+        color: P.violet,
+        title: 'Staff profile',
+        code: 'STAFF ID  ·  ST-001',
+        detail: 'One staff profile connects role permissions, attendance, shifts, assigned tasks and collections recorded.',
+        links: ['Permissions', 'Attendance', 'Tasks', 'Collections'],
+      ),
+      const _DataEntityCard(
+        icon: Icons.wifi_rounded,
+        color: P.teal,
+        title: 'Plan catalogue',
+        code: 'PLAN CODE  ·  PL-030',
+        detail: 'Plans are reusable catalogue entries. Customers reference a plan code instead of storing copied plan details.',
+        links: ['Provider', 'Speed', 'Quota', 'Price'],
+      ),
+      const _DataEntityCard(
+        icon: Icons.account_balance_wallet_rounded,
+        color: P.coral,
+        title: 'Money records',
+        code: 'RECEIPT / INVOICE ID',
+        detail: 'Every receipt links to a customer, period, payment method and recorder. Corrections must leave an audit trail.',
+        links: ['Receipt', 'Invoice', 'Period', 'Recorded by'],
+      ),
+      const SizedBox(height: 17),
+      const _SectionDataHeading(title: 'BUILT-IN DATA GUARDRAILS', sub: 'Prevent messy records before they spread.'),
+      const SizedBox(height: 9),
+      const _DataRuleRow(
+        icon: Icons.fingerprint_rounded,
+        title: 'Unique IDs',
+        detail: 'Prevent duplicate customer, staff, plan and receipt IDs.',
+      ),
+      const _DataRuleRow(
+        icon: Icons.link_rounded,
+        title: 'Required relationships',
+        detail: 'A payment must point to a real customer. A task must have a valid owner or an explicit unassigned state.',
+      ),
+      const _DataRuleRow(
+        icon: Icons.fact_check_rounded,
+        title: 'Validation before saving',
+        detail: 'Check mobile numbers, amounts, dates, plan status and required fields before a record is accepted.',
+      ),
+      const _DataRuleRow(
+        icon: Icons.archive_outlined,
+        title: 'Archive, don’t erase history',
+        detail: 'Use archive or reversal workflows for important records. Keep financial and audit history traceable.',
+      ),
+      const _DataRuleRow(
+        icon: Icons.inbox_rounded,
+        title: 'One attention queue',
+        detail: 'Bring overdue payments, open complaints, missing assignments and low stock into one review list.',
+      ),
+      const SizedBox(height: 14),
+      Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: P.lilac.withValues(alpha: .65), borderRadius: BorderRadius.circular(14)),
+        child: const Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.info_outline_rounded, color: P.violet, size: 15),
+            SizedBox(width: 8),
+            Expanded(child: Text('DESIGN PREVIEW · These are proposed data rules and illustrative examples, not a live scan of your Firebase records. The production migration must map and validate existing records before changing anything.', style: TextStyle(color: P.muted, fontSize: 8, height: 1.5, fontWeight: FontWeight.w700))),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+class _SectionDataHeading extends StatelessWidget {
+  const _SectionDataHeading({required this.title, required this.sub});
+  final String title, sub;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(title, style: TextStyle(color: ink(context), fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: .25)),
+      const SizedBox(height: 3),
+      Text(sub, style: const TextStyle(color: P.muted, fontSize: 8.5, height: 1.4)),
+    ],
+  );
+}
+
+class _DataEntityCard extends StatelessWidget {
+  const _DataEntityCard({required this.icon, required this.color, required this.title, required this.code, required this.detail, required this.links});
+  final IconData icon;
+  final Color color;
+  final String title, code, detail;
+  final List<String> links;
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.all(13),
+    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(17), border: Border.all(color: Theme.of(context).dividerColor)),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(children: [
+          Container(width: 36, height: 36, decoration: BoxDecoration(color: color.withValues(alpha: .13), borderRadius: BorderRadius.circular(11)), child: Icon(icon, color: color, size: 18)),
+          const SizedBox(width: 9),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: TextStyle(color: ink(context), fontSize: 10, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 2),
+            Text(code, style: TextStyle(color: color, fontSize: 7, letterSpacing: .7, fontWeight: FontWeight.w900)),
+          ])),
+          const Icon(Icons.account_tree_outlined, color: P.muted, size: 17),
+        ]),
+        const SizedBox(height: 8),
+        Text(detail, style: const TextStyle(color: P.muted, fontSize: 8.2, height: 1.45)),
+        const SizedBox(height: 9),
+        Wrap(spacing: 5, runSpacing: 5, children: links.map((link) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          decoration: BoxDecoration(color: color.withValues(alpha: .10), borderRadius: BorderRadius.circular(8)),
+          child: Text(link, style: TextStyle(color: color, fontSize: 7, fontWeight: FontWeight.w900)),
+        )).toList()),
+      ],
+    ),
+  );
+}
+
+class _DataRuleRow extends StatelessWidget {
+  const _DataRuleRow({required this.icon, required this.title, required this.detail});
+  final IconData icon;
+  final String title, detail;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 9),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Container(width: 31, height: 31, decoration: BoxDecoration(color: P.lilac, borderRadius: BorderRadius.circular(10)), child: Icon(icon, color: P.violet, size: 15)),
+      const SizedBox(width: 9),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: TextStyle(color: ink(context), fontSize: 9, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 2),
+        Text(detail, style: const TextStyle(color: P.muted, fontSize: 8, height: 1.4)),
+      ])),
+    ]),
+  );
+}
+
+class _DataLinksPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()..color = Colors.white.withValues(alpha: .17)..strokeWidth = 1.1;
+    final points = [
+      Offset(size.width * .68, size.height * .12),
+      Offset(size.width * .83, size.height * .31),
+      Offset(size.width * .65, size.height * .57),
+      Offset(size.width * .91, size.height * .79),
+      Offset(size.width * .58, size.height * .91),
+    ];
+    for (var i = 0; i < points.length - 1; i++) {
+      canvas.drawLine(points[i], points[i + 1], line);
+      canvas.drawLine(points[i], Offset(points[i].dx - 30, points[i].dy + 10), line);
+    }
+    for (var i = 0; i < points.length; i++) {
+      canvas.drawCircle(points[i], i == 2 ? 5 : 3, Paint()..color = i == 2 ? P.lime : Colors.white70);
+    }
+  }
+  @override
+  bool shouldRepaint(covariant _DataLinksPainter oldDelegate) => false;
+}
+
 class _MapPage extends StatelessWidget{const _MapPage({required this.records});final List<DemoRecord> records;@override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.fromLTRB(18,12,18,30),children:[
   const _PageHeading(title:'Staff location map',subtitle:'Shift-scoped team visibility',icon:Icons.map_rounded,color:P.violet),
   const SizedBox(height:13),Container(height:156,decoration:BoxDecoration(borderRadius:BorderRadius.circular(20),gradient:const LinearGradient(colors:[Color(0xFF29214F),Color(0xFF6854D9)])),child:Stack(children:[Positioned.fill(child:CustomPaint(painter:_MapPainter())),const Center(child:Column(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.location_on_rounded,color:P.lime,size:34),Text('AHMEDABAD',style:TextStyle(color:Colors.white,fontWeight:FontWeight.w900,letterSpacing:1)),Text('Location screen concept',style:TextStyle(color:Colors.white70,fontSize:8))]))])),

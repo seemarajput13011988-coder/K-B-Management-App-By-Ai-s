@@ -51,6 +51,22 @@ jobs:
           sed -i 's/android:label="service2010"/android:label="K\&amp;B Management Nexus"/' android/app/src/main/AndroidManifest.xml
           python3 -c "import xml.etree.ElementTree as ET; ET.parse('android/app/src/main/AndroidManifest.xml'); print('Android manifest XML is valid')"
           grep -Fq 'android:label="K&amp;B Management Nexus"' android/app/src/main/AndroidManifest.xml
+          mkdir -p android/app/src/main/res/drawable android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/values
+          cat > android/app/src/main/res/drawable/ic_launcher_foreground.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+              <path android:strokeColor="#FFFFFFFF" android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" android:pathData="M27,38 C35,19 66,18 77,37 C87,55 68,62 44,78 C30,87 22,76 31,63 C40,50 65,49 79,69" />
+              <path android:fillColor="#FFB7DB66" android:pathData="M78,64 A7,7 0,1 0,78 78 A7,7 0,1 0,78 64" />
+          </vector>
+          EOF
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+          cat > android/app/src/main/res/values/ic_launcher_background.xml <<'EOF'
+          <resources><color name="ic_launcher_background">#382C83</color></resources>
+          EOF
 
       - name: Resolve dependencies
         run: flutter pub get

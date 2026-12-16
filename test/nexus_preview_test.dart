@@ -1,56 +1,79 @@
-// Design-only preview smoke tests: UI data is local and isolated from live services.
+// Native redesign smoke tests. All content is local preview data only.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kandb_management_nexus/nexus_preview.dart';
+import 'package:kandb_management_nexus/nexus_preview_v2.dart';
+
+Future<void> enterAdmin(WidgetTester tester) async {
+  await tester.binding.setSurfaceSize(const Size(390, 844));
+  await tester.pumpWidget(const NexusPreviewApp());
+  await tester.pump(const Duration(milliseconds: 250));
+  await tester.tap(find.text('Enter workspace'));
+  await tester.pumpAndSettle();
+}
 
 void main() {
-  testWidgets('overview renders with native Nexus navigation', (tester) async {
+  testWidgets('sign-in is the first screen and opens admin preview', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     await tester.pumpWidget(const NexusPreviewApp());
-    await tester.pump(const Duration(milliseconds: 500));
-
-    expect(find.text('K&B NEXUS'), findsOneWidget);
-    expect(find.text('Service pulse'), findsOneWidget);
-    expect(find.text('Nexus AI'), findsOneWidget);
-
-    await tester.binding.setSurfaceSize(null);
-  });
-
-  testWidgets('customer search and status filters are interactive', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    await tester.pumpWidget(const NexusPreviewApp());
-    await tester.pump(const Duration(milliseconds: 300));
-
-    await tester.tap(find.byKey(const ValueKey('nav-customers')));
-    await tester.pump(const Duration(milliseconds: 400));
-
-    expect(find.text('People first.'), findsOneWidget);
-    expect(find.text('Ravi Patel'), findsOneWidget);
-
-    await tester.tap(find.text('Due'));
     await tester.pump(const Duration(milliseconds: 250));
 
-    expect(find.text('Amit Prajapati'), findsOneWidget);
-    expect(find.text('Ravi Patel'), findsNothing);
+    expect(find.text('Welcome back.'), findsOneWidget);
+    expect(find.text('USER ID'), findsOneWidget);
+    expect(find.text('PASSWORD'), findsOneWidget);
+    expect(find.textContaining('DESIGN PREVIEW ONLY'), findsOneWidget);
 
+    await tester.tap(find.text('Enter workspace'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('ADMIN WORKSPACE'), findsOneWidget);
+    expect(find.text('Your complete business, brought into focus.'), findsOneWidget);
     await tester.binding.setSurfaceSize(null);
   });
 
-  testWidgets('workspace role can switch to staff preview', (tester) async {
+  testWidgets('menu exposes missing business modules and data centre', (tester) async {
+    await enterAdmin(tester);
+    await tester.tap(find.byKey(const ValueKey('open-nexus-menu')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your K&B workspace'), findsOneWidget);
+    expect(find.text('Staff & admins'), findsOneWidget);
+    expect(find.text('Plans & pricing'), findsOneWidget);
+    expect(find.text('Payments'), findsOneWidget);
+    expect(find.text('Data centre'), findsOneWidget);
+
+    await tester.tap(find.text('Data centre'));
+    await tester.pumpAndSettle();
+    expect(find.text('One ID.\\nConnected records.'), findsOneWidget);
+    expect(find.text('BUILT-IN DATA GUARDRAILS'), findsOneWidget);
+    await tester.binding.setSurfaceSize(null);
+  });
+
+  testWidgets('staff role hides admin-only data and plan controls', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     await tester.pumpWidget(const NexusPreviewApp());
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(find.text('Staff member'));
+    await tester.pump();
+    await tester.tap(find.text('Enter workspace'));
+    await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('role-preview-toggle')));
-    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('STAFF WORKSPACE'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('open-nexus-menu')));
+    await tester.pumpAndSettle();
+    expect(find.text('Plans & pricing'), findsNothing);
+    expect(find.text('Staff & admins'), findsNothing);
+    expect(find.text('Attendance & shifts'), findsOneWidget);
+    await tester.binding.setSurfaceSize(null);
+  });
 
-    expect(find.text('STAFF VIEW'), findsOneWidget);
+  testWidgets('sign out returns to sign-in preview', (tester) async {
+    await enterAdmin(tester);
+    await tester.tap(find.byKey(const ValueKey('open-nexus-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('role-preview-toggle')));
-    await tester.pump(const Duration(milliseconds: 400));
-
-    expect(find.text('ADMIN VIEW'), findsOneWidget);
-
+    expect(find.text('Welcome back.'), findsOneWidget);
     await tester.binding.setSurfaceSize(null);
   });
 }
