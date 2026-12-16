@@ -50,6 +50,7 @@ jobs:
           rm -rf _android_seed
           sed -i 's/android:label="service2010"/android:label="K\&amp;B Management Nexus"/' android/app/src/main/AndroidManifest.xml
           python3 -c "import xml.etree.ElementTree as ET; ET.parse('android/app/src/main/AndroidManifest.xml'); print('Android manifest XML is valid')"
+          grep -Fq 'android:label="K&amp;B Management Nexus"' android/app/src/main/AndroidManifest.xml
 
       - name: Resolve dependencies
         run: flutter pub get
@@ -58,7 +59,7 @@ jobs:
         run: flutter analyze --no-fatal-infos
 
       - name: Run Flutter tests
-        run: flutter test
+        run: flutter test --reporter expanded
 
       - name: Build debug APK
         run: flutter build apk --debug
