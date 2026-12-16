@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'core/api_client.dart';
 import 'core/firebase_config.dart';
+import 'theme/nexus_theme.dart';
 import 'features/auth/auth_service.dart';
 import 'features/home/nexus_shell.dart';
 
@@ -42,22 +43,9 @@ class _KbManagementNexusAppState extends State<KbManagementNexusApp> {
     return MaterialApp(
       title: 'K&B Management Nexus',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF269B55),
-          brightness: Brightness.light,
-        ),
-        scaffoldBackgroundColor: const Color(0xFFF5F8F5),
-        cardTheme: CardThemeData(
-          color: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: Color(0xFFE4ECE5)),
-          ),
-        ),
-      ),
+      theme: NexusTheme.light,
+      darkTheme: NexusTheme.dark,
+      themeMode: ThemeMode.system,
       home: StreamBuilder(
         stream: FirebaseAuth.instance.authStateChanges(),
         builder: (context, snapshot) {
