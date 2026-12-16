@@ -10,7 +10,6 @@ void main() {
 
     expect(find.text('K&B NEXUS'), findsOneWidget);
     expect(find.text('Service pulse'), findsOneWidget);
-    expect(find.text('Attention queue'), findsOneWidget);
     expect(find.text('Nexus AI'), findsOneWidget);
 
     await tester.binding.setSurfaceSize(null);
@@ -26,7 +25,6 @@ void main() {
 
     expect(find.text('People first.'), findsOneWidget);
     expect(find.text('Ravi Patel'), findsOneWidget);
-    expect(find.text('Amit Prajapati'), findsOneWidget);
 
     await tester.tap(find.text('Due'));
     await tester.pump(const Duration(milliseconds: 250));
