@@ -1,3 +1,4 @@
+// Design-only preview smoke tests: UI data is local and isolated from live services.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kandb_management_nexus/nexus_preview.dart';
