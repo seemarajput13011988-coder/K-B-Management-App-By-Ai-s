@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:kandb_management_nexus/theme/nexus_theme.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences.setMockInitialValues({});
   test('light theme uses the native Nexus visual system', () {
     expect(NexusTheme.light.useMaterial3, isTrue);
     expect(NexusTheme.light.colorScheme.primary, NexusTheme.violet);
