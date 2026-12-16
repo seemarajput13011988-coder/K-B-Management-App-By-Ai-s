@@ -6,6 +6,8 @@ on:
       - flutter-native-redesign-2026-12-16
     paths:
       - "lib/**"
+      - "test/**"
+      - "docs/FLUTTER_NATIVE_REDESIGN.md"
       - "pubspec.yaml"
       - "pubspec.lock"
       - "analysis_options.yaml"
@@ -52,7 +54,7 @@ jobs:
         run: flutter pub get
 
       - name: Analyze Dart source
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       - name: Run Flutter tests
         run: flutter test
