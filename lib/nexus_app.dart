@@ -1,0 +1,1497 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(const NexusApp());
+
+abstract final class NexusStyle {
+  static const ink = Color(0xFF17213A);
+  static const muted = Color(0xFF778199);
+  static const violet = Color(0xFF6257E8);
+  static const blue = Color(0xFF3D9BEA);
+  static const coral = Color(0xFFFF765F);
+  static const lime = Color(0xFFD9F36A);
+  static const teal = Color(0xFF159E91);
+  static const canvas = Color(0xFFF4F6FB);
+  static const navy = Color(0xFF17213A);
+  static const night = Color(0xFF0F1728);
+  static const nightSurface = Color(0xFF19243A);
+  static const lavender = Color(0xFFF0EEFF);
+  static const mint = Color(0xFFE4F7F1);
+  static const peach = Color(0xFFFFEAE5);
+  static const sky = Color(0xFFE8F4FF);
+}
+
+class NexusApp extends StatefulWidget {
+  const NexusApp({super.key});
+  @override
+  State<NexusApp> createState() => _NexusAppState();
+}
+
+class _NexusAppState extends State<NexusApp> {
+  ThemeMode mode = ThemeMode.light;
+
+  ThemeData _theme(Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    final scheme = ColorScheme.fromSeed(seedColor: NexusStyle.violet, brightness: brightness)
+        .copyWith(primary: NexusStyle.violet, secondary: NexusStyle.blue, surface: dark ? NexusStyle.nightSurface : Colors.white);
+    return ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: dark ? NexusStyle.night : NexusStyle.canvas,
+      dividerColor: dark ? Colors.white12 : const Color(0xFFE8EBF3),
+      splashFactory: InkSparkle.splashFactory,
+      navigationBarTheme: NavigationBarThemeData(
+        height: 70,
+        backgroundColor: dark ? NexusStyle.nightSurface : Colors.white,
+        indicatorColor: dark ? NexusStyle.violet.withValues(alpha: .25) : NexusStyle.lavender,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+          fontSize: 10,
+          fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600,
+        )),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: dark ? const Color(0xFF222E45) : Colors.white,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+        hintStyle: const TextStyle(color: NexusStyle.muted, fontSize: 12),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: NexusStyle.violet, width: 1.4)),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'K&B Management Nexus',
+    debugShowCheckedModeBanner: false,
+    theme: _theme(Brightness.light),
+    darkTheme: _theme(Brightness.dark),
+    themeMode: mode,
+    home: NexusRoot(onTheme: () => setState(() => mode = mode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark)),
+  );
+}
+
+class NexusRoot extends StatefulWidget {
+  const NexusRoot({super.key, required this.onTheme});
+  final VoidCallback onTheme;
+  @override
+  State<NexusRoot> createState() => _NexusRootState();
+}
+
+class _NexusRootState extends State<NexusRoot> {
+  bool entered = false;
+  String accountName = 'Brajraj';
+  String role = 'admin';
+
+  void _enter(String name, String selectedRole) => setState(() {
+    accountName = name;
+    role = selectedRole;
+    entered = true;
+  });
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: const Duration(milliseconds: 360),
+    switchInCurve: Curves.easeOutCubic,
+    transitionBuilder: (child, animation) => FadeTransition(
+      opacity: animation,
+      child: SlideTransition(
+        position: Tween<Offset>(begin: const Offset(0, .025), end: Offset.zero).animate(animation),
+        child: child,
+      ),
+    ),
+    child: entered
+      ? NexusWorkspace(
+          key: const ValueKey('nexus-workspace'),
+          name: accountName,
+          role: role,
+          onTheme: widget.onTheme,
+          onSignOut: () => setState(() => entered = false),
+        )
+      : NexusSignIn(key: const ValueKey('nexus-sign-in'), onEnter: _enter),
+  );
+}
+
+class NexusSignIn extends StatefulWidget {
+  const NexusSignIn({super.key, required this.onEnter});
+  final void Function(String, String) onEnter;
+  @override
+  State<NexusSignIn> createState() => _NexusSignInState();
+}
+
+class _NexusSignInState extends State<NexusSignIn> {
+  final user = TextEditingController(text: 'Brajraj');
+  final password = TextEditingController();
+  String role = 'admin';
+  bool visible = false;
+  bool remember = true;
+
+  @override
+  void dispose() {
+    user.dispose();
+    password.dispose();
+    super.dispose();
+  }
+
+  void _enter() {
+    final name = user.text.trim();
+    if (name.isEmpty) {
+      _toast(context, 'Enter your preview account name.');
+      return;
+    }
+    widget.onEnter(name, role);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Scaffold(
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(23, 19, 23, 22),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight - 41),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    const NexusMark(size: 45),
+                    const SizedBox(width: 11),
+                    Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('K&B NEXUS', style: TextStyle(color: _ink(context), fontWeight: FontWeight.w900, fontSize: 14, letterSpacing: 1.1)),
+                      const Text('MANAGEMENT COMMAND', style: TextStyle(color: NexusStyle.muted, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1.3)),
+                    ]),
+                    const Spacer(),
+                    IconButton(
+                      tooltip: 'Preview information',
+                      onPressed: () => _toast(context, 'This is a local design preview, not a real sign-in.'),
+                      icon: const Icon(Icons.info_outline_rounded),
+                    ),
+                  ]),
+                  const SizedBox(height: 24),
+                  const _LoginVisual(),
+                  const SizedBox(height: 25),
+                  Text('Everything,\nin its right place.', style: TextStyle(color: _ink(context), fontSize: 34, height: 1.02, letterSpacing: -1.7, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 8),
+                  const Text('A clearer command centre for K&B NET SERVICE.', style: TextStyle(color: NexusStyle.muted, fontSize: 12)),
+                  const SizedBox(height: 22),
+                  const _FieldCaption('WORKSPACE ACCESS'),
+                  const SizedBox(height: 9),
+                  Row(children: [
+                    _RoleChoice(title: 'Administrator', detail: 'Full control', icon: Icons.shield_rounded, selected: role == 'admin', onTap: () => setState(() => role = 'admin')),
+                    const SizedBox(width: 10),
+                    _RoleChoice(title: 'Staff member', detail: 'Daily operations', icon: Icons.badge_rounded, selected: role == 'staff', onTap: () => setState(() => role = 'staff')),
+                  ]),
+                  const SizedBox(height: 17),
+                  const _FieldCaption('ACCOUNT NAME'),
+                  const SizedBox(height: 7),
+                  TextField(
+                    controller: user,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(prefixIcon: Icon(Icons.person_outline_rounded, color: NexusStyle.violet), hintText: 'Your K&B account name'),
+                  ),
+                  const SizedBox(height: 13),
+                  const _FieldCaption('PASSWORD'),
+                  const SizedBox(height: 7),
+                  TextField(
+                    controller: password,
+                    obscureText: !visible,
+                    onSubmitted: (_) => _enter(),
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.lock_outline_rounded, color: NexusStyle.violet),
+                      hintText: 'Preview only — no password required',
+                      suffixIcon: IconButton(onPressed: () => setState(() => visible = !visible), icon: Icon(visible ? Icons.visibility_off_rounded : Icons.visibility_rounded)),
+                    ),
+                  ),
+                  Row(children: [
+                    Checkbox(value: remember, activeColor: NexusStyle.violet, visualDensity: VisualDensity.compact, onChanged: (value) => setState(() => remember = value ?? false)),
+                    const Text('Remember this device', style: TextStyle(color: NexusStyle.muted, fontSize: 10)),
+                    const Spacer(),
+                    TextButton(onPressed: () => _toast(context, 'Account recovery will be connected after design approval.'), child: const Text('Account help', style: TextStyle(fontSize: 10))),
+                  ]),
+                  const SizedBox(height: 7),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: FilledButton(
+                      key: const ValueKey('enter-workspace'),
+                      onPressed: _enter,
+                      style: FilledButton.styleFrom(backgroundColor: NexusStyle.violet, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)), elevation: 2),
+                      child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Text('Open demo workspace', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
+                        SizedBox(width: 10),
+                        Icon(Icons.arrow_forward_rounded, size: 17),
+                      ]),
+                    ),
+                  ),
+                  const SizedBox(height: 13),
+                  Container(
+                    padding: const EdgeInsets.all(11),
+                    decoration: BoxDecoration(color: dark ? Colors.white.withValues(alpha: .06) : NexusStyle.lavender, borderRadius: BorderRadius.circular(13)),
+                    child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Icon(Icons.info_outline_rounded, color: NexusStyle.violet, size: 15),
+                      SizedBox(width: 8),
+                      Expanded(child: Text('DESIGN PREVIEW ONLY  ·  Sample records are used. This screen does not authenticate a real K&B account or connect to live services.', style: TextStyle(color: NexusStyle.muted, fontSize: 8.5, height: 1.45, fontWeight: FontWeight.w700))),
+                    ]),
+                  ),
+                  const SizedBox(height: 17),
+                  const Center(child: Text('K&B NET SERVICE  ·  © 2026', style: TextStyle(color: NexusStyle.muted, fontSize: 8, letterSpacing: 1.2, fontWeight: FontWeight.w800))),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LoginVisual extends StatelessWidget {
+  const _LoginVisual();
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 150,
+    width: double.infinity,
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(25),
+      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF151D3B), Color(0xFF443E9B), Color(0xFF6D67EF)]),
+    ),
+    child: Stack(children: [
+      Positioned.fill(child: CustomPaint(painter: _OrbitPainter())),
+      const Positioned(left: 19, top: 20, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('ONE CONNECTED BUSINESS', style: TextStyle(color: NexusStyle.lime, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.7)),
+        SizedBox(height: 9),
+        Text('People. Service.\nMomentum.', style: TextStyle(color: Colors.white, fontSize: 23, height: 1.03, letterSpacing: -.7, fontWeight: FontWeight.w900)),
+        SizedBox(height: 7),
+        Text('A BETTER WAY TO RUN THE EVERYDAY', style: TextStyle(color: Colors.white70, fontSize: 7.5, letterSpacing: .8)),
+      ])),
+      Positioned(right: 20, bottom: 18, child: Container(width: 64, height: 64, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .12), border: Border.all(color: Colors.white30)), child: const Icon(Icons.hub_rounded, color: Colors.white, size: 31))),
+    ]),
+  );
+}
+
+class _OrbitPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = Paint()..color = Colors.white.withValues(alpha: .16)..style = PaintingStyle.stroke;
+    for (var i = 0; i < 4; i++) {
+      canvas.drawOval(Rect.fromCenter(center: Offset(size.width * .78, size.height * .52), width: 95.0 + i * 28, height: 45.0 + i * 21), stroke);
+    }
+    for (final p in [Offset(size.width * .68, size.height * .29), Offset(size.width * .88, size.height * .73), Offset(size.width * .96, size.height * .35)]) {
+      canvas.drawCircle(p, 3.2, Paint()..color = NexusStyle.lime);
+    }
+  }
+  @override
+  bool shouldRepaint(covariant _OrbitPainter oldDelegate) => false;
+}
+
+class _FieldCaption extends StatelessWidget {
+  const _FieldCaption(this.value);
+  final String value;
+  @override
+  Widget build(BuildContext context) => Text(value, style: const TextStyle(color: NexusStyle.muted, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.35));
+}
+
+class _RoleChoice extends StatelessWidget {
+  const _RoleChoice({required this.title, required this.detail, required this.icon, required this.selected, required this.onTap});
+  final String title, detail;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Material(
+      color: selected ? NexusStyle.lavender : Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(15),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(15),
+        child: Container(
+          padding: const EdgeInsets.all(11),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(15), border: Border.all(color: selected ? NexusStyle.violet : Theme.of(context).dividerColor, width: selected ? 1.4 : 1)),
+          child: Row(children: [
+            Icon(icon, color: NexusStyle.violet, size: 19),
+            const SizedBox(width: 8),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: selected ? NexusStyle.violet : _ink(context), fontSize: 9, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 3),
+              Text(detail, style: const TextStyle(color: NexusStyle.muted, fontSize: 7.5)),
+            ])),
+            if (selected) const Icon(Icons.check_circle_rounded, color: NexusStyle.violet, size: 14),
+          ]),
+        ),
+      ),
+    ),
+  );
+}
+
+class NexusMark extends StatelessWidget {
+  const NexusMark({super.key, this.size = 42});
+  final double size;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [NexusStyle.navy, NexusStyle.violet, NexusStyle.blue]),
+      borderRadius: BorderRadius.circular(size * .3),
+      boxShadow: [BoxShadow(color: NexusStyle.violet.withValues(alpha: .18), blurRadius: size * .3, offset: Offset(0, size * .1))],
+    ),
+    child: CustomPaint(painter: _MarkPainter()),
+  );
+}
+
+class _MarkPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()..color = Colors.white..style = PaintingStyle.stroke..strokeWidth = size.width * .065..strokeCap = StrokeCap.round;
+    final path = Path()
+      ..moveTo(size.width * .23, size.height * .33)
+      ..cubicTo(size.width * .32, size.height * .17, size.width * .66, size.height * .18, size.width * .76, size.height * .35)
+      ..cubicTo(size.width * .85, size.height * .54, size.width * .57, size.height * .58, size.width * .36, size.height * .75)
+      ..cubicTo(size.width * .25, size.height * .84, size.width * .18, size.height * .73, size.width * .29, size.height * .61)
+      ..cubicTo(size.width * .4, size.height * .49, size.width * .64, size.height * .52, size.width * .77, size.height * .69);
+    canvas.drawPath(path, p);
+    canvas.drawCircle(Offset(size.width * .77, size.height * .69), size.width * .055, Paint()..color = NexusStyle.lime);
+  }
+  @override
+  bool shouldRepaint(covariant _MarkPainter oldDelegate) => false;
+}
+
+class NexusFeature {
+  const NexusFeature(this.id, this.title, this.group, this.icon, {this.adminOnly = false});
+  final String id, title, group;
+  final IconData icon;
+  final bool adminOnly;
+}
+
+const nexusFeatures = <NexusFeature>[
+  NexusFeature('customers', 'Customers', 'CUSTOMER & SERVICE', Icons.people_alt_rounded),
+  NexusFeature('complaints', 'Complaints', 'CUSTOMER & SERVICE', Icons.support_agent_rounded),
+  NexusFeature('installations', 'Installations', 'CUSTOMER & SERVICE', Icons.home_repair_service_rounded),
+  NexusFeature('visits', 'Field visits', 'CUSTOMER & SERVICE', Icons.route_rounded),
+  NexusFeature('staff', 'Staff & admins', 'PEOPLE & WORK', Icons.groups_rounded, adminOnly: true),
+  NexusFeature('attendance', 'Attendance & shifts', 'PEOPLE & WORK', Icons.calendar_month_rounded),
+  NexusFeature('tasks', 'Tasks & assignments', 'PEOPLE & WORK', Icons.task_alt_rounded),
+  NexusFeature('messages', 'Messages & groups', 'PEOPLE & WORK', Icons.forum_rounded),
+  NexusFeature('plans', 'Plans & pricing', 'BUSINESS & FINANCE', Icons.wifi_rounded, adminOnly: true),
+  NexusFeature('payments', 'Payments & collections', 'BUSINESS & FINANCE', Icons.currency_rupee_rounded),
+  NexusFeature('subscriptions', 'Subscriptions', 'BUSINESS & FINANCE', Icons.autorenew_rounded),
+  NexusFeature('invoices', 'Invoices', 'BUSINESS & FINANCE', Icons.receipt_long_rounded, adminOnly: true),
+  NexusFeature('expenses', 'Expenses & reports', 'BUSINESS & FINANCE', Icons.query_stats_rounded, adminOnly: true),
+  NexusFeature('inventory', 'Inventory', 'OPERATIONS', Icons.inventory_2_rounded, adminOnly: true),
+  NexusFeature('calendar', 'Calendar', 'OPERATIONS', Icons.event_note_rounded),
+  NexusFeature('announcements', 'Announcements', 'OPERATIONS', Icons.campaign_rounded),
+  NexusFeature('notifications', 'Notifications', 'SYSTEM', Icons.notifications_rounded),
+  NexusFeature('audit', 'Activity & audit', 'SYSTEM', Icons.history_rounded, adminOnly: true),
+  NexusFeature('data', 'Data centre', 'SYSTEM', Icons.account_tree_rounded, adminOnly: true),
+  NexusFeature('assistant', 'Nexus AI assistant', 'SMART TOOLS', Icons.auto_awesome_rounded),
+  NexusFeature('settings', 'Settings', 'SMART TOOLS', Icons.settings_rounded),
+];
+
+class NexusWorkspace extends StatefulWidget {
+  const NexusWorkspace({super.key, required this.name, required this.role, required this.onTheme, required this.onSignOut});
+  final String name, role;
+  final VoidCallback onTheme, onSignOut;
+  @override
+  State<NexusWorkspace> createState() => _NexusWorkspaceState();
+}
+
+class _NexusWorkspaceState extends State<NexusWorkspace> {
+  String page = 'home';
+  bool get admin => widget.role == 'admin';
+
+  void _select(String id) => setState(() => page = id);
+
+  void _openMenu() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (sheetContext) => _FeatureMenu(
+      role: widget.role,
+      name: widget.name,
+      selected: page,
+      onSelect: (id) { Navigator.pop(sheetContext); _select(id); },
+      onSignOut: () { Navigator.pop(sheetContext); widget.onSignOut(); },
+    ),
+  );
+
+  void _openSearch() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (sheetContext) => _GlobalSearch(
+      role: widget.role,
+      onSelect: (id) { Navigator.pop(sheetContext); _select(id); },
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    const navItems = ['home', 'customers', 'tasks', 'payments'];
+    final navIndex = navItems.indexOf(page);
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Column(children: [
+          _NexusTopBar(
+            name: widget.name,
+            role: widget.role,
+            onMenu: _openMenu,
+            onSearch: _openSearch,
+            onNotifications: () => _select('notifications'),
+            onTheme: widget.onTheme,
+          ),
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 260),
+              switchInCurve: Curves.easeOutCubic,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: SlideTransition(position: Tween<Offset>(begin: const Offset(.018, 0), end: Offset.zero).animate(animation), child: child),
+              ),
+              child: page == 'home'
+                ? NexusDashboard(
+                    key: const ValueKey('home'),
+                    name: widget.name,
+                    onNavigate: _select,
+                    onMenu: _openMenu,
+                    onAssistant: () => _select('assistant'),
+                  )
+                : NexusModulePage(key: ValueKey(page), page: page, role: widget.role, onMenu: _openMenu),
+            ),
+          ),
+        ]),
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: navIndex < 0 ? 4 : navIndex,
+        onDestinationSelected: (index) {
+          if (index == 4) { _openMenu(); } else { _select(navItems[index]); }
+        },
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.people_alt_outlined), selectedIcon: Icon(Icons.people_alt_rounded), label: 'Customers'),
+          NavigationDestination(icon: Icon(Icons.task_alt_outlined), selectedIcon: Icon(Icons.task_alt_rounded), label: 'Work'),
+          NavigationDestination(icon: Icon(Icons.payments_outlined), selectedIcon: Icon(Icons.payments_rounded), label: 'Finance'),
+          NavigationDestination(icon: Icon(Icons.apps_rounded), label: 'More'),
+        ],
+      ),
+      floatingActionButton: page == 'home'
+        ? FloatingActionButton.extended(
+            key: const ValueKey('nexus-ai-shortcut'),
+            onPressed: () => _select('assistant'),
+            backgroundColor: NexusStyle.violet,
+            foregroundColor: Colors.white,
+            elevation: 3,
+            icon: const Icon(Icons.auto_awesome_rounded, size: 17),
+            label: const Text('Nexus AI', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 10)),
+          )
+        : null,
+    );
+  }
+}
+
+class _NexusTopBar extends StatelessWidget {
+  const _NexusTopBar({required this.name, required this.role, required this.onMenu, required this.onSearch, required this.onNotifications, required this.onTheme});
+  final String name, role;
+  final VoidCallback onMenu, onSearch, onNotifications, onTheme;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(13, 7, 13, 7),
+    child: Row(children: [
+      IconButton(
+        key: const ValueKey('nexus-menu-button'),
+        tooltip: 'Open app menu',
+        onPressed: onMenu,
+        style: IconButton.styleFrom(fixedSize: const Size(39, 39), backgroundColor: Theme.of(context).colorScheme.surface, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13))),
+        icon: const Icon(Icons.menu_rounded),
+      ),
+      const SizedBox(width: 7),
+      const NexusMark(size: 36),
+      const SizedBox(width: 8),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('K&B NEXUS', style: TextStyle(color: _ink(context), fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: .9)),
+        Text(role == 'admin' ? 'ADMIN COMMAND' : 'TEAM WORKSPACE', style: const TextStyle(color: NexusStyle.muted, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: .9)),
+      ])),
+      _RoundAction(icon: Icons.search_rounded, tooltip: 'Search records', onTap: onSearch),
+      const SizedBox(width: 4),
+      _RoundAction(icon: Theme.of(context).brightness == Brightness.dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded, tooltip: 'Switch appearance', onTap: onTheme),
+      const SizedBox(width: 4),
+      _RoundAction(icon: Icons.notifications_none_rounded, tooltip: 'Notifications', onTap: onNotifications),
+    ]),
+  );
+}
+
+class _RoundAction extends StatelessWidget {
+  const _RoundAction({required this.icon, required this.tooltip, required this.onTap});
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: tooltip,
+    onPressed: onTap,
+    style: IconButton.styleFrom(fixedSize: const Size(37, 37), padding: EdgeInsets.zero, backgroundColor: Theme.of(context).colorScheme.surface, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13))),
+    icon: Icon(icon, size: 18),
+  );
+}
+
+class NexusDashboard extends StatelessWidget {
+  const NexusDashboard({super.key, required this.name, required this.onNavigate, required this.onMenu, required this.onAssistant});
+  final String name;
+  final ValueChanged<String> onNavigate;
+  final VoidCallback onMenu, onAssistant;
+
+  @override
+  Widget build(BuildContext context) {
+    final firstName = name.trim().split(RegExp(r'\s+')).first;
+    return ListView(
+      key: const PageStorageKey('nexus-dashboard'),
+      padding: const EdgeInsets.fromLTRB(17, 10, 17, 105),
+      children: [
+        Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('GOOD EVENING, ' + firstName.toUpperCase(), style: const TextStyle(color: NexusStyle.muted, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.25)),
+            const SizedBox(height: 4),
+            Text('Let’s move business forward.', style: TextStyle(color: _ink(context), fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: -.55)),
+          ])),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(color: NexusStyle.mint, borderRadius: BorderRadius.circular(30)),
+            child: const Row(children: [
+              Icon(Icons.circle, color: NexusStyle.teal, size: 7),
+              SizedBox(width: 6),
+              Text('SYSTEM READY', style: TextStyle(color: NexusStyle.teal, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: .5)),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 15),
+        const _CommandHero(),
+        const SizedBox(height: 14),
+        Row(children: [
+          const Expanded(child: _MetricCard(number: '1,284', label: 'CUSTOMERS', delta: '+18 this month', tint: NexusStyle.sky, accent: NexusStyle.blue, icon: Icons.people_alt_rounded)),
+          const SizedBox(width: 8),
+          const Expanded(child: _MetricCard(number: '1,172', label: 'CONNECTED', delta: '91.3% active', tint: NexusStyle.mint, accent: NexusStyle.teal, icon: Icons.wifi_tethering_rounded)),
+          const SizedBox(width: 8),
+          const Expanded(child: _MetricCard(number: '36', label: 'FOLLOW-UPS', delta: 'Needs review', tint: NexusStyle.peach, accent: NexusStyle.coral, icon: Icons.bolt_rounded)),
+        ]),
+        const SizedBox(height: 19),
+        _SectionHeading(title: 'QUICK ACCESS', action: 'All features', onTap: onMenu),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: _QuickAction(icon: Icons.person_add_alt_1_rounded, label: 'Add customer', color: NexusStyle.violet, onTap: () => _toast(context, 'Add customer form will be connected after design approval.'))),
+          const SizedBox(width: 8),
+          Expanded(child: _QuickAction(icon: Icons.receipt_long_rounded, label: 'Create invoice', color: NexusStyle.coral, onTap: () => onNavigate('invoices'))),
+          const SizedBox(width: 8),
+          Expanded(child: _QuickAction(icon: Icons.support_agent_rounded, label: 'New complaint', color: NexusStyle.blue, onTap: () => onNavigate('complaints'))),
+          const SizedBox(width: 8),
+          Expanded(child: _QuickAction(icon: Icons.auto_awesome_rounded, label: 'Ask AI', color: NexusStyle.teal, onTap: onAssistant)),
+        ]),
+        const SizedBox(height: 20),
+        _SectionHeading(title: 'NEEDS YOUR ATTENTION', action: 'View queue', onTap: () => onNavigate('tasks')),
+        const SizedBox(height: 9),
+        _AttentionRow(icon: Icons.currency_rupee_rounded, color: NexusStyle.coral, title: 'Payment follow-up', detail: 'Amit Prajapati  ·  KB-2037', meta: '₹549 overdue', tag: 'PAYMENT DUE', onTap: () => onNavigate('payments')),
+        _AttentionRow(icon: Icons.network_check_rounded, color: NexusStyle.violet, title: 'Open service complaint', detail: 'Mehul Parmar  ·  Speed fluctuation', meta: 'High priority', tag: 'OPEN TICKET', onTap: () => onNavigate('complaints')),
+        _AttentionRow(icon: Icons.home_repair_service_rounded, color: NexusStyle.blue, title: 'Installation scheduled', detail: 'Harsh Solanki  ·  Odhav', meta: 'Tomorrow · 10:00 AM', tag: 'UPCOMING', onTap: () => onNavigate('installations')),
+        const SizedBox(height: 18),
+        _SectionHeading(title: 'TEAM PULSE', action: 'Open team', onTap: () => onNavigate('staff')),
+        const SizedBox(height: 9),
+        _TeamPulse(onTap: () => onNavigate('attendance')),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: Theme.of(context).dividerColor)),
+          child: Row(children: [
+            Container(width: 37, height: 37, decoration: const BoxDecoration(color: NexusStyle.lavender, shape: BoxShape.circle), child: const Icon(Icons.auto_awesome_rounded, color: NexusStyle.violet, size: 18)),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('A calmer way to run the day', style: TextStyle(color: _ink(context), fontSize: 10, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 3),
+              const Text('Your workspace is organised around people, service and money.', style: TextStyle(color: NexusStyle.muted, fontSize: 8, height: 1.35)),
+            ])),
+            IconButton(onPressed: onAssistant, icon: const Icon(Icons.arrow_forward_rounded, color: NexusStyle.violet, size: 18)),
+          ]),
+        ),
+      ],
+    );
+  }
+}
+
+class _CommandHero extends StatelessWidget {
+  const _CommandHero();
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 169,
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(23),
+      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF17213A), Color(0xFF302F70), Color(0xFF6158D7)]),
+      boxShadow: [BoxShadow(color: NexusStyle.violet.withValues(alpha: .18), blurRadius: 18, offset: const Offset(0, 8))],
+    ),
+    child: Stack(children: [
+      Positioned.fill(child: CustomPaint(painter: _CommandPainter())),
+      const Positioned(left: 17, top: 17, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('K&B  /  OPERATIONS OVERVIEW', style: TextStyle(color: NexusStyle.lime, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+        SizedBox(height: 10),
+        Text('Your network.\nUnder control.', style: TextStyle(color: Colors.white, fontSize: 25, height: 1.02, letterSpacing: -.8, fontWeight: FontWeight.w900)),
+        SizedBox(height: 9),
+        Text('People, plans and service — in one view.', style: TextStyle(color: Colors.white70, fontSize: 8.5)),
+      ])),
+      Positioned(right: 14, bottom: 14, child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .13), borderRadius: BorderRadius.circular(11), border: Border.all(color: Colors.white24)),
+        child: const Row(children: [Icon(Icons.bolt_rounded, color: NexusStyle.lime, size: 13), SizedBox(width: 5), Text('DAILY SNAPSHOT', style: TextStyle(color: Colors.white, fontSize: 6.5, fontWeight: FontWeight.w900, letterSpacing: .8))]),
+      )),
+    ]),
+  );
+}
+
+class _CommandPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()..color = Colors.white.withValues(alpha: .12)..style = PaintingStyle.stroke..strokeWidth = 1;
+    for (var i = 0; i < 4; i++) {
+      final path = Path()
+        ..moveTo(size.width * .57, size.height * (.15 + i * .18))
+        ..cubicTo(size.width * .68, size.height * .08, size.width * .77, size.height * .92, size.width * 1.05, size.height * (.24 + i * .1));
+      canvas.drawPath(path, line);
+    }
+    final points = [Offset(size.width * .65, size.height * .22), Offset(size.width * .77, size.height * .65), Offset(size.width * .91, size.height * .36)];
+    for (var i = 0; i < points.length; i++) {
+      canvas.drawCircle(points[i], 3.2, Paint()..color = i == 1 ? NexusStyle.lime : NexusStyle.blue);
+    }
+  }
+  @override
+  bool shouldRepaint(covariant _CommandPainter oldDelegate) => false;
+}
+
+class _MetricCard extends StatelessWidget {
+  const _MetricCard({required this.number, required this.label, required this.delta, required this.tint, required this.accent, required this.icon});
+  final String number, label, delta;
+  final Color tint, accent;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(10, 11, 8, 10),
+    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: Theme.of(context).dividerColor)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Container(width: 25, height: 25, decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(8)), child: Icon(icon, color: accent, size: 14)),
+      const SizedBox(height: 8),
+      Text(number, style: TextStyle(color: _ink(context), fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: -.7)),
+      const SizedBox(height: 2),
+      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: NexusStyle.muted, fontSize: 6.6, fontWeight: FontWeight.w900, letterSpacing: .55)),
+      const SizedBox(height: 5),
+      Text(delta, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: accent, fontSize: 6.8, fontWeight: FontWeight.w800)),
+    ]),
+  );
+}
+
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading({required this.title, required this.action, required this.onTap});
+  final String title, action;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Row(children: [
+    Expanded(child: Text(title, style: TextStyle(color: _ink(context), fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .65))),
+    TextButton(onPressed: onTap, style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 5)), child: Text(action, style: const TextStyle(color: NexusStyle.violet, fontSize: 8, fontWeight: FontWeight.w900))),
+  ]);
+}
+
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({required this.icon, required this.label, required this.color, required this.onTap});
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Expanded(child: InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(14),
+    child: Column(children: [
+      Container(width: 46, height: 44, decoration: BoxDecoration(color: color.withValues(alpha: .11), borderRadius: BorderRadius.circular(14)), child: Icon(icon, color: color, size: 20)),
+      const SizedBox(height: 6),
+      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _ink(context), fontSize: 7.2, fontWeight: FontWeight.w800)),
+    ]),
+  ));
+}
+
+class _AttentionRow extends StatelessWidget {
+  const _AttentionRow({required this.icon, required this.color, required this.title, required this.detail, required this.meta, required this.tag, required this.onTap});
+  final IconData icon;
+  final Color color;
+  final String title, detail, meta, tag;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 7),
+    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(15), border: Border.all(color: Theme.of(context).dividerColor)),
+    child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(15), child: Padding(
+      padding: const EdgeInsets.all(10),
+      child: Row(children: [
+        Container(width: 36, height: 36, decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(11)), child: Icon(icon, color: color, size: 17)),
+        const SizedBox(width: 9),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: TextStyle(color: _ink(context), fontSize: 9, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 3),
+          Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: NexusStyle.muted, fontSize: 7.5)),
+          const SizedBox(height: 5),
+          Text(tag, style: TextStyle(color: color, fontSize: 6.5, fontWeight: FontWeight.w900, letterSpacing: .55)),
+        ])),
+        const SizedBox(width: 5),
+        Text(meta, textAlign: TextAlign.right, style: TextStyle(color: _ink(context), fontSize: 7.5, fontWeight: FontWeight.w800)),
+        const Icon(Icons.chevron_right_rounded, color: NexusStyle.muted, size: 16),
+      ]),
+    )),
+  );
+}
+
+class _TeamPulse extends StatelessWidget {
+  const _TeamPulse({required this.onTap});
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(17),
+    child: Container(
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(17), border: Border.all(color: Theme.of(context).dividerColor)),
+      child: Row(children: [
+        const _Avatar(initials: 'KP', color: NexusStyle.violet),
+        const SizedBox(width: 6),
+        const _Avatar(initials: 'DS', color: NexusStyle.blue),
+        const SizedBox(width: 6),
+        const _Avatar(initials: 'RP', color: NexusStyle.coral),
+        const SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('4 team members', style: TextStyle(color: _ink(context), fontSize: 9, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 3),
+          const Text('2 on field  ·  1 at office  ·  1 pending', style: TextStyle(color: NexusStyle.muted, fontSize: 7.4)),
+        ])),
+        const Icon(Icons.arrow_forward_ios_rounded, color: NexusStyle.muted, size: 13),
+      ]),
+    ),
+  );
+}
+
+class _Avatar extends StatelessWidget {
+  const _Avatar({required this.initials, required this.color});
+  final String initials;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 31,
+    height: 31,
+    decoration: BoxDecoration(color: color.withValues(alpha: .13), shape: BoxShape.circle, border: Border.all(color: Theme.of(context).colorScheme.surface, width: 2)),
+    alignment: Alignment.center,
+    child: Text(initials, style: TextStyle(color: color, fontSize: 7, fontWeight: FontWeight.w900)),
+  );
+}
+
+class _FeatureMenu extends StatefulWidget {
+  const _FeatureMenu({required this.role, required this.name, required this.selected, required this.onSelect, required this.onSignOut});
+  final String role, name, selected;
+  final ValueChanged<String> onSelect;
+  final VoidCallback onSignOut;
+  @override
+  State<_FeatureMenu> createState() => _FeatureMenuState();
+}
+
+class _FeatureMenuState extends State<_FeatureMenu> {
+  String query = '';
+  @override
+  Widget build(BuildContext context) {
+    final items = nexusFeatures.where((item) =>
+      (widget.role == 'admin' || !item.adminOnly) &&
+      (item.title + ' ' + item.group).toLowerCase().contains(query.toLowerCase())
+    ).toList();
+    final groups = items.map((item) => item.group).toSet().toList();
+    return Container(
+      height: MediaQuery.sizeOf(context).height * .88,
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(27))),
+      child: Column(children: [
+        Padding(padding: const EdgeInsets.fromLTRB(19, 17, 15, 11), child: Row(children: [
+          const NexusMark(size: 41),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Your K&B workspace', style: TextStyle(color: _ink(context), fontSize: 16, fontWeight: FontWeight.w900)),
+            Text(widget.name + '  ·  ' + widget.role.toUpperCase(), style: const TextStyle(color: NexusStyle.muted, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: .5)),
+          ])),
+          IconButton(tooltip: 'Close menu', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+        ])),
+        Padding(padding: const EdgeInsets.fromLTRB(17, 0, 17, 10), child: TextField(
+          onChanged: (value) => setState(() => query = value),
+          decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded, color: NexusStyle.violet), hintText: 'Find a feature…', isDense: true),
+        )),
+        Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(17, 0, 17, 13), children: [
+          for (final group in groups) ...[
+            Padding(padding: const EdgeInsets.fromLTRB(5, 14, 5, 7), child: Text(group, style: const TextStyle(color: NexusStyle.muted, fontSize: 7.5, fontWeight: FontWeight.w900, letterSpacing: 1.2))),
+            for (final item in items.where((feature) => feature.group == group))
+              Padding(padding: const EdgeInsets.only(bottom: 4), child: Material(
+                color: item.id == widget.selected ? NexusStyle.lavender : Colors.transparent,
+                borderRadius: BorderRadius.circular(13),
+                child: InkWell(
+                  key: ValueKey('feature-' + item.id),
+                  onTap: () => widget.onSelect(item.id),
+                  borderRadius: BorderRadius.circular(13),
+                  child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9), child: Row(children: [
+                    Container(width: 34, height: 34, decoration: BoxDecoration(color: NexusStyle.lavender, borderRadius: BorderRadius.circular(11)), child: Icon(item.icon, color: NexusStyle.violet, size: 17)),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(item.title, style: TextStyle(color: _ink(context), fontSize: 9.5, fontWeight: FontWeight.w800))),
+                    if (item.id == widget.selected) const Icon(Icons.check_circle_rounded, color: NexusStyle.violet, size: 15) else const Icon(Icons.chevron_right_rounded, color: NexusStyle.muted, size: 16),
+                  ])),
+                ),
+              )),
+          ],
+          const Divider(height: 22),
+          ListTile(leading: const Icon(Icons.settings_rounded, color: NexusStyle.violet), title: const Text('Settings', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800)), onTap: () => widget.onSelect('settings')),
+          ListTile(leading: const Icon(Icons.logout_rounded, color: NexusStyle.coral), title: const Text('Sign out', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800)), onTap: widget.onSignOut),
+          const SizedBox(height: 7),
+          const Center(child: Text('K&B NET SERVICE  ·  © 2026', style: TextStyle(color: NexusStyle.muted, fontSize: 7, letterSpacing: .8))),
+        ])),
+      ]),
+    );
+  }
+}
+
+class _GlobalSearch extends StatefulWidget {
+  const _GlobalSearch({required this.role, required this.onSelect});
+  final String role;
+  final ValueChanged<String> onSelect;
+  @override
+  State<_GlobalSearch> createState() => _GlobalSearchState();
+}
+
+class _GlobalSearchState extends State<_GlobalSearch> {
+  String query = '';
+  @override
+  Widget build(BuildContext context) {
+    final entries = demoRecords.entries.where((entry) {
+      if (widget.role != 'admin' && {'staff', 'plans', 'invoices', 'expenses', 'inventory'}.contains(entry.key)) return false;
+      return entry.value.any((item) => (item.title + ' ' + item.subtitle + ' ' + item.ref).toLowerCase().contains(query.toLowerCase()));
+    }).toList();
+    return Container(
+      height: MediaQuery.sizeOf(context).height * .78,
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(26))),
+      child: Column(children: [
+        Padding(padding: const EdgeInsets.fromLTRB(18, 15, 14, 10), child: Row(children: [
+          const Icon(Icons.travel_explore_rounded, color: NexusStyle.violet),
+          const SizedBox(width: 9),
+          Expanded(child: Text('Search across Nexus', style: TextStyle(color: _ink(context), fontSize: 15, fontWeight: FontWeight.w900))),
+          IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+        ])),
+        Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: TextField(
+          autofocus: true,
+          onChanged: (value) => setState(() => query = value),
+          decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded, color: NexusStyle.violet), hintText: 'Name, mobile, ID, plan, receipt…'),
+        )),
+        Expanded(child: ListView(padding: const EdgeInsets.symmetric(horizontal: 16), children: [
+          if (query.trim().length < 2) const Padding(padding: EdgeInsets.all(24), child: Text('Type at least two letters to search customer, staff, service and finance records.', textAlign: TextAlign.center, style: TextStyle(color: NexusStyle.muted, fontSize: 10))),
+          if (query.trim().length >= 2)
+            for (final entry in entries)
+              for (final item in entry.value.where((record) => (record.title + ' ' + record.subtitle + ' ' + record.ref).toLowerCase().contains(query.toLowerCase())))
+                ListTile(
+                  onTap: () => widget.onSelect(entry.key),
+                  leading: const Icon(Icons.search_rounded, color: NexusStyle.violet),
+                  title: Text(item.title, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
+                  subtitle: Text(item.ref + ' · ' + item.subtitle, style: const TextStyle(fontSize: 8, color: NexusStyle.muted)),
+                ),
+        ])),
+      ]),
+    );
+  }
+}
+
+class DemoRecord {
+  const DemoRecord(this.title, this.ref, this.subtitle, this.status, this.icon, this.color, {this.amount = ''});
+  final String title, ref, subtitle, status, amount;
+  final IconData icon;
+  final Color color;
+}
+
+const demoRecords = <String, List<DemoRecord>>{
+  'customers': [
+    DemoRecord('Ravi Patel', 'KB-2048', 'Naroda · Home Fibre 30 Mbps', 'Active', Icons.wifi_rounded, NexusStyle.blue, amount: '₹549'),
+    DemoRecord('Nisha Shah', 'KB-2041', 'Nikol · Fibre Plus 50 Mbps', 'Active', Icons.wifi_rounded, NexusStyle.teal, amount: '₹749'),
+    DemoRecord('Amit Prajapati', 'KB-2037', 'Kathwada · Renewal overdue', 'Payment due', Icons.currency_rupee_rounded, NexusStyle.coral, amount: '₹549'),
+    DemoRecord('Mehul Parmar', 'KB-2029', 'Haridarshan · Speed fluctuation', 'Complaint open', Icons.support_agent_rounded, NexusStyle.violet, amount: '₹999'),
+    DemoRecord('Kavita Joshi', 'KB-2018', 'Vastral · Internet + IPTV', 'Active', Icons.tv_rounded, NexusStyle.blue, amount: '₹899'),
+  ],
+  'staff': [
+    DemoRecord('Kunal Patel', 'ST-001', 'Field technician · Naroda', 'On field', Icons.person_pin_circle_rounded, NexusStyle.teal),
+    DemoRecord('Dhruv Shah', 'ST-002', 'Support executive · Office', 'Available', Icons.support_agent_rounded, NexusStyle.violet),
+    DemoRecord('Rohit Parmar', 'ST-003', 'Installation team · Nikol', 'On field', Icons.home_repair_service_rounded, NexusStyle.blue),
+    DemoRecord('Amit Desai', 'ST-004', 'Service executive · Ahmedabad', 'Awaiting check-in', Icons.badge_rounded, NexusStyle.coral),
+  ],
+  'plans': [
+    DemoRecord('Home Fibre 30', 'PL-030', 'RailWire · 30 Mbps · 1.5 TB', 'Active', Icons.wifi_rounded, NexusStyle.blue, amount: '₹549'),
+    DemoRecord('Fibre Plus 50', 'PL-050', 'BSNL · 50 Mbps · 2 TB', 'Active', Icons.speed_rounded, NexusStyle.teal, amount: '₹749'),
+    DemoRecord('Fibre Max 100', 'PL-100', 'One Broadband · 100 Mbps', 'Active', Icons.bolt_rounded, NexusStyle.violet, amount: '₹999'),
+  ],
+  'payments': [
+    DemoRecord('Ravi Patel', 'PY-88041', 'UPI · 16 Dec 2026 · Invoice INV-88041', 'Received', Icons.payments_rounded, NexusStyle.teal, amount: '₹549'),
+    DemoRecord('Amit Prajapati', 'PY-88031', 'Renewal · Due 12 Dec 2026', 'Pending', Icons.schedule_rounded, NexusStyle.coral, amount: '₹549'),
+    DemoRecord('Nisha Shah', 'PY-88022', 'Cash · 14 Dec 2026', 'Received', Icons.payments_rounded, NexusStyle.teal, amount: '₹749'),
+  ],
+  'complaints': [
+    DemoRecord('Mehul Parmar', 'TK-0928', 'Speed fluctuation · Haridarshan', 'High priority', Icons.signal_wifi_statusbar_connected_no_internet_4_rounded, NexusStyle.coral),
+    DemoRecord('Ravi Patel', 'TK-0923', 'Router restart · Naroda', 'In progress', Icons.router_rounded, NexusStyle.violet),
+  ],
+  'tasks': [
+    DemoRecord('Check pending renewal', 'TS-3201', 'Amit Prajapati · Assigned to Dhruv', 'Pending', Icons.task_alt_rounded, NexusStyle.coral),
+    DemoRecord('Visit customer location', 'TS-3204', 'Mehul Parmar · Assigned to Kunal', 'In progress', Icons.route_rounded, NexusStyle.violet),
+  ],
+  'installations': [
+    DemoRecord('New fibre connection', 'IN-4102', 'Harsh Solanki · Odhav · 17 Dec 10 AM', 'Scheduled', Icons.home_repair_service_rounded, NexusStyle.blue),
+    DemoRecord('Router replacement', 'IN-4098', 'Ravi Patel · Naroda', 'In progress', Icons.router_rounded, NexusStyle.violet),
+  ],
+  'attendance': [
+    DemoRecord('Kunal Patel', 'AT-1601', 'Check-in 08:04 AM · Naroda', 'Present', Icons.access_time_rounded, NexusStyle.teal),
+    DemoRecord('Dhruv Shah', 'AT-1602', 'Check-in 08:16 AM · Office', 'Present', Icons.access_time_rounded, NexusStyle.teal),
+    DemoRecord('Amit Desai', 'AT-1604', 'No check-in record yet', 'Pending review', Icons.schedule_rounded, NexusStyle.coral),
+  ],
+  'invoices': [
+    DemoRecord('Ravi Patel', 'INV-88041', 'December 2026 · Paid', 'Paid', Icons.receipt_long_rounded, NexusStyle.teal, amount: '₹549'),
+    DemoRecord('Amit Prajapati', 'INV-88031', 'November 2026 · Due', 'Overdue', Icons.receipt_long_rounded, NexusStyle.coral, amount: '₹549'),
+  ],
+  'expenses': [
+    DemoRecord('Fibre cable purchase', 'EX-1182', 'Network materials · 16 Dec 2026', 'Recorded', Icons.cable_rounded, NexusStyle.violet, amount: '₹4,800'),
+  ],
+  'subscriptions': [
+    DemoRecord('Ravi Patel', 'SU-2048', 'Home Fibre 30 Mbps · renews 18 Jan', 'Active', Icons.autorenew_rounded, NexusStyle.teal, amount: '₹549'),
+    DemoRecord('Amit Prajapati', 'SU-2037', 'Home Fibre 30 Mbps · renewal overdue', 'Payment due', Icons.event_busy_rounded, NexusStyle.coral, amount: '₹549'),
+  ],
+  'visits': [
+    DemoRecord('Signal inspection', 'VS-661', 'Kunal Patel · Mehul Parmar · 11:30 AM', 'Scheduled', Icons.route_rounded, NexusStyle.violet),
+    DemoRecord('Installation handover', 'VS-660', 'Rohit Parmar · Harsh Solanki', 'Completed', Icons.check_circle_rounded, NexusStyle.teal),
+  ],
+  'inventory': [
+    DemoRecord('Dual-band Wi-Fi router', 'EQ-001', 'Customer equipment · 18 available', 'In stock', Icons.router_rounded, NexusStyle.teal),
+    DemoRecord('Fibre ONT device', 'EQ-002', 'Network equipment · reorder level 10', 'Low stock', Icons.devices_rounded, NexusStyle.coral),
+  ],
+  'calendar': [
+    DemoRecord('Today · Wednesday', '16 DEC', '2 tasks · 1 installation · attendance', 'Today', Icons.calendar_today_rounded, NexusStyle.violet),
+    DemoRecord('Tomorrow · Thursday', '17 DEC', '1 new connection · 2 follow-ups', 'Upcoming', Icons.event_rounded, NexusStyle.blue),
+  ],
+  'messages': [
+    DemoRecord('Brajraj Rajput', 'DM-021', 'Please update today’s pending visits.', 'Unread', Icons.person_rounded, NexusStyle.violet),
+    DemoRecord('Support team', 'DM-018', 'Customer KB-2029 needs a callback.', 'Unread', Icons.forum_rounded, NexusStyle.blue),
+  ],
+  'announcements': [
+    DemoRecord('Holiday working schedule', 'AN-028', 'Admin announcement · 15 Dec', 'Pinned', Icons.campaign_rounded, NexusStyle.violet),
+  ],
+  'notifications': [
+    DemoRecord('Payment follow-up needed', 'NT-551', 'Amit Prajapati · KB-2037', 'Unread', Icons.notifications_rounded, NexusStyle.coral),
+    DemoRecord('New installation assigned', 'NT-548', 'Rohit Parmar · IN-4102', 'Unread', Icons.notifications_rounded, NexusStyle.violet),
+  ],
+  'audit': [
+    DemoRecord('Payment receipt recorded', 'AU-0921', 'Dhruv Shah · PY-88041 · 12:04 PM', 'Logged', Icons.history_rounded, NexusStyle.teal),
+  ],
+};
+
+class NexusModulePage extends StatefulWidget {
+  const NexusModulePage({super.key, required this.page, required this.role, required this.onMenu});
+  final String page, role;
+  final VoidCallback onMenu;
+  @override
+  State<NexusModulePage> createState() => _NexusModulePageState();
+}
+
+class _NexusModulePageState extends State<NexusModulePage> {
+  final search = TextEditingController();
+  String filter = 'All';
+  @override
+  void dispose() { search.dispose(); super.dispose(); }
+
+  NexusFeature get feature => nexusFeatures.firstWhere((item) => item.id == widget.page, orElse: () => const NexusFeature('home', 'Overview', 'HOME', Icons.grid_view_rounded));
+  List<DemoRecord> get records => demoRecords[widget.page] ?? [];
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.page == 'assistant') return const _AssistantPage();
+    if (widget.page == 'data') return const _DataCentrePage();
+    if (widget.page == 'settings') return const _SettingsPage();
+    final query = search.text.trim().toLowerCase();
+    final filtered = records.where((item) {
+      final text = (item.title + ' ' + item.ref + ' ' + item.subtitle + ' ' + item.status).toLowerCase();
+      final status = item.status.toLowerCase();
+      final active = status.contains('active') || status.contains('present') || status.contains('received') || status.contains('paid') || status.contains('available') || status.contains('completed') || status.contains('in stock') || status == 'today';
+      final attention = status.contains('pending') || status.contains('due') || status.contains('open') || status.contains('priority') || status.contains('overdue') || status.contains('low stock');
+      return text.contains(query) && (filter == 'All' || (filter == 'Active' && active) || (filter == 'Attention' && attention));
+    }).toList();
+    final title = widget.page == 'payments' ? 'Payments & collections' : feature.title;
+    return ListView(
+      key: PageStorageKey(widget.page),
+      padding: const EdgeInsets.fromLTRB(17, 10, 17, 30),
+      children: [
+        Row(children: [
+          Container(width: 42, height: 42, decoration: BoxDecoration(color: _featureColor(widget.page).withValues(alpha: .12), borderRadius: BorderRadius.circular(14)), child: Icon(feature.icon, color: _featureColor(widget.page), size: 20)),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(feature.group, style: const TextStyle(color: NexusStyle.muted, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1)),
+            Text(title, style: TextStyle(color: _ink(context), fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: -.55)),
+          ])),
+          IconButton(tooltip: 'All features', onPressed: widget.onMenu, icon: const Icon(Icons.apps_rounded, color: NexusStyle.violet)),
+        ]),
+        const SizedBox(height: 5),
+        Text(_moduleDescription(widget.page), style: const TextStyle(color: NexusStyle.muted, fontSize: 9)),
+        const SizedBox(height: 15),
+        _ModuleSummary(title: title, count: records.length, shown: filtered.length, page: widget.page),
+        const SizedBox(height: 12),
+        TextField(
+          controller: search,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search_rounded, color: NexusStyle.violet),
+            hintText: 'Search ' + title.toLowerCase() + '…',
+            suffixIcon: search.text.isEmpty ? null : IconButton(onPressed: () { search.clear(); setState(() {}); }, icon: const Icon(Icons.close_rounded)),
+          ),
+        ),
+        const SizedBox(height: 9),
+        Wrap(spacing: 7, children: [
+          for (final value in ['All', 'Active', 'Attention'])
+            ChoiceChip(
+              label: Text(value, style: TextStyle(color: filter == value ? Colors.white : _ink(context), fontSize: 8.5, fontWeight: FontWeight.w800)),
+              selected: filter == value,
+              selectedColor: NexusStyle.violet,
+              backgroundColor: Theme.of(context).colorScheme.surface,
+              side: BorderSide(color: filter == value ? NexusStyle.violet : Theme.of(context).dividerColor),
+              showCheckmark: false,
+              onSelected: (_) => setState(() => filter = value),
+            ),
+        ]),
+        const SizedBox(height: 9),
+        Row(children: [
+          Expanded(child: Text(filtered.length.toString().padLeft(2, '0') + ' RECORDS', style: const TextStyle(color: NexusStyle.muted, fontSize: 7.5, fontWeight: FontWeight.w900, letterSpacing: .8))),
+          if (widget.role == 'admin' && {'customers', 'staff', 'plans', 'complaints', 'tasks', 'payments', 'installations', 'inventory'}.contains(widget.page))
+            TextButton.icon(
+              key: const ValueKey('add-record'),
+              onPressed: () => _toast(context, 'The ' + title.toLowerCase() + ' form will be connected after design approval.'),
+              icon: const Icon(Icons.add_rounded, size: 14),
+              label: const Text('Add new', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900)),
+            ),
+        ]),
+        if (filtered.isEmpty) const _EmptyResults()
+        else for (final item in filtered) _RecordCard(item: item, onTap: () => _showRecord(context, item, widget.page)),
+        const SizedBox(height: 10),
+        _ModuleHint(page: widget.page),
+      ],
+    );
+  }
+}
+
+class _ModuleSummary extends StatelessWidget {
+  const _ModuleSummary({required this.title, required this.count, required this.shown, required this.page});
+  final String title, page;
+  final int count, shown;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(gradient: const LinearGradient(colors: [NexusStyle.navy, Color(0xFF383875), NexusStyle.violet]), borderRadius: BorderRadius.circular(18)),
+    child: Row(children: [
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(page == 'customers' ? 'CUSTOMER DIRECTORY' : page == 'payments' ? 'COLLECTIONS SNAPSHOT' : 'WORKSPACE SNAPSHOT', style: const TextStyle(color: Colors.white60, fontSize: 7, letterSpacing: 1, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 5),
+        Text(count.toString(), style: const TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: -1)),
+        Text(title, style: const TextStyle(color: Colors.white70, fontSize: 8)),
+      ])),
+      Container(width: 1, height: 45, color: Colors.white24, margin: const EdgeInsets.symmetric(horizontal: 15)),
+      Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        const Text('MATCHING', style: TextStyle(color: Colors.white60, fontSize: 7, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        Text(shown.toString() + ' / ' + count.toString(), style: const TextStyle(color: NexusStyle.lime, fontSize: 17, fontWeight: FontWeight.w900)),
+        const Text('FILTERED VIEW', style: TextStyle(color: Colors.white60, fontSize: 6)),
+      ]),
+    ]),
+  );
+}
+
+class _RecordCard extends StatelessWidget {
+  const _RecordCard({required this.item, required this.onTap});
+  final DemoRecord item;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final color = _statusColor(item.status);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: Theme.of(context).dividerColor)),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(padding: const EdgeInsets.all(11), child: Row(children: [
+          Container(width: 39, height: 39, decoration: BoxDecoration(color: item.color.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)), child: Icon(item.icon, color: item.color, size: 18)),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _ink(context), fontSize: 10, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 3),
+            Text(item.ref + '  ·  ' + item.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: NexusStyle.muted, fontSize: 7.5)),
+            const SizedBox(height: 5),
+            Text(item.status.toUpperCase(), style: TextStyle(color: color, fontSize: 6.5, fontWeight: FontWeight.w900, letterSpacing: .5)),
+          ])),
+          if (item.amount.isNotEmpty) Padding(padding: const EdgeInsets.only(left: 5), child: Text(item.amount, style: TextStyle(color: _ink(context), fontSize: 9, fontWeight: FontWeight.w900))),
+          const Icon(Icons.chevron_right_rounded, color: NexusStyle.muted, size: 17),
+        ])),
+      ),
+    );
+  }
+}
+
+class _RecordDetails extends StatelessWidget {
+  const _RecordDetails({required this.item, required this.page});
+  final DemoRecord item;
+  final String page;
+  @override
+  Widget build(BuildContext context) => Container(
+    height: MediaQuery.sizeOf(context).height * .72,
+    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(26))),
+    child: Column(children: [
+      Padding(padding: const EdgeInsets.fromLTRB(18, 15, 15, 12), child: Row(children: [
+        Container(width: 43, height: 43, decoration: BoxDecoration(color: item.color.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)), child: Icon(item.icon, color: item.color)),
+        const SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(item.ref, style: const TextStyle(color: NexusStyle.violet, fontSize: 8, fontWeight: FontWeight.w900)),
+          Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _ink(context), fontSize: 14, fontWeight: FontWeight.w900)),
+        ])),
+        IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+      ])),
+      Divider(color: Theme.of(context).dividerColor, height: 1),
+      Expanded(child: ListView(padding: const EdgeInsets.all(18), children: [
+        const Text('RECORD OVERVIEW', style: TextStyle(color: NexusStyle.muted, fontSize: 7.5, fontWeight: FontWeight.w900, letterSpacing: 1)),
+        const SizedBox(height: 11),
+        _DetailLine(label: 'Record ID', value: item.ref),
+        _DetailLine(label: 'Name', value: item.title),
+        _DetailLine(label: 'Details', value: item.subtitle),
+        _DetailLine(label: 'Current status', value: item.status),
+        if (item.amount.isNotEmpty) _DetailLine(label: 'Amount / price', value: item.amount),
+        const SizedBox(height: 15),
+        const Text('CONNECTED WORKFLOW', style: TextStyle(color: NexusStyle.muted, fontSize: 7.5, fontWeight: FontWeight.w900, letterSpacing: 1)),
+        const SizedBox(height: 7),
+        const Text('The final app will connect this record to its canonical customer, staff, plan and payment references. This sample view does not edit live records.', style: TextStyle(color: NexusStyle.muted, fontSize: 9, height: 1.45)),
+      ])),
+      SafeArea(top: false, child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: Row(children: [
+          Expanded(child: OutlinedButton.icon(onPressed: () => _toast(context, 'Edit ' + page + ' is not connected in the design-only preview.'), icon: const Icon(Icons.edit_outlined, size: 15), label: const Text('Edit preview'))),
+          const SizedBox(width: 8),
+          Expanded(child: FilledButton.icon(onPressed: () => _toast(context, 'Related record navigation is a preview action.'), icon: const Icon(Icons.account_tree_outlined, size: 15), label: const Text('Related tools'))),
+        ]),
+      )),
+    ]),
+  );
+}
+
+class _DetailLine extends StatelessWidget {
+  const _DetailLine({required this.label, required this.value});
+  final String label, value;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SizedBox(width: 105, child: Text(label, style: const TextStyle(color: NexusStyle.muted, fontSize: 8))),
+      Expanded(child: Text(value, style: TextStyle(color: _ink(context), fontSize: 9, fontWeight: FontWeight.w800))),
+    ]),
+  );
+}
+
+class _AssistantPage extends StatefulWidget {
+  const _AssistantPage();
+  @override
+  State<_AssistantPage> createState() => _AssistantPageState();
+}
+
+class _AssistantPageState extends State<_AssistantPage> {
+  final input = TextEditingController();
+  final messages = <({String text, bool assistant})>[
+    (text: 'I’m the Nexus AI interface preview. In the connected app, I’ll help explain operational records and highlight follow-ups allowed by your role.', assistant: true),
+  ];
+  @override
+  void dispose() { input.dispose(); super.dispose(); }
+
+  void send([String? prompt]) {
+    final value = (prompt ?? input.text).trim();
+    if (value.isEmpty) return;
+    setState(() {
+      messages.add((text: value, assistant: false));
+      messages.add((text: 'This is a design preview. A secured AI service has not been connected yet; no customer or staff data is being queried.', assistant: true));
+      input.clear();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    const Padding(padding: EdgeInsets.fromLTRB(17, 11, 17, 10), child: _ModuleHeader(title: 'Nexus AI assistant', subtitle: 'A smarter operations companion', icon: Icons.auto_awesome_rounded, color: NexusStyle.violet)),
+    Expanded(child: ListView(padding: const EdgeInsets.all(16), children: [
+      Container(padding: const EdgeInsets.all(17), decoration: BoxDecoration(gradient: const LinearGradient(colors: [NexusStyle.navy, Color(0xFF3E3A91), NexusStyle.violet]), borderRadius: BorderRadius.circular(19)), child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.auto_awesome_rounded, color: NexusStyle.lime, size: 21),
+        SizedBox(height: 10),
+        Text('Make the next move clear.', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+        SizedBox(height: 5),
+        Text('Ask about customers, collections, plans or your team’s workload.', style: TextStyle(color: Colors.white70, fontSize: 9, height: 1.4)),
+      ])),
+      const SizedBox(height: 14),
+      for (final message in messages)
+        Align(alignment: message.assistant ? Alignment.centerLeft : Alignment.centerRight, child: Container(
+          constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .82),
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: message.assistant ? Theme.of(context).colorScheme.surface : NexusStyle.violet, borderRadius: BorderRadius.circular(15)),
+          child: Text(message.text, style: TextStyle(color: message.assistant ? _ink(context) : Colors.white, fontSize: 9, height: 1.45)),
+        )),
+      const SizedBox(height: 8),
+      const Text('TRY A PROMPT', style: TextStyle(color: NexusStyle.muted, fontSize: 7.5, fontWeight: FontWeight.w900, letterSpacing: 1)),
+      const SizedBox(height: 8),
+      Wrap(spacing: 6, runSpacing: 6, children: [
+        for (final value in ['Show pending payments', 'Find open complaints', 'What needs attention today?'])
+          ActionChip(label: Text(value, style: const TextStyle(fontSize: 8)), backgroundColor: NexusStyle.lavender, side: BorderSide.none, onPressed: () => send(value)),
+      ]),
+    ])),
+    Padding(padding: const EdgeInsets.fromLTRB(12, 5, 12, 10), child: Row(children: [
+      Expanded(child: TextField(controller: input, onSubmitted: (_) => send(), decoration: const InputDecoration(hintText: 'Ask Nexus…'))),
+      const SizedBox(width: 7),
+      IconButton.filled(onPressed: send, style: IconButton.styleFrom(backgroundColor: NexusStyle.violet, foregroundColor: Colors.white), icon: const Icon(Icons.arrow_upward_rounded)),
+    ])),
+  ]);
+}
+
+class _DataCentrePage extends StatelessWidget {
+  const _DataCentrePage();
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.fromLTRB(17, 12, 17, 30), children: [
+    const _ModuleHeader(title: 'Data centre', subtitle: 'A calmer structure for every business record', icon: Icons.account_tree_rounded, color: NexusStyle.violet),
+    const SizedBox(height: 14),
+    Container(
+      padding: const EdgeInsets.all(17),
+      decoration: BoxDecoration(gradient: const LinearGradient(colors: [NexusStyle.navy, Color(0xFF45409B), NexusStyle.violet]), borderRadius: BorderRadius.circular(20)),
+      child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('ONE SOURCE OF TRUTH', style: TextStyle(color: NexusStyle.lime, fontSize: 7.5, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+        SizedBox(height: 9),
+        Text('One ID.\nConnected records.', style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900, height: 1.03)),
+        SizedBox(height: 7),
+        Text('Find a record once. Follow every relationship.', style: TextStyle(color: Colors.white70, fontSize: 9)),
+      ]),
+    ),
+    const SizedBox(height: 16),
+    const _DataCard(icon: Icons.person_rounded, color: NexusStyle.blue, title: 'Customer profile', id: 'CUSTOMER ID · KB-2048', detail: 'One customer record connects the active plan, subscription, payment history, complaints and field visits.', links: 'Plan  ·  Payments  ·  Complaints  ·  Visits'),
+    const _DataCard(icon: Icons.groups_rounded, color: NexusStyle.violet, title: 'Staff profile', id: 'STAFF ID · ST-001', detail: 'One staff record links role permissions, attendance, shifts, assigned work and collections recorded.', links: 'Permissions  ·  Attendance  ·  Tasks  ·  Collections'),
+    const _DataCard(icon: Icons.wifi_rounded, color: NexusStyle.teal, title: 'Plan catalogue', id: 'PLAN CODE · PL-030', detail: 'Plans stay in one catalogue. Customers reference a plan code rather than copied plan text.', links: 'Provider  ·  Speed  ·  Quota  ·  Price'),
+    const _DataCard(icon: Icons.account_balance_wallet_rounded, color: NexusStyle.coral, title: 'Money records', id: 'RECEIPT / INVOICE ID', detail: 'Every receipt links to a customer, period, payment method and recorder. Corrections leave an audit trail.', links: 'Receipt  ·  Invoice  ·  Period  ·  Recorded by'),
+    const SizedBox(height: 11),
+    const Text('DATA GUARDRAILS', style: TextStyle(color: NexusStyle.muted, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1)),
+    const SizedBox(height: 7),
+    const _Guardrail(title: 'Unique IDs', detail: 'Prevent duplicate customer, staff, plan and receipt records.'),
+    const _Guardrail(title: 'Required relationships', detail: 'A payment must reference a valid customer; a task must have a clear owner or unassigned state.'),
+    const _Guardrail(title: 'Validate before saving', detail: 'Check mobile numbers, amounts, dates, plan state and permissions.'),
+    const _Guardrail(title: 'Keep financial history', detail: 'Use archive, void or reversal workflows instead of silent deletion.'),
+    const _Guardrail(title: 'No automatic absence', detail: 'A missed check-in stays pending for review; shift start alone never marks someone absent.'),
+    const SizedBox(height: 12),
+    const _PreviewDisclaimer(),
+  ]);
+}
+
+class _DataCard extends StatelessWidget {
+  const _DataCard({required this.icon, required this.color, required this.title, required this.id, required this.detail, required this.links});
+  final IconData icon;
+  final Color color;
+  final String title, id, detail, links;
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.all(13),
+    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: Theme.of(context).dividerColor)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Container(width: 35, height: 35, decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(11)), child: Icon(icon, color: color, size: 17)),
+        const SizedBox(width: 9),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: TextStyle(color: _ink(context), fontSize: 10, fontWeight: FontWeight.w900)),
+          Text(id, style: TextStyle(color: color, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: .6)),
+        ])),
+        const Icon(Icons.hub_outlined, color: NexusStyle.muted, size: 17),
+      ]),
+      const SizedBox(height: 8),
+      Text(detail, style: const TextStyle(color: NexusStyle.muted, fontSize: 8.2, height: 1.4)),
+      const SizedBox(height: 8),
+      Text(links, style: TextStyle(color: color, fontSize: 7.5, fontWeight: FontWeight.w900)),
+    ]),
+  );
+}
+
+class _Guardrail extends StatelessWidget {
+  const _Guardrail({required this.title, required this.detail});
+  final String title, detail;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Icon(Icons.verified_rounded, color: NexusStyle.teal, size: 16),
+      const SizedBox(width: 8),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: TextStyle(color: _ink(context), fontSize: 9, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 2),
+        Text(detail, style: const TextStyle(color: NexusStyle.muted, fontSize: 8, height: 1.4)),
+      ])),
+    ]),
+  );
+}
+
+class _SettingsPage extends StatelessWidget {
+  const _SettingsPage();
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.fromLTRB(17, 12, 17, 30), children: const [
+    _ModuleHeader(title: 'Settings', subtitle: 'Account, language and workspace preferences', icon: Icons.settings_rounded, color: NexusStyle.violet),
+    SizedBox(height: 14),
+    _SettingItem(icon: Icons.language_rounded, title: 'Language', subtitle: 'English · Hindi · Gujarati'),
+    _SettingItem(icon: Icons.palette_outlined, title: 'Appearance', subtitle: 'Light and dark themes'),
+    _SettingItem(icon: Icons.lock_outline_rounded, title: 'Security', subtitle: 'Password and account access'),
+    _SettingItem(icon: Icons.devices_rounded, title: 'Device sessions', subtitle: 'Remembered devices'),
+    _SettingItem(icon: Icons.privacy_tip_outlined, title: 'Privacy & location', subtitle: 'Shift-only location consent'),
+    _SettingItem(icon: Icons.info_outline_rounded, title: 'About K&B Nexus', subtitle: 'K&B NET SERVICE · © 2026'),
+    SizedBox(height: 12),
+    _PreviewDisclaimer(),
+  ]);
+}
+
+class _SettingItem extends StatelessWidget {
+  const _SettingItem({required this.icon, required this.title, required this.subtitle});
+  final IconData icon;
+  final String title, subtitle;
+  @override
+  Widget build(BuildContext context) => ListTile(
+    contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+    leading: Container(width: 38, height: 38, decoration: BoxDecoration(color: NexusStyle.lavender, borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: NexusStyle.violet, size: 18)),
+    title: Text(title, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+    subtitle: Text(subtitle, style: const TextStyle(color: NexusStyle.muted, fontSize: 8)),
+    trailing: const Icon(Icons.chevron_right_rounded, color: NexusStyle.muted),
+  );
+}
+
+class _ModuleHeader extends StatelessWidget {
+  const _ModuleHeader({required this.title, required this.subtitle, required this.icon, required this.color});
+  final String title, subtitle;
+  final IconData icon;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Row(children: [
+    Container(width: 42, height: 42, decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)), child: Icon(icon, color: color, size: 20)),
+    const SizedBox(width: 10),
+    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, style: TextStyle(color: _ink(context), fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: -.45)),
+      Text(subtitle, style: const TextStyle(color: NexusStyle.muted, fontSize: 8.5)),
+    ])),
+  ]);
+}
+
+class _ModuleHint extends StatelessWidget {
+  const _ModuleHint({required this.page});
+  final String page;
+  @override
+  Widget build(BuildContext context) {
+    final message = page == 'customers'
+      ? 'One customer ID should anchor the plan, payments, complaints and service history.'
+      : page == 'payments'
+        ? 'Every payment should have a receipt ID, customer reference, method, amount and recorder.'
+        : page == 'staff'
+          ? 'One staff profile connects permissions, tasks, attendance and field activity.'
+          : 'Each record needs a unique ID, a clear status, a responsible owner and a date.';
+    return Container(
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(color: NexusStyle.lavender.withValues(alpha: .7), borderRadius: BorderRadius.circular(13)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Icon(Icons.lightbulb_outline_rounded, color: NexusStyle.violet, size: 15),
+        const SizedBox(width: 8),
+        Expanded(child: Text(message, style: const TextStyle(color: NexusStyle.muted, fontSize: 8, height: 1.4))),
+      ]),
+    );
+  }
+}
+
+class _EmptyResults extends StatelessWidget {
+  const _EmptyResults();
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(25),
+    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(16)),
+    child: const Column(children: [
+      Icon(Icons.manage_search_rounded, color: NexusStyle.violet, size: 30),
+      SizedBox(height: 8),
+      Text('No matching records', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+      SizedBox(height: 4),
+      Text('Try another search or status filter.', style: TextStyle(color: NexusStyle.muted, fontSize: 8)),
+    ]),
+  );
+}
+
+String _moduleDescription(String page) => switch (page) {
+  'customers' => 'Search the customer directory and follow each connection history.',
+  'staff' => 'Team profiles, roles, shifts and workload in one place.',
+  'plans' => 'A clear catalogue of providers, speeds, quotas and monthly prices.',
+  'payments' => 'Collections, due amounts and payment receipt history.',
+  'complaints' => 'Track customer issues, priority and resolution progress.',
+  'tasks' => 'Work assigned across office and field teams.',
+  'installations' => 'New connections, upgrades and equipment replacements.',
+  'attendance' => 'Shift check-ins, check-outs and pending review records.',
+  'invoices' => 'Invoices, tax breakdowns and customer balances.',
+  'expenses' => 'Business expenses and finance reporting.',
+  'subscriptions' => 'Plan periods, renewals and service status.',
+  'visits' => 'Scheduled and completed customer visits.',
+  'inventory' => 'Equipment, stock levels and assignments.',
+  'calendar' => 'Upcoming work, visits and important dates.',
+  'messages' => 'Direct messages and team conversations.',
+  'announcements' => 'Official updates for the K&B team.',
+  'notifications' => 'Approvals, reminders and operational updates.',
+  'audit' => 'A traceable record of important account activity.',
+  _ => 'Your K&B workspace at a glance.',
+};
+
+Color _featureColor(String page) => switch (page) {
+  'customers' => NexusStyle.blue,
+  'staff' => NexusStyle.violet,
+  'plans' => NexusStyle.teal,
+  'payments' => NexusStyle.coral,
+  'complaints' => NexusStyle.coral,
+  'attendance' => NexusStyle.blue,
+  'inventory' => NexusStyle.teal,
+  'invoices' => NexusStyle.violet,
+  _ => NexusStyle.violet,
+};
+
+Color _statusColor(String status) {
+  final value = status.toLowerCase();
+  if (value.contains('active') || value.contains('present') || value.contains('received') || value.contains('paid') || value.contains('available') || value.contains('completed') || value.contains('in stock') || value == 'today') return NexusStyle.teal;
+  if (value.contains('due') || value.contains('open') || value.contains('priority') || value.contains('overdue') || value.contains('pending') || value.contains('low stock') || value.contains('unread')) return NexusStyle.coral;
+  if (value.contains('field') || value.contains('progress') || value.contains('scheduled')) return NexusStyle.violet;
+  return NexusStyle.blue;
+}
+
+void _showRecord(BuildContext context, DemoRecord item, String page) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => _RecordDetails(item: item, page: page),
+  );
+}
+
+class _PreviewDisclaimer extends StatelessWidget {
+  const _PreviewDisclaimer();
+  @override
+  Widget build(BuildContext context) => const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Icon(Icons.info_outline_rounded, color: NexusStyle.muted, size: 13),
+    SizedBox(width: 6),
+    Expanded(child: Text('Sample design data only. No real customer, staff, payment, attendance or finance record is changed.', style: TextStyle(color: NexusStyle.muted, fontSize: 7.5, height: 1.4))),
+  ]);
+}
+
+Color _ink(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? Colors.white : NexusStyle.ink;
+
+void _toast(BuildContext context, String message) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message), behavior: SnackBarBehavior.floating, duration: const Duration(seconds: 2)));
+}
