@@ -41,12 +41,15 @@ void main() {
     await tester.pumpWidget(const NexusPreviewApp());
     await tester.pump(const Duration(milliseconds: 300));
 
-    await tester.tap(find.text('BR'));
-    await tester.pump(const Duration(milliseconds: 350));
-    await tester.tap(find.text('Preview staff workspace'));
+    await tester.tap(find.byKey(const ValueKey('role-preview-toggle')));
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('STAFF VIEW'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('role-preview-toggle')));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('ADMIN VIEW'), findsOneWidget);
 
     await tester.binding.setSurfaceSize(null);
   });

@@ -307,43 +307,35 @@ class _WorkspaceHeader extends StatelessWidget {
           ),
           const SizedBox(width: 5),
           _HeaderIcon(
-            icon: Icons.notifications_none_rounded,
-            tooltip: 'Notifications preview',
-            onTap: () => _showMessage(context, 'Notifications preview'),
+            icon: dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+            tooltip: dark ? 'Switch to light appearance' : 'Switch to dark appearance',
+            onTap: onTheme,
           ),
           const SizedBox(width: 7),
-          PopupMenuButton<String>(
-            tooltip: 'Workspace settings',
-            onSelected: (value) {
-              if (value == 'role') onRoleChanged(!admin);
-              if (value == 'theme') onTheme();
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'role',
-                child: Text(admin ? 'Preview staff workspace' : 'Preview admin workspace'),
-              ),
-              PopupMenuItem(
-                value: 'theme',
-                child: Text(dark ? 'Switch to light appearance' : 'Switch to dark appearance'),
-              ),
-            ],
-            child: Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: admin
-                    ? NexusPalette.lilac
-                    : NexusPalette.mint,
+          Tooltip(
+            message: 'Switch admin/staff preview',
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                key: const ValueKey('role-preview-toggle'),
                 borderRadius: BorderRadius.circular(14),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                admin ? 'BR' : 'ST',
-                style: const TextStyle(
-                  color: NexusPalette.violetDeep,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 11,
+                onTap: () => onRoleChanged(!admin),
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: admin ? NexusPalette.lilac : NexusPalette.mint,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    admin ? 'BR' : 'ST',
+                    style: const TextStyle(
+                      color: NexusPalette.violetDeep,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 11,
+                    ),
+                  ),
                 ),
               ),
             ),
