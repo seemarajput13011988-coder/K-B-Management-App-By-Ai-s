@@ -98,7 +98,7 @@ class _NexusSignInState extends State<NexusSignIn>{
         Icon(Icons.info_outline_rounded,color:P.violet,size:15),SizedBox(width:8),
         Expanded(child:Text('DESIGN PREVIEW ONLY · This sample sign-in opens local demo data. No account is authenticated and Firebase is not connected.',style:TextStyle(color:P.muted,fontSize:8.5,height:1.45,fontWeight:FontWeight.w700))),
       ])),
-      const Spacer(),const Center(child:Text('K&B NET SERVICE  ·  © 2026',style:TextStyle(color:P.muted,fontSize:8.5,letterSpacing:1.1,fontWeight:FontWeight.w800))),
+      const SizedBox(height:18),const Center(child:Text('K&B NET SERVICE  ·  © 2026',style:TextStyle(color:P.muted,fontSize:8.5,letterSpacing:1.1,fontWeight:FontWeight.w800))),
     ])),
   ))));
 }
