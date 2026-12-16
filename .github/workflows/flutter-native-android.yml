@@ -48,7 +48,8 @@ jobs:
           flutter create --platforms=android --org kandbnet --project-name service2010 --empty _android_seed
           cp -R _android_seed/android ./android
           rm -rf _android_seed
-          sed -i 's/android:label="service2010"/android:label="K\&B Management Nexus"/' android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="service2010"/android:label="K\&amp;B Management Nexus"/' android/app/src/main/AndroidManifest.xml
+          python3 -c "import xml.etree.ElementTree as ET; ET.parse('android/app/src/main/AndroidManifest.xml'); print('Android manifest XML is valid')"
 
       - name: Resolve dependencies
         run: flutter pub get
