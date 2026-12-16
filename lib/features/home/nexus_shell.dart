@@ -135,9 +135,12 @@ class _NexusShellState extends State<NexusShell> {
           const SizedBox(height: 27),
           _heading('Your shortcuts', 'QUICK ACCESS'),
           const SizedBox(height: 13),
-          _shortcut(Icons.person_search_rounded, 'Find a customer', 'Search customer records', NexusTheme.cyan, () => _go(1)),
+          if (_admin) _shortcut(Icons.person_search_rounded, 'Find a customer', 'Search customer records', NexusTheme.cyan, () => _go(1)),
           _shortcut(Icons.route_rounded, _admin ? 'Team operations' : 'My assigned work', 'Tasks, shifts and field activity', NexusTheme.violet, () => _go(_admin ? 2 : 1)),
-          if (_admin) _shortcut(Icons.receipt_long_rounded, 'Collections & finance', 'Payments and business records', NexusTheme.coral, () => _go(3)),
+          if (_admin)
+            _shortcut(Icons.receipt_long_rounded, 'Collections & finance', 'Payments and business records', NexusTheme.coral, () => _go(3))
+          else
+            _shortcut(Icons.calendar_month_rounded, 'Attendance history', 'Review your recorded check-ins', NexusTheme.cyan, () => _go(2)),
           _shortcut(Icons.auto_awesome_rounded, 'K&B AI assistant', 'Get help with daily operations', const Color(0xFF269B8C), () => _go(_destinations.length - 1)),
           const SizedBox(height: 27),
           _heading(_admin ? 'Recently added customers' : 'Latest assigned work', 'RECENT ACTIVITY'),
