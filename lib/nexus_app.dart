@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-void main() => runApp(const NexusApp());
-
 abstract final class NexusStyle {
   static const ink = Color(0xFF17213A);
   static const muted = Color(0xFF778199);
