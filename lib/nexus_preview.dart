@@ -758,9 +758,9 @@ class _BusinessPulseCardState extends State<_BusinessPulseCard>
                       label: 'THIS WEEK',
                       tint: NexusPalette.lime,
                     ),
-                    const SizedBox(width: 18),
+                    const SizedBox(width: 10),
                     Container(width: 1, height: 27, color: Colors.white24),
-                    const SizedBox(width: 18),
+                    const SizedBox(width: 10),
                     _HeroFootprint(
                       icon: Icons.wifi_rounded,
                       value: widget.admin ? '1,284' : '04',
@@ -769,7 +769,7 @@ class _BusinessPulseCardState extends State<_BusinessPulseCard>
                     ),
                     const Spacer(),
                     SizedBox(
-                      width: 79,
+                      width: 56,
                       height: 29,
                       child: CustomPaint(painter: _SparklinePainter()),
                     ),

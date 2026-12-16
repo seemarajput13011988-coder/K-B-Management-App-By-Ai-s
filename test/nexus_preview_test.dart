@@ -41,7 +41,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     await tester.tap(find.text('BR'));
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
     await tester.tap(find.text('Preview staff workspace'));
     await tester.pump(const Duration(milliseconds: 400));
 
