@@ -9,15 +9,6 @@ Future<void> enterAdmin(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 250));
   await tester.tap(find.text('Enter workspace'));
   await tester.pump(const Duration(milliseconds: 500));
-
-  testWidgets('appearance control switches theme without leaving workspace', (tester) async {
-    await enterAdmin(tester);
-    await tester.tap(find.byTooltip('Switch appearance'));
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('ADMIN WORKSPACE'), findsOneWidget);
-    await tester.binding.setSurfaceSize(null);
-  });
-
 }
 
 void main() {
@@ -42,7 +33,7 @@ void main() {
   testWidgets('menu exposes missing business modules and data centre', (tester) async {
     await enterAdmin(tester);
     await tester.tap(find.byKey(const ValueKey('open-nexus-menu')));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 450));
 
     expect(find.text('Your K&B workspace'), findsOneWidget);
     expect(find.text('Staff & admins'), findsOneWidget);
@@ -65,13 +56,13 @@ void main() {
     await tester.pumpWidget(const NexusPreviewApp());
     await tester.pump(const Duration(milliseconds: 250));
     await tester.tap(find.text('Staff member'));
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(find.text('Enter workspace'));
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('STAFF WORKSPACE'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('open-nexus-menu')));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 450));
     expect(find.text('Plans & pricing'), findsNothing);
     expect(find.text('Staff & admins'), findsNothing);
     await tester.scrollUntilVisible(find.text('Attendance & shifts'), 220, scrollable: find.byType(Scrollable).last);
@@ -82,12 +73,20 @@ void main() {
   testWidgets('sign out returns to sign-in preview', (tester) async {
     await enterAdmin(tester);
     await tester.tap(find.byKey(const ValueKey('open-nexus-menu')));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 450));
     await tester.scrollUntilVisible(find.text('Sign out'), 220, scrollable: find.byType(Scrollable).last);
     await tester.tap(find.text('Sign out'));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.text('Welcome back.'), findsOneWidget);
+    await tester.binding.setSurfaceSize(null);
+  });
+
+  testWidgets('appearance control switches theme without leaving workspace', (tester) async {
+    await enterAdmin(tester);
+    await tester.tap(find.byTooltip('Switch appearance'));
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(find.text('ADMIN WORKSPACE'), findsOneWidget);
     await tester.binding.setSurfaceSize(null);
   });
 }
