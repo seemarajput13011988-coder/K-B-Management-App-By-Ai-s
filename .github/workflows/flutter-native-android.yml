@@ -19,7 +19,7 @@ permissions:
 
 concurrency:
   group: flutter-native-android-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   analyze-and-build:
