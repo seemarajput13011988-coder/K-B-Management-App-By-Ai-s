@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 
 abstract final class NexusTheme {
+  static final ValueNotifier<ThemeMode> mode = ValueNotifier(ThemeMode.system);
+
+  static void toggleMode() {
+    mode.value = mode.value == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+  }
+
   static const midnight = Color(0xFF202344);
   static const violet = Color(0xFF6657E8);
   static const cyan = Color(0xFF20B8C7);
