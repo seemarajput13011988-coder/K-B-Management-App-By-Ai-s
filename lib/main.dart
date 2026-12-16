@@ -10,6 +10,7 @@ import 'features/home/nexus_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await NexusTheme.initialize();
   await Firebase.initializeApp(options: FirebaseConfig.currentPlatform);
   runApp(const KbManagementNexusApp());
 }
