@@ -106,7 +106,7 @@ class _NexusShellState extends State<NexusShell> {
   Widget _dashboard() {
     final now = DateTime.now();
     final greeting = now.hour < 12 ? 'Good morning' : now.hour < 17 ? 'Good afternoon' : 'Good evening';
-    final firstName = widget.profile.displayName.trim().split(RegExp(r'\\s+')).first;
+    final firstName = widget.profile.displayName.trim().split(' ').first;
     final issues = _complaints.where((item) => !_closed(item['status'])).length;
     final tasks = _tasks.where((item) => !_complete(item['status'])).length;
     final collection = _payments.fold<double>(0, (sum, item) => sum + _number(item['amount']));
@@ -157,7 +157,9 @@ class _NexusShellState extends State<NexusShell> {
     const SizedBox(width: 11),
     const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('K&B NEXUS', style: TextStyle(fontSize: 10, letterSpacing: 2, fontWeight: FontWeight.w900, color: NexusTheme.violet)), Text('Management', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: -.3))])),
     _roundAction(Icons.notifications_none_rounded, () => _message('Notifications will appear here when the notification module is connected.')),
-    const SizedBox(width: 9),
+    const SizedBox(width: 8),
+    _themeAction(),
+    const SizedBox(width: 8),
     _roundAction(Icons.logout_rounded, widget.auth.signOut),
   ]);
 
@@ -416,6 +418,14 @@ class _NexusShellState extends State<NexusShell> {
     SizedBox(width: 105, child: Text(label, style: const TextStyle(fontSize: 11, color: NexusTheme.muted))),
     Expanded(child: Text((value ?? '—').toString(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
   ]));
+
+  Widget _themeAction() => ValueListenableBuilder<ThemeMode>(
+    valueListenable: NexusTheme.mode,
+    builder: (context, mode, child) => _roundAction(
+      mode == ThemeMode.dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+      NexusTheme.toggleMode,
+    ),
+  );
 
   Widget _roundAction(IconData icon, VoidCallback onTap) => Material(color: Theme.of(context).cardTheme.color ?? Theme.of(context).colorScheme.surface, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: Theme.of(context).dividerColor.withValues(alpha: .18))), child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(14), child: SizedBox(width: 41, height: 41, child: Icon(icon, size: 19))));
 
