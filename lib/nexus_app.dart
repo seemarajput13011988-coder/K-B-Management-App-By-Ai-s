@@ -849,8 +849,22 @@ class _FeatureMenuState extends State<_FeatureMenu> {
               )),
           ],
           const Divider(height: 22),
-          ListTile(leading: const Icon(Icons.settings_rounded, color: NexusStyle.violet), title: const Text('Settings', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800)), onTap: () => widget.onSelect('settings')),
-          ListTile(leading: const Icon(Icons.logout_rounded, color: NexusStyle.coral), title: const Text('Sign out', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800)), onTap: widget.onSignOut),
+          Material(
+            color: Colors.transparent,
+            child: ListTile(
+              leading: const Icon(Icons.settings_rounded, color: NexusStyle.violet),
+              title: const Text('Settings', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
+              onTap: () => widget.onSelect('settings'),
+            ),
+          ),
+          Material(
+            color: Colors.transparent,
+            child: ListTile(
+              leading: const Icon(Icons.logout_rounded, color: NexusStyle.coral),
+              title: const Text('Sign out', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
+              onTap: widget.onSignOut,
+            ),
+          ),
           const SizedBox(height: 7),
           const Center(child: Text('K&B NET SERVICE  ·  © 2026', style: TextStyle(color: NexusStyle.muted, fontSize: 7, letterSpacing: .8))),
         ])),
