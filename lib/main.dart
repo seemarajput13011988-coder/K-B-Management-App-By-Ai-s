@@ -190,7 +190,7 @@ class _KbLoginScreenState extends State<KbLoginScreen> {
                         : const Text('Sign in'),
                     ),
                     const SizedBox(height: 24),
-                    const Text('K&B NET SERVICE  ·  SECURE MANAGEMENT WORKSPACE',
+                    Text('K&B NET SERVICE  ·  SECURE MANAGEMENT WORKSPACE',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .45), fontSize: 10, letterSpacing: .8)),
                   ],
