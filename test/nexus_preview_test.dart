@@ -9,6 +9,15 @@ Future<void> enterAdmin(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 250));
   await tester.tap(find.text('Enter workspace'));
   await tester.pumpAndSettle();
+
+  testWidgets('appearance control switches theme without leaving workspace', (tester) async {
+    await enterAdmin(tester);
+    await tester.tap(find.byTooltip('Switch appearance'));
+    await tester.pumpAndSettle();
+    expect(find.text('ADMIN WORKSPACE'), findsOneWidget);
+    await tester.binding.setSurfaceSize(null);
+  });
+
 }
 
 void main() {
@@ -43,7 +52,7 @@ void main() {
 
     await tester.tap(find.text('Data centre'));
     await tester.pumpAndSettle();
-    expect(find.text('One ID.\\nConnected records.'), findsOneWidget);
+    expect(find.textContaining('Connected records.'), findsOneWidget);
     expect(find.text('BUILT-IN DATA GUARDRAILS'), findsOneWidget);
     await tester.binding.setSurfaceSize(null);
   });

@@ -306,7 +306,7 @@ class _NexusShellState extends State<NexusShell>{
     const bottom=['overview','customers','tasks','payments'];final nav=bottom.indexOf(page);
     return Scaffold(
       body:SafeArea(bottom:false,child:Column(children:[
-        _TopBar(name:widget.name,role:widget.role,onMenu:openMenu,onSearch:openSearch,onNotifications:()=>select('notifications'),onProfile:()=>select('settings')),
+        _TopBar(name:widget.name,role:widget.role,onMenu:openMenu,onSearch:openSearch,onNotifications:()=>select('notifications'),onProfile:()=>select('settings'),onTheme:widget.onTheme),
         Expanded(child:AnimatedSwitcher(
           duration:const Duration(milliseconds:310),switchInCurve:Curves.easeOutCubic,
           transitionBuilder:(child,animation)=>FadeTransition(opacity:animation,child:SlideTransition(position:Tween<Offset>(begin:const Offset(.025,.01),end:Offset.zero).animate(CurvedAnimation(parent:animation,curve:Curves.easeOutCubic)),child:child)),
@@ -330,8 +330,8 @@ class _NexusShellState extends State<NexusShell>{
   }
 }
 class _TopBar extends StatelessWidget{
-  const _TopBar({required this.name,required this.role,required this.onMenu,required this.onSearch,required this.onNotifications,required this.onProfile});
-  final String name,role;final VoidCallback onMenu,onSearch,onNotifications,onProfile;
+  const _TopBar({required this.name,required this.role,required this.onMenu,required this.onSearch,required this.onNotifications,required this.onProfile,required this.onTheme});
+  final String name,role;final VoidCallback onMenu,onSearch,onNotifications,onProfile,onTheme;
   @override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.fromLTRB(14,8,14,8),child:Row(children:[
     IconButton(key:const ValueKey('open-nexus-menu'),tooltip:'Open app menu',onPressed:onMenu,style:IconButton.styleFrom(backgroundColor:Theme.of(context).colorScheme.surface,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(13))),icon:const Icon(Icons.menu_rounded,size:23)),
     const SizedBox(width:7),const NexusLogo(size:38),const SizedBox(width:9),
@@ -340,6 +340,7 @@ class _TopBar extends StatelessWidget{
       Text(role=='admin'?'ADMIN WORKSPACE':'STAFF WORKSPACE',style:const TextStyle(color:P.muted,fontSize:7,letterSpacing:.75,fontWeight:FontWeight.w900)),
     ])),
     _TopButton(icon:Icons.search_rounded,tip:'Search all records',tap:onSearch),
+    const SizedBox(width:4),_TopButton(icon:Theme.of(context).brightness==Brightness.dark?Icons.light_mode_rounded:Icons.dark_mode_rounded,tip:'Switch appearance',tap:onTheme),
     const SizedBox(width:4),_TopButton(icon:Icons.notifications_none_rounded,tip:'Notifications',tap:onNotifications),
     const SizedBox(width:6),InkWell(key:const ValueKey('profile-settings'),onTap:onProfile,borderRadius:BorderRadius.circular(30),child:Container(width:36,height:36,decoration:const BoxDecoration(color:P.lilac,shape:BoxShape.circle),alignment:Alignment.center,child:Text(initials(name),style:const TextStyle(color:P.deep,fontSize:10,fontWeight:FontWeight.w900)))),
   ]));
