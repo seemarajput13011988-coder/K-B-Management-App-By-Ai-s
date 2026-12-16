@@ -1,10 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 abstract final class NexusTheme {
   static final ValueNotifier<ThemeMode> mode = ValueNotifier(ThemeMode.system);
 
+  static Future<void> initialize() async {
+    final preferences = await SharedPreferences.getInstance();
+    final saved = preferences.getString('nexusAppearanceMode');
+    mode.value = saved == 'dark'
+        ? ThemeMode.dark
+        : saved == 'light'
+            ? ThemeMode.light
+            : ThemeMode.system;
+  }
+
   static void toggleMode() {
     mode.value = mode.value == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    SharedPreferences.getInstance().then((preferences) {
+      return preferences.setString(
+        'nexusAppearanceMode',
+        mode.value == ThemeMode.dark ? 'dark' : 'light',
+      );
+    });
   }
 
   static const midnight = Color(0xFF202344);
