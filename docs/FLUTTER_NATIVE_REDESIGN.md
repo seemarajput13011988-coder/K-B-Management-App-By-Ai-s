@@ -34,6 +34,15 @@ Authentication and role permissions; admin and staff accounts; customer records 
 - Never automatically mark a staff member Absent solely because a shift start time passed without check-in.
 - Do not silently remove existing features or change production data during the redesign.
 
+## Current phase: design-only prototype
+
+- The Flutter app entry point is currently a standalone visual prototype.
+- It uses local sample data only; no Firebase initialization, authentication, Render API calls, network requests, or data writes are made by this prototype.
+- Preview navigation includes Overview, Customers, Team, Attendance, and Finance.
+- The top-right preview control switches Admin/Staff presentation and light/dark appearance.
+- This is a visual review build, not a production-ready management app. Sample names, counts, balances and activity are illustrative.
+- Do not connect services or merge the original authenticated app flow during this phase.
+
 ## Current branch progress
 - [x] Create an isolated Flutter redesign branch.
 - [x] Add a custom light/dark Material 3 theme.
@@ -42,7 +51,7 @@ Authentication and role permissions; admin and staff accounts; customer records 
 - [x] Add native customer, team/work, attendance, finance and assistant screen foundations.
 - [x] Add a light/dark appearance control.
 - [x] Add a Flutter Android QA workflow and initial theme tests.
-- [ ] Run Flutter analyzer, tests and Android APK build successfully.
+- [ ] Run Flutter analyzer, tests and Android APK build successfully for the design-only prototype.
 - [ ] Complete visual QA on a real Android phone and correct layout/performance issues.
 - [ ] Port create/edit/delete workflows and every existing business module.
 - [ ] Verify Firebase Android app configuration and notification/GPS permissions.
