@@ -1,4 +1,4 @@
 import 'package:flutter/material.dart';
-import 'nexus_preview_v2.dart' show NexusPreviewApp;
+import 'nexus_app.dart';
 
-void main() => runApp(const NexusPreviewApp());
+void main() => runApp(const NexusApp());
