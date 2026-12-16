@@ -40,12 +40,14 @@ class _KbManagementNexusAppState extends State<KbManagementNexusApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: NexusTheme.mode,
+      builder: (context, mode, child) => MaterialApp(
       title: 'K&B Management Nexus',
       debugShowCheckedModeBanner: false,
       theme: NexusTheme.light,
       darkTheme: NexusTheme.dark,
-      themeMode: ThemeMode.system,
+      themeMode: mode,
       home: StreamBuilder(
         stream: FirebaseAuth.instance.authStateChanges(),
         builder: (context, snapshot) {
@@ -56,6 +58,7 @@ class _KbManagementNexusAppState extends State<KbManagementNexusApp> {
           return KbSessionGate(api: _api, auth: _auth);
         },
       ),
+    ),
     );
   }
 
@@ -121,17 +124,22 @@ class _KbLoginScreenState extends State<KbLoginScreen> {
                       width: 76,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE2F5E8),
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [NexusTheme.violet, Color(0xFF8C7CFF)],
+                        ),
                         borderRadius: BorderRadius.circular(24),
+                        boxShadow: const [BoxShadow(color: Color(0x332F267F), blurRadius: 18, offset: Offset(0, 8))],
                       ),
-                      child: const Icon(Icons.wifi_rounded, size: 42, color: Color(0xFF168447)),
+                      child: const Icon(Icons.wifi_rounded, size: 42, color: Colors.white),
                     ),
                     const SizedBox(height: 22),
                     Text('K&B Management Nexus',
                       style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 8),
                     Text('Secure workspace for K&B NET SERVICE',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.black54)),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .65))),
                     const SizedBox(height: 30),
                     SegmentedButton<String>(
                       segments: const [
@@ -182,9 +190,9 @@ class _KbLoginScreenState extends State<KbLoginScreen> {
                         : const Text('Sign in'),
                     ),
                     const SizedBox(height: 24),
-                    const Text('Flutter migration build · Core modules are being ported in phases',
+                    const Text('K&B NET SERVICE  ·  SECURE MANAGEMENT WORKSPACE',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.black45, fontSize: 12)),
+                      style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: .45), fontSize: 10, letterSpacing: .8)),
                   ],
                 ),
               ),
