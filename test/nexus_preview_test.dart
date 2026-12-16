@@ -1,92 +1,96 @@
-// Native redesign smoke tests. All content is local preview data only.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kandb_management_nexus/nexus_preview_v2.dart';
+import 'package:kandb_management_nexus/nexus_app.dart';
 
-Future<void> enterAdmin(WidgetTester tester) async {
+Future<void> openWorkspace(WidgetTester tester, {String role = 'admin'}) async {
   await tester.binding.setSurfaceSize(const Size(390, 844));
-  await tester.pumpWidget(const NexusPreviewApp());
-  await tester.pump(const Duration(milliseconds: 250));
-  await tester.tap(find.text('Enter workspace'));
-  await tester.pump(const Duration(milliseconds: 500));
+  await tester.pumpWidget(const NexusApp());
+  await tester.pumpAndSettle();
+  if (role == 'staff') {
+    await tester.tap(find.text('Staff member'));
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.byKey(const ValueKey('enter-workspace')));
+  await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('sign-in is the first screen and opens admin preview', (tester) async {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('sign-in opens the local design workspace', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
-    await tester.pumpWidget(const NexusPreviewApp());
-    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pumpWidget(const NexusApp());
+    await tester.pumpAndSettle();
 
-    expect(find.text('Welcome back.'), findsOneWidget);
-    expect(find.text('USER ID'), findsOneWidget);
-    expect(find.text('PASSWORD'), findsOneWidget);
+    expect(find.textContaining('Everything,'), findsOneWidget);
     expect(find.textContaining('DESIGN PREVIEW ONLY'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('enter-workspace')));
+    await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Enter workspace'));
-    await tester.pump(const Duration(milliseconds: 500));
-
-    expect(find.text('ADMIN WORKSPACE'), findsOneWidget);
-    expect(find.text('Your complete business, brought into focus.'), findsOneWidget);
+    expect(find.text('Let’s move business forward.'), findsOneWidget);
+    expect(find.text('NEEDS YOUR ATTENTION'), findsOneWidget);
     await tester.binding.setSurfaceSize(null);
   });
 
-  testWidgets('menu exposes missing business modules and data centre', (tester) async {
-    await enterAdmin(tester);
-    await tester.tap(find.byKey(const ValueKey('open-nexus-menu')));
-    await tester.pump(const Duration(milliseconds: 450));
+  testWidgets('feature menu exposes business modules and data centre', (tester) async {
+    await openWorkspace(tester);
+    await tester.tap(find.byKey(const ValueKey('nexus-menu-button')));
+    await tester.pumpAndSettle();
 
     expect(find.text('Your K&B workspace'), findsOneWidget);
     expect(find.text('Staff & admins'), findsOneWidget);
     expect(find.text('Plans & pricing'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Payments'), 220, scrollable: find.byType(Scrollable).last);
-    expect(find.text('Payments'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Data centre'), 220, scrollable: find.byType(Scrollable).last);
-    expect(find.text('Data centre'), findsOneWidget);
-
     await tester.tap(find.text('Data centre'));
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.textContaining('Connected records.'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('BUILT-IN DATA GUARDRAILS'), 220, scrollable: find.byType(Scrollable).last);
-    expect(find.text('BUILT-IN DATA GUARDRAILS'), findsOneWidget);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('One ID.'), findsOneWidget);
     await tester.binding.setSurfaceSize(null);
   });
 
-  testWidgets('staff role hides admin-only data and plan controls', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    await tester.pumpWidget(const NexusPreviewApp());
-    await tester.pump(const Duration(milliseconds: 250));
-    await tester.tap(find.text('Staff member'));
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(find.text('Enter workspace'));
-    await tester.pump(const Duration(milliseconds: 500));
+  testWidgets('staff role does not see admin-only menu items', (tester) async {
+    await openWorkspace(tester, role: 'staff');
+    await tester.tap(find.byKey(const ValueKey('nexus-menu-button')));
+    await tester.pumpAndSettle();
 
-    expect(find.text('STAFF WORKSPACE'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('open-nexus-menu')));
-    await tester.pump(const Duration(milliseconds: 450));
-    expect(find.text('Plans & pricing'), findsNothing);
     expect(find.text('Staff & admins'), findsNothing);
-    await tester.scrollUntilVisible(find.text('Attendance & shifts'), 220, scrollable: find.byType(Scrollable).last);
+    expect(find.text('Plans & pricing'), findsNothing);
     expect(find.text('Attendance & shifts'), findsOneWidget);
     await tester.binding.setSurfaceSize(null);
   });
 
-  testWidgets('sign out returns to sign-in preview', (tester) async {
-    await enterAdmin(tester);
-    await tester.tap(find.byKey(const ValueKey('open-nexus-menu')));
-    await tester.pump(const Duration(milliseconds: 450));
+  testWidgets('sign out returns to sign-in', (tester) async {
+    await openWorkspace(tester);
+    await tester.tap(find.byKey(const ValueKey('nexus-menu-button')));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Sign out'), 220, scrollable: find.byType(Scrollable).last);
     await tester.tap(find.text('Sign out'));
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
 
-    expect(find.text('Welcome back.'), findsOneWidget);
+    expect(find.textContaining('Everything,'), findsOneWidget);
     await tester.binding.setSurfaceSize(null);
   });
 
-  testWidgets('appearance control switches theme without leaving workspace', (tester) async {
-    await enterAdmin(tester);
+  testWidgets('appearance toggle responds inside workspace', (tester) async {
+    await openWorkspace(tester);
     await tester.tap(find.byTooltip('Switch appearance'));
-    await tester.pump(const Duration(milliseconds: 450));
-    expect(find.text('ADMIN WORKSPACE'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Let’s move business forward.'), findsOneWidget);
+    await tester.binding.setSurfaceSize(null);
+  });
+
+  testWidgets('customer search filters directory records', (tester) async {
+    await openWorkspace(tester);
+    await tester.tap(find.byKey(const ValueKey('nexus-menu-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Customers').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ravi Patel'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'Amit');
+    await tester.pumpAndSettle();
+    expect(find.text('Amit Prajapati'), findsOneWidget);
+    expect(find.text('Ravi Patel'), findsNothing);
     await tester.binding.setSurfaceSize(null);
   });
 }
