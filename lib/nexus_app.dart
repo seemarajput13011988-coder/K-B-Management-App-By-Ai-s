@@ -196,7 +196,7 @@ class _NexusSignInState extends State<NexusSignIn> {
                   TextField(
                     controller: user,
                     textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(prefixIcon: Icon(Icons.person_outline_rounded, color: NexusStyle.violet), hintText: 'Your K&B account name'),
+                    decoration: const InputDecoration(prefixIcon: Icon(Icons.person_outline, color: NexusStyle.coral), hintText: 'Your K&B account name'),
                   ),
                   const SizedBox(height: 13),
                   const _FieldCaption('PASSWORD'),
@@ -206,13 +206,13 @@ class _NexusSignInState extends State<NexusSignIn> {
                     obscureText: !visible,
                     onSubmitted: (_) => _enter(),
                     decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.lock_outline_rounded, color: NexusStyle.violet),
+                      prefixIcon: const Icon(Icons.lock_outline, color: NexusStyle.coral),
                       hintText: 'Preview only — no password required',
                       suffixIcon: IconButton(onPressed: () => setState(() => visible = !visible), icon: Icon(visible ? Icons.visibility_off_rounded : Icons.visibility_rounded)),
                     ),
                   ),
                   Row(children: [
-                    Checkbox(value: remember, activeColor: NexusStyle.violet, visualDensity: VisualDensity.compact, onChanged: (value) => setState(() => remember = value ?? false)),
+                    Checkbox(value: remember, activeColor: NexusStyle.coral, visualDensity: VisualDensity.compact, onChanged: (value) => setState(() => remember = value ?? false)),
                     const Expanded(child: Text('Remember this device', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: NexusStyle.muted, fontSize: 10))),
                     TextButton(
                       style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 4)),
@@ -227,7 +227,7 @@ class _NexusSignInState extends State<NexusSignIn> {
                     child: FilledButton(
                       key: const ValueKey('enter-workspace'),
                       onPressed: _enter,
-                      style: FilledButton.styleFrom(backgroundColor: NexusStyle.violet, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)), elevation: 2),
+                      style: FilledButton.styleFrom(backgroundColor: NexusStyle.coral, foregroundColor: Colors.white, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero), elevation: 0),
                       child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                         Text('Open demo workspace', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
                         SizedBox(width: 10),
@@ -238,7 +238,7 @@ class _NexusSignInState extends State<NexusSignIn> {
                   const SizedBox(height: 13),
                   Container(
                     padding: const EdgeInsets.all(11),
-                    decoration: BoxDecoration(color: dark ? Colors.white.withValues(alpha: .06) : NexusStyle.lavender, borderRadius: BorderRadius.circular(13)),
+                    decoration: BoxDecoration(color: dark ? const Color(0xFF30362F) : const Color(0xFFE4E6D8), border: Border(left: BorderSide(color: NexusStyle.teal, width: 3))),
                     child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Icon(Icons.info_outline_rounded, color: NexusStyle.violet, size: 15),
                       SizedBox(width: 8),
@@ -260,26 +260,31 @@ class _NexusSignInState extends State<NexusSignIn> {
 class _LoginVisual extends StatelessWidget {
   const _LoginVisual();
   @override
-  Widget build(BuildContext context) => Container(
-    height: 150,
-    width: double.infinity,
-    clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(25),
-      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF151D3B), Color(0xFF443E9B), Color(0xFF6D67EF)]),
-    ),
-    child: Stack(children: [
-      Positioned.fill(child: CustomPaint(painter: _OrbitPainter())),
-      const Positioned(left: 19, top: 20, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('ONE CONNECTED BUSINESS', style: TextStyle(color: NexusStyle.lime, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.7)),
-        SizedBox(height: 9),
-        Text('People. Service.\nMomentum.', style: TextStyle(color: Colors.white, fontSize: 23, height: 1.03, letterSpacing: -.7, fontWeight: FontWeight.w900)),
-        SizedBox(height: 7),
-        Text('A BETTER WAY TO RUN THE EVERYDAY', style: TextStyle(color: Colors.white70, fontSize: 7.5, letterSpacing: .8)),
-      ])),
-      Positioned(right: 20, bottom: 18, child: Container(width: 64, height: 64, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .12), border: Border.all(color: Colors.white30)), child: const Icon(Icons.hub_rounded, color: Colors.white, size: 31))),
-    ]),
-  );
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      height: 146,
+      width: double.infinity,
+      clipBehavior: Clip.hardEdge,
+      decoration: BoxDecoration(color: dark ? const Color(0xFF30362F) : const Color(0xFF252821)),
+      child: Stack(children: [
+        Positioned.fill(child: CustomPaint(painter: _OrbitPainter())),
+        const Positioned(left: 17, top: 16, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('K&B / OPERATIONS SYSTEM', style: TextStyle(color: NexusStyle.lime, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1.3)),
+          SizedBox(height: 9),
+          Text('People. Service.\\nConnected.', style: TextStyle(color: Colors.white, fontSize: 24, height: 1.0, letterSpacing: -1.1, fontWeight: FontWeight.w900)),
+          SizedBox(height: 7),
+          Text('ONE NETWORK. ONE SOURCE OF TRUTH.', style: TextStyle(color: Colors.white70, fontSize: 6.5, letterSpacing: .9)),
+        ])),
+        Positioned(right: 13, bottom: 13, child: Container(
+          width: 55, height: 55,
+          decoration: BoxDecoration(border: Border.all(color: NexusStyle.lime, width: 1.4)),
+          child: const Center(child: Text('K&B', style: TextStyle(color: NexusStyle.lime, fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: -1))),
+        )),
+        Positioned(right: 14, top: 13, child: Text('N° 01', style: TextStyle(color: Colors.white.withValues(alpha: .55), fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1))),
+      ]),
+    );
+  }
 }
 
 class _OrbitPainter extends CustomPainter {
@@ -313,23 +318,21 @@ class _RoleChoice extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Expanded(
     child: Material(
-      color: selected ? NexusStyle.lavender : Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(15),
+      color: selected ? NexusStyle.lime.withValues(alpha: .22) : Theme.of(context).colorScheme.surface,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(15),
         child: Container(
           padding: const EdgeInsets.all(11),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(15), border: Border.all(color: selected ? NexusStyle.violet : Theme.of(context).dividerColor, width: selected ? 1.4 : 1)),
+          decoration: BoxDecoration(border: Border.all(color: selected ? NexusStyle.coral : Theme.of(context).dividerColor, width: selected ? 1.5 : 1)),
           child: Row(children: [
-            Icon(icon, color: NexusStyle.violet, size: 19),
+            Icon(icon, color: selected ? NexusStyle.coral : NexusStyle.muted, size: 19),
             const SizedBox(width: 8),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: selected ? NexusStyle.violet : _ink(context), fontSize: 9, fontWeight: FontWeight.w900)),
+              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: selected ? NexusStyle.coral : _ink(context), fontSize: 9, fontWeight: FontWeight.w900)),
               const SizedBox(height: 3),
               Text(detail, style: const TextStyle(color: NexusStyle.muted, fontSize: 7.5)),
             ])),
-            if (selected) const Icon(Icons.check_circle_rounded, color: NexusStyle.violet, size: 14),
+            if (selected) const Icon(Icons.check, color: NexusStyle.coral, size: 14),
           ]),
         ),
       ),
@@ -345,9 +348,8 @@ class NexusMark extends StatelessWidget {
     width: size,
     height: size,
     decoration: BoxDecoration(
-      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [NexusStyle.navy, NexusStyle.violet, NexusStyle.blue]),
-      borderRadius: BorderRadius.circular(size * .3),
-      boxShadow: [BoxShadow(color: NexusStyle.violet.withValues(alpha: .18), blurRadius: size * .3, offset: Offset(0, size * .1))],
+      color: NexusStyle.ink,
+      border: Border.all(color: NexusStyle.lime, width: size * .035),
     ),
     child: CustomPaint(painter: _MarkPainter()),
   );
