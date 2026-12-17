@@ -28,6 +28,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Let’s move business forward.'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Needs your attention'), 220, scrollable: find.byType(Scrollable).first);
     expect(find.text('Needs your attention'), findsOneWidget);
     await tester.binding.setSurfaceSize(null);
   });
@@ -38,6 +39,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Your K&B workspace'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Staff & admins'), 220, scrollable: find.byType(Scrollable).last);
     expect(find.text('Staff & admins'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Plans & pricing'), 220, scrollable: find.byType(Scrollable).last);
     expect(find.text('Plans & pricing'), findsOneWidget);
@@ -56,6 +58,7 @@ void main() {
 
     expect(find.text('Staff & admins'), findsNothing);
     expect(find.text('Plans & pricing'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Attendance & shifts'), 220, scrollable: find.byType(Scrollable).last);
     expect(find.text('Attendance & shifts'), findsOneWidget);
     await tester.binding.setSurfaceSize(null);
   });
