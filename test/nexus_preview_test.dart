@@ -28,7 +28,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Let’s move business forward.'), findsOneWidget);
-    expect(find.text('NEEDS YOUR ATTENTION'), findsOneWidget);
+    expect(find.text('Needs your attention'), findsOneWidget);
     await tester.binding.setSurfaceSize(null);
   });
 
