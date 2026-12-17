@@ -43,6 +43,30 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Add Maven Central to Flutter composite-build plugin repositories
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          settings = Path(os.environ["FLUTTER_ROOT"]) / "packages/flutter_tools/gradle/settings.gradle.kts"
+          original = settings.read_text()
+          if "pluginManagement {" not in original:
+              plugin_repositories = """pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+
+          """
+              settings.write_text(plugin_repositories + original)
+          updated = settings.read_text()
+          assert "pluginManagement {" in updated and "mavenCentral()" in updated
+          print("Flutter composite build plugin repositories include Maven Central")
+          PY
+
       - name: Generate Android host project
         run: |
           flutter create --platforms=android --org kandbnet --project-name service2010 --empty _android_seed
