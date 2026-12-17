@@ -1172,6 +1172,25 @@ class _FeatureMenuState extends State<_FeatureMenu> {
           ])),
           IconButton(tooltip: 'Close menu', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
         ])),
+        Padding(padding: const EdgeInsets.fromLTRB(17, 0, 17, 12), child: Container(
+          height: 88,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF211D4C), Color(0xFF5446BC), Color(0xFF9073E8)]),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Stack(children: [
+            Positioned(right: -25, top: -55, child: Container(width: 145, height: 145, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: .15), width: 1.2)))),
+            Positioned(right: 25, bottom: -43, child: Icon(Icons.hub_rounded, size: 115, color: Colors.white.withValues(alpha: .07))),
+            const Positioned(left: 14, top: 15, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('ONE CONNECTED BUSINESS', style: TextStyle(color: Color(0xFFD9F27A), fontSize: 6.5, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+              SizedBox(height: 7),
+              Text('Every team. Every connection.', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: -.2)),
+              SizedBox(height: 4),
+              Text('A clearer view of the work that matters.', style: TextStyle(color: Colors.white70, fontSize: 7.2)),
+            ])),
+          ]),
+        )),
         Padding(padding: const EdgeInsets.fromLTRB(17, 0, 17, 10), child: TextField(
           onChanged: (value) => setState(() => query = value),
           decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded, color: NexusStyle.violet), hintText: 'Find a feature…', isDense: true),
