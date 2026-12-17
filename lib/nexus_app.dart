@@ -893,7 +893,7 @@ class _GlobalSearchState extends State<_GlobalSearch> {
   @override
   Widget build(BuildContext context) {
     final entries = demoRecords.entries.where((entry) {
-      if (widget.role != 'admin' && {'staff', 'plans', 'invoices', 'expenses', 'inventory'}.contains(entry.key)) return false;
+      if (widget.role != 'admin' && {'staff', 'plans', 'invoices', 'expenses', 'inventory', 'portal', 'requests', 'bookings', 'appointments', 'reviews', 'offers'}.contains(entry.key)) return false;
       return entry.value.any((item) => (item.title + ' ' + item.subtitle + ' ' + item.ref).toLowerCase().contains(query.toLowerCase()));
     }).toList();
     return Container(
