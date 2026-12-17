@@ -750,26 +750,33 @@ class _NexusCommandCenter extends StatelessWidget {
 
 class _NexusGauge extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => SizedBox(width: 67, height: 67, child: CustomPaint(
-    painter: _NexusGaugePainter(),
-    child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-      Text('91%', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: -.6)),
-      Text('CONNECTED', style: TextStyle(color: Colors.white70, fontSize: 5.5, fontWeight: FontWeight.w900, letterSpacing: .65)),
-    ]),
-  ));
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: .91),
+    duration: const Duration(milliseconds: 1050),
+    curve: Curves.easeOutCubic,
+    builder: (context, progress, child) => SizedBox(width: 67, height: 67, child: CustomPaint(
+      painter: _NexusGaugePainter(progress: progress),
+      child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Text('91%', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: -.6)),
+        Text('CONNECTED', style: TextStyle(color: Colors.white70, fontSize: 5.5, fontWeight: FontWeight.w900, letterSpacing: .65)),
+      ]),
+    )),
+  );
 }
 
 class _NexusGaugePainter extends CustomPainter {
+  const _NexusGaugePainter({required this.progress});
+  final double progress;
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final base = Paint()..color = Colors.white.withValues(alpha: .18)..style = PaintingStyle.stroke..strokeWidth = 5;
     final value = Paint()..shader = const SweepGradient(colors: [Color(0xFFB9F77A), Color(0xFF62E1CB), Color(0xFFB9F77A)]).createShader(rect)..style = PaintingStyle.stroke..strokeWidth = 5..strokeCap = StrokeCap.round;
     canvas.drawCircle(rect.center, size.width * .43, base);
-    canvas.drawArc(Rect.fromCircle(center: rect.center, radius: size.width * .43), -math.pi / 2, math.pi * 2 * .91, false, value);
+    canvas.drawArc(Rect.fromCircle(center: rect.center, radius: size.width * .43), -math.pi / 2, math.pi * 2 * progress.clamp(0.0, 1.0), false, value);
   }
   @override
-  bool shouldRepaint(covariant _NexusGaugePainter oldDelegate) => false;
+  bool shouldRepaint(covariant _NexusGaugePainter oldDelegate) => oldDelegate.progress != progress;
 }
 
 class _NexusOrbitalPainter extends CustomPainter {
@@ -860,7 +867,12 @@ class _NexusRevenuePanel extends StatelessWidget {
           Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6), decoration: BoxDecoration(color: const Color(0xFFE5F8F1), borderRadius: BorderRadius.circular(20)), child: const Text('↗  12.4%', style: TextStyle(color: Color(0xFF159B80), fontSize: 7, fontWeight: FontWeight.w900))),
         ]),
         const SizedBox(height: 13),
-        SizedBox(height: 94, width: double.infinity, child: CustomPaint(painter: _NexusRevenuePainter())),
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 900),
+          curve: Curves.easeOutCubic,
+          builder: (context, progress, child) => SizedBox(height: 94, width: double.infinity, child: CustomPaint(painter: _NexusRevenuePainter(progress: progress))),
+        ),
         const SizedBox(height: 8),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: ['FRI', 'SAT', 'SUN', 'MON', 'TUE', 'WED', 'THU'].map((d) => Text(d, style: const TextStyle(color: NexusStyle.muted, fontSize: 6.2, fontWeight: FontWeight.w800))).toList()),
       ]),
@@ -869,6 +881,8 @@ class _NexusRevenuePanel extends StatelessWidget {
 }
 
 class _NexusRevenuePainter extends CustomPainter {
+  const _NexusRevenuePainter({required this.progress});
+  final double progress;
   @override
   void paint(Canvas canvas, Size size) {
     const values = [0.42, 0.61, 0.47, 0.73, 0.58, 0.92, 0.79];
@@ -883,8 +897,8 @@ class _NexusRevenuePainter extends CustomPainter {
       final x = slot * i + slot * .25;
       final barW = slot * .28;
       final baseY = size.height - 2;
-      final h = size.height * .77 * values[i];
-      final p = size.height * .77 * pending[i];
+      final h = size.height * .77 * values[i] * progress.clamp(0.0, 1.0);
+      final p = size.height * .77 * pending[i] * progress.clamp(0.0, 1.0);
       final rect = RRect.fromRectAndRadius(Rect.fromLTWH(x, baseY - h, barW, h), const Radius.circular(5));
       final shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: i == 5 ? const [Color(0xFFAB8CFF), Color(0xFF6555E7)] : const [Color(0xFF8D80ED), Color(0xFFC5BDFB)]).createShader(rect.outerRect);
       canvas.drawRRect(rect, Paint()..shader = shader);
@@ -897,7 +911,7 @@ class _NexusRevenuePainter extends CustomPainter {
     }
   }
   @override
-  bool shouldRepaint(covariant _NexusRevenuePainter oldDelegate) => false;
+  bool shouldRepaint(covariant _NexusRevenuePainter oldDelegate) => oldDelegate.progress != progress;
 }
 
 class _NexusPriorityTile extends StatelessWidget {
@@ -1396,13 +1410,18 @@ class _ModuleSummary extends StatelessWidget {
             Text(title, style: const TextStyle(color: Colors.white70, fontSize: 7.5)),
           ])),
           const SizedBox(width: 8),
-          SizedBox(width: 70, height: 70, child: CustomPaint(
-            painter: _ModuleRingPainter(tone: tone, progress: count == 0 ? 0 : shown / count),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(count == 0 ? '0' : '${((shown / count) * 100).round()}%', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w900)),
-              const Text('MATCHING', style: TextStyle(color: Colors.white70, fontSize: 5.5, fontWeight: FontWeight.w900, letterSpacing: .55)),
-            ]),
-          )),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: count == 0 ? 0 : shown / count),
+            duration: const Duration(milliseconds: 850),
+            curve: Curves.easeOutCubic,
+            builder: (context, progress, child) => SizedBox(width: 70, height: 70, child: CustomPaint(
+              painter: _ModuleRingPainter(tone: tone, progress: progress),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text(count == 0 ? '0' : '${(progress * 100).round()}%', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w900)),
+                const Text('MATCHING', style: TextStyle(color: Colors.white70, fontSize: 5.5, fontWeight: FontWeight.w900, letterSpacing: .55)),
+              ]),
+            )),
+          ),
         ]),
       ),
     ]),
