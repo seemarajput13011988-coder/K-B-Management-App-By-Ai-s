@@ -1129,7 +1129,7 @@ class _NexusModulePageState extends State<NexusModulePage> {
             ),
         ]),
         if (filtered.isEmpty) const _EmptyResults()
-        else for (final item in filtered) _RecordCard(item: item, onTap: () => _showRecord(context, item, widget.page, onChanged: () { if (mounted) setState(() {}); })),
+        else for (final item in filtered) _RecordCard(item: item, onTap: () => _showRecord(context, item, widget.page, canEdit: widget.role == 'admin', onChanged: () { if (mounted) setState(() {}); })),
         const SizedBox(height: 10),
         _ModuleHint(page: widget.page),
       ],
