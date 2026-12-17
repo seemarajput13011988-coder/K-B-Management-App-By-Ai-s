@@ -1291,63 +1291,44 @@ class _ModuleSummary extends StatelessWidget {
   final IconData icon;
   final Color tone;
   @override
-  Widget build(BuildContext context) => Container(
-    height: 121,
-    clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF211D4C), Color(0xFF463C9B), Color(0xFF725FE0)]),
-      borderRadius: BorderRadius.circular(21),
-      boxShadow: [BoxShadow(color: NexusStyle.violet.withValues(alpha: .16), blurRadius: 18, offset: const Offset(0, 8))],
-    ),
-    child: Stack(children: [
-      Positioned(right: -27, top: -50, child: Container(width: 150, height: 150, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: .12), width: 1.2)))),
-      Positioned(right: 22, bottom: -46, child: Icon(icon, size: 145, color: Colors.white.withValues(alpha: .055))),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(15, 13, 15, 13),
-        child: Row(children: [
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-            Row(children: [
-              Container(width: 6, height: 6, decoration: const BoxDecoration(color: Color(0xFFD9F27A), shape: BoxShape.circle)),
-              const SizedBox(width: 6),
-              Text(page == 'customers' ? 'CUSTOMER DIRECTORY' : page == 'payments' ? 'COLLECTIONS SNAPSHOT' : 'WORKSPACE SNAPSHOT', style: const TextStyle(color: Colors.white70, fontSize: 6.5, letterSpacing: .9, fontWeight: FontWeight.w900)),
-            ]),
-            const SizedBox(height: 7),
-            Text(count.toString().padLeft(2, '0'), style: const TextStyle(color: Colors.white, fontSize: 29, fontWeight: FontWeight.w900, letterSpacing: -1.4, height: 1)),
-            const SizedBox(height: 4),
-            Text(title, style: const TextStyle(color: Colors.white70, fontSize: 7.5)),
-          ])),
-          const SizedBox(width: 8),
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: count == 0 ? 0 : shown / count),
-            duration: const Duration(milliseconds: 850),
-            curve: Curves.easeOutCubic,
-            builder: (context, progress, child) => SizedBox(width: 70, height: 70, child: CustomPaint(
-              painter: _ModuleRingPainter(tone: tone, progress: progress),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text(count == 0 ? '0' : '${(progress * 100).round()}%', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w900)),
-                const Text('MATCHING', style: TextStyle(color: Colors.white70, fontSize: 5.5, fontWeight: FontWeight.w900, letterSpacing: .55)),
-              ]),
-            )),
-          ),
-        ]),
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ratio = count == 0 ? 0.0 : (shown / count).clamp(0.0, 1.0);
+    return Container(
+      height: 113,
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 11),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF30362F) : const Color(0xFF252821),
+        border: const Border(left: BorderSide(color: NexusStyle.coral, width: 5)),
       ),
-    ]),
-  );
-}
-
-class _ModuleRingPainter extends CustomPainter {
-  const _ModuleRingPainter({required this.tone, required this.progress});
-  final Color tone;
-  final double progress;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final rect = Rect.fromCircle(center: center, radius: size.width * .42);
-    canvas.drawCircle(center, size.width * .42, Paint()..color = Colors.white.withValues(alpha: .16)..style = PaintingStyle.stroke..strokeWidth = 5);
-    canvas.drawArc(rect, -math.pi / 2, math.pi * 2 * progress.clamp(0.0, 1.0), false, Paint()..color = const Color(0xFFD9F27A)..style = PaintingStyle.stroke..strokeWidth = 5..strokeCap = StrokeCap.round);
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Text(page == 'customers' ? 'DIRECTORY / LIVE INDEX' : page == 'payments' ? 'FINANCE / COLLECTIONS' : 'WORKSPACE / RECORD INDEX', style: const TextStyle(color: NexusStyle.lime, fontSize: 6.5, fontWeight: FontWeight.w900, letterSpacing: 1.05)),
+          const Spacer(),
+          Icon(icon, color: Colors.white54, size: 15),
+        ]),
+        const Spacer(),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text(count.toString().padLeft(2, '0'), style: const TextStyle(color: Colors.white, fontSize: 32, height: .95, fontWeight: FontWeight.w900, letterSpacing: -1.7)),
+          const SizedBox(width: 10),
+          Expanded(child: Padding(padding: const EdgeInsets.only(bottom: 3), child: Text(title, style: const TextStyle(color: Colors.white70, fontSize: 8, fontWeight: FontWeight.w700)))),
+          Text('\${(ratio * 100).round()}%', style: const TextStyle(color: NexusStyle.lime, fontSize: 13, fontWeight: FontWeight.w900)),
+        ]),
+        const SizedBox(height: 9),
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: ratio),
+          duration: const Duration(milliseconds: 750),
+          curve: Curves.easeOutCubic,
+          builder: (context, progress, child) => ClipRect(child: LinearProgressIndicator(
+            value: progress,
+            minHeight: 4,
+            backgroundColor: Colors.white24,
+            color: NexusStyle.lime,
+          )),
+        ),
+      ]),
+    );
   }
-  @override
-  bool shouldRepaint(covariant _ModuleRingPainter oldDelegate) => oldDelegate.progress != progress || oldDelegate.tone != tone;
 }
 
 class _RecordCard extends StatelessWidget {
@@ -1358,57 +1339,36 @@ class _RecordCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = _statusColor(item.status);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 9),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: Theme.of(context).dividerColor),
-        boxShadow: [BoxShadow(color: item.color.withValues(alpha: dark ? .025 : .045), blurRadius: 13, offset: const Offset(0, 5))],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(17),
-          child: Padding(padding: const EdgeInsets.fromLTRB(11, 11, 10, 11), child: Row(children: [
-            Container(
-              width: 43,
-              height: 43,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [item.color.withValues(alpha: .20), item.color.withValues(alpha: .055)]),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: item.color.withValues(alpha: .12)),
-              ),
-              child: Stack(children: [
-                Positioned(right: 5, top: 5, child: Icon(Icons.north_east_rounded, size: 8, color: item.color.withValues(alpha: .45))),
-                Center(child: Icon(item.icon, color: item.color, size: 19)),
-              ]),
-            ),
-            const SizedBox(width: 10),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _ink(context), fontSize: 10, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 3),
-              Text(item.ref + '  ·  ' + item.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: NexusStyle.muted, fontSize: 7.3)),
-              const SizedBox(height: 6),
-              Row(children: [
-                Container(width: 5, height: 5, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-                const SizedBox(width: 5),
-                Flexible(child: Text(item.status.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: 6.2, fontWeight: FontWeight.w900, letterSpacing: .55))),
-              ]),
-            ])),
-            if (item.amount.isNotEmpty) ...[
-              const SizedBox(width: 6),
-              Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text(item.amount, style: TextStyle(color: _ink(context), fontSize: 9, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 3),
-                const Text('DETAILS', style: TextStyle(color: NexusStyle.muted, fontSize: 5.5, fontWeight: FontWeight.w900, letterSpacing: .5)),
-              ]),
-            ],
-            const SizedBox(width: 4),
-            const Icon(Icons.chevron_right_rounded, color: NexusStyle.muted, size: 16),
+    final rule = dark ? Colors.white24 : const Color(0xFFD4D0C4);
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 1),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: rule))),
+        child: Row(children: [
+          Container(width: 34, height: 34, color: item.color.withValues(alpha: .13), child: Icon(item.icon, color: item.color, size: 17)),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _ink(context), fontSize: 10, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 3),
+            Text(item.ref + '  /  ' + item.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: NexusStyle.muted, fontSize: 7.1)),
+            const SizedBox(height: 5),
+            Row(children: [
+              Container(width: 12, height: 2, color: color),
+              const SizedBox(width: 5),
+              Flexible(child: Text(item.status.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: 6.2, fontWeight: FontWeight.w900, letterSpacing: .55))),
+            ]),
           ])),
-        ),
+          if (item.amount.isNotEmpty) ...[
+            const SizedBox(width: 6),
+            Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text(item.amount, style: TextStyle(color: _ink(context), fontSize: 9, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 3),
+              const Text('OPEN ↗', style: TextStyle(color: NexusStyle.muted, fontSize: 5.5, fontWeight: FontWeight.w900, letterSpacing: .5)),
+            ]),
+          ],
+        ]),
       ),
     );
   }
