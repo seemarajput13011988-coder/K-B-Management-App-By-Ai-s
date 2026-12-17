@@ -517,30 +517,33 @@ class _NexusTopBar extends StatelessWidget {
   final String name, role;
   final VoidCallback onMenu, onSearch, onNotifications, onTheme;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(13, 7, 13, 7),
-    child: Row(children: [
-      IconButton(
-        key: const ValueKey('nexus-menu-button'),
-        tooltip: 'Open app menu',
-        onPressed: onMenu,
-        style: IconButton.styleFrom(fixedSize: const Size(39, 39), backgroundColor: Theme.of(context).colorScheme.surface, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13))),
-        icon: const Icon(Icons.menu_rounded),
-      ),
-      const SizedBox(width: 7),
-      const NexusMark(size: 36),
-      const SizedBox(width: 8),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('K&B NEXUS', style: TextStyle(color: _ink(context), fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: .9)),
-        Text(role == 'admin' ? 'ADMIN COMMAND' : 'TEAM WORKSPACE', style: const TextStyle(color: NexusStyle.muted, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: .9)),
-      ])),
-      _RoundAction(icon: Icons.search_rounded, tooltip: 'Search records', onTap: onSearch),
-      const SizedBox(width: 4),
-      _RoundAction(icon: Theme.of(context).brightness == Brightness.dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded, tooltip: 'Switch appearance', onTap: onTheme),
-      const SizedBox(width: 4),
-      _RoundAction(icon: Icons.notifications_none_rounded, tooltip: 'Notifications', onTap: onNotifications),
-    ]),
-  );
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final line = dark ? Colors.white24 : const Color(0xFFD4D0C4);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(13, 7, 13, 8),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: line))),
+      child: Row(children: [
+        IconButton(
+          key: const ValueKey('nexus-menu-button'),
+          tooltip: 'Open app menu',
+          onPressed: onMenu,
+          style: IconButton.styleFrom(fixedSize: const Size(35, 35), padding: EdgeInsets.zero, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero, side: BorderSide(color: Color(0xFF9C988D)))),
+          icon: const Icon(Icons.menu, size: 18),
+        ),
+        const SizedBox(width: 8),
+        const NexusMark(size: 31),
+        const SizedBox(width: 8),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('K&B / NEXUS', style: TextStyle(color: _ink(context), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.15)),
+          Text(role == 'admin' ? 'MANAGEMENT OFFICE' : 'FIELD TEAM', style: const TextStyle(color: NexusStyle.muted, fontSize: 6.2, fontWeight: FontWeight.w900, letterSpacing: .85)),
+        ])),
+        _RoundAction(icon: Icons.search, tooltip: 'Search records', onTap: onSearch),
+        _RoundAction(icon: Theme.of(context).brightness == Brightness.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined, tooltip: 'Switch appearance', onTap: onTheme),
+        _RoundAction(icon: Icons.notifications_none, tooltip: 'Notifications', onTap: onNotifications),
+      ]),
+    );
+  }
 }
 
 class _RoundAction extends StatelessWidget {
@@ -552,8 +555,8 @@ class _RoundAction extends StatelessWidget {
   Widget build(BuildContext context) => IconButton(
     tooltip: tooltip,
     onPressed: onTap,
-    style: IconButton.styleFrom(fixedSize: const Size(37, 37), padding: EdgeInsets.zero, backgroundColor: Theme.of(context).colorScheme.surface, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13))),
-    icon: Icon(icon, size: 18),
+    style: IconButton.styleFrom(fixedSize: const Size(32, 34), padding: EdgeInsets.zero, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero)),
+    icon: Icon(icon, size: 17, color: _ink(context)),
   );
 }
 
@@ -913,7 +916,7 @@ class _FeatureMenuState extends State<_FeatureMenu> {
     final groups = items.map((item) => item.group).toSet().toList();
     return Container(
       height: MediaQuery.sizeOf(context).height * .88,
-      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(27))),
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, border: Border(top: BorderSide(color: NexusStyle.coral, width: 4)), borderRadius: const BorderRadius.vertical(top: Radius.circular(3))),
       child: Column(children: [
         Padding(padding: const EdgeInsets.fromLTRB(19, 17, 15, 11), child: Row(children: [
           const NexusMark(size: 41),
@@ -928,12 +931,11 @@ class _FeatureMenuState extends State<_FeatureMenu> {
           height: 88,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF211D4C), Color(0xFF5446BC), Color(0xFF9073E8)]),
-            borderRadius: BorderRadius.circular(18),
+            color: const Color(0xFF252821),
+            border: Border.all(color: NexusStyle.lime, width: 1),
           ),
           child: Stack(children: [
-            Positioned(right: -25, top: -55, child: Container(width: 145, height: 145, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: .15), width: 1.2)))),
-            Positioned(right: 25, bottom: -43, child: Icon(Icons.hub_rounded, size: 115, color: Colors.white.withValues(alpha: .07))),
+            Positioned(right: 16, top: 11, child: Text('K&B', style: TextStyle(color: Colors.white.withValues(alpha: .12), fontSize: 48, fontWeight: FontWeight.w900, letterSpacing: -4))),
             const Positioned(left: 14, top: 15, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('ONE CONNECTED BUSINESS', style: TextStyle(color: Color(0xFFD9F27A), fontSize: 6.5, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
               SizedBox(height: 7),
@@ -991,12 +993,10 @@ class _FeatureMenuTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final tone = _featureColor(item.id);
     return Material(
-      color: selected ? tone.withValues(alpha: .09) : Colors.transparent,
-      borderRadius: BorderRadius.circular(15),
+      color: selected ? tone.withValues(alpha: .10) : Colors.transparent,
       child: InkWell(
         key: ValueKey('feature-' + item.id),
         onTap: onTap,
-        borderRadius: BorderRadius.circular(15),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
           child: Row(children: [
@@ -1004,12 +1004,11 @@ class _FeatureMenuTile extends StatelessWidget {
               width: 41,
               height: 41,
               decoration: BoxDecoration(
-                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [tone.withValues(alpha: .20), tone.withValues(alpha: .055)]),
-                borderRadius: BorderRadius.circular(13),
-                border: Border.all(color: tone.withValues(alpha: .12)),
+                color: tone.withValues(alpha: .13),
+                border: Border.all(color: tone.withValues(alpha: .42)),
               ),
               child: Stack(children: [
-                Positioned(right: 5, top: 5, child: Icon(Icons.north_east_rounded, size: 8, color: tone.withValues(alpha: .45))),
+                Positioned(right: 5, top: 5, child: Text(item.id.length > 2 ? item.id.substring(0, 2).toUpperCase() : item.id.toUpperCase(), style: TextStyle(color: tone.withValues(alpha: .55), fontSize: 5, fontWeight: FontWeight.w900))),
                 Center(child: Icon(item.icon, color: tone, size: 19)),
               ]),
             ),
