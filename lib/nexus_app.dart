@@ -376,6 +376,13 @@ const nexusFeatures = <NexusFeature>[
   NexusFeature('visits', 'Field visits', 'CUSTOMER & SERVICE', Icons.route_rounded),
   NexusFeature('staff', 'Staff & admins', 'PEOPLE & WORK', Icons.groups_rounded, adminOnly: true),
   NexusFeature('attendance', 'Attendance & shifts', 'PEOPLE & WORK', Icons.calendar_month_rounded),
+  NexusFeature('portal', 'Customer Portal Control', 'CUSTOMER PORTAL', Icons.web_rounded, adminOnly: true),
+  NexusFeature('requests', 'Connection requests', 'CUSTOMER PORTAL', Icons.swap_horiz_rounded, adminOnly: true),
+  NexusFeature('bookings', 'Bookings', 'CUSTOMER PORTAL', Icons.event_available_rounded, adminOnly: true),
+  NexusFeature('appointments', 'Appointments', 'CUSTOMER PORTAL', Icons.event_note_rounded, adminOnly: true),
+  NexusFeature('reviews', 'Customer reviews', 'CUSTOMER PORTAL', Icons.star_rounded, adminOnly: true),
+  NexusFeature('offers', 'Offers & portal content', 'CUSTOMER PORTAL', Icons.campaign_rounded, adminOnly: true),
+  NexusFeature('support', 'Support centre & FAQs', 'CUSTOMER PORTAL', Icons.help_center_rounded),
   NexusFeature('tasks', 'Tasks & assignments', 'PEOPLE & WORK', Icons.task_alt_rounded),
   NexusFeature('messages', 'Messages & groups', 'PEOPLE & WORK', Icons.forum_rounded),
   NexusFeature('plans', 'Plans & pricing', 'BUSINESS & FINANCE', Icons.wifi_rounded, adminOnly: true),
@@ -464,7 +471,7 @@ class _NexusWorkspaceState extends State<NexusWorkspace> {
                     onMenu: _openMenu,
                     onAssistant: () => _select('assistant'),
                   )
-                : NexusModulePage(key: ValueKey(page), page: page, role: widget.role, onMenu: _openMenu),
+                : NexusModulePage(key: ValueKey(page), page: page, role: widget.role, onMenu: _openMenu, onNavigate: _select),
             ),
           ),
         ]),
@@ -922,13 +929,13 @@ class _GlobalSearchState extends State<_GlobalSearch> {
 }
 
 class DemoRecord {
-  const DemoRecord(this.title, this.ref, this.subtitle, this.status, this.icon, this.color, {this.amount = ''});
-  final String title, ref, subtitle, status, amount;
-  final IconData icon;
-  final Color color;
+  DemoRecord(this.title, this.ref, this.subtitle, this.status, this.icon, this.color, {this.amount = ''});
+  String title, ref, subtitle, status, amount;
+  IconData icon;
+  Color color;
 }
 
-const demoRecords = <String, List<DemoRecord>>{
+final demoRecords = <String, List<DemoRecord>>{
   'customers': [
     DemoRecord('Ravi Patel', 'KB-2048', 'Naroda · Home Fibre 30 Mbps', 'Active', Icons.wifi_rounded, NexusStyle.blue, amount: '₹549'),
     DemoRecord('Nisha Shah', 'KB-2041', 'Nikol · Fibre Plus 50 Mbps', 'Active', Icons.wifi_rounded, NexusStyle.teal, amount: '₹749'),
@@ -988,6 +995,35 @@ const demoRecords = <String, List<DemoRecord>>{
     DemoRecord('Dual-band Wi-Fi router', 'EQ-001', 'Customer equipment · 18 available', 'In stock', Icons.router_rounded, NexusStyle.teal),
     DemoRecord('Fibre ONT device', 'EQ-002', 'Network equipment · reorder level 10', 'Low stock', Icons.devices_rounded, NexusStyle.coral),
   ],
+  'requests': [
+    DemoRecord('Priya Mehta', 'REQ-5012', 'New Fiber connection · Nava Naroda · 17 Dec', 'New', Icons.add_link_rounded, NexusStyle.violet, amount: 'PL-100'),
+    DemoRecord('Rakesh Shah', 'REQ-5011', 'Plan upgrade · Kathwada · 16 Dec', 'Pending', Icons.upgrade_rounded, NexusStyle.coral),
+    DemoRecord('Mansi Patel', 'REQ-5007', 'Air Fibre request · Odhav · 15 Dec', 'Approved', Icons.check_circle_rounded, NexusStyle.teal),
+  ],
+  'bookings': [
+    DemoRecord('Priya Mehta', 'BK-3008', 'New connection · 98765 33008 · Nava Naroda', 'Awaiting', Icons.event_available_rounded, NexusStyle.violet),
+    DemoRecord('Rakesh Shah', 'BK-3007', 'Fiber Plus · Kathwada · 18 Dec 3 PM', 'Scheduled', Icons.calendar_month_rounded, NexusStyle.blue),
+    DemoRecord('Mansi Patel', 'BK-3003', 'Air Fibre · Odhav · 17 Dec 4 PM', 'Completed', Icons.check_circle_rounded, NexusStyle.teal),
+  ],
+  'appointments': [
+    DemoRecord('Installation visit', 'APT-2209', 'Priya Mehta · Mihir Shah · 18 Dec 11 AM', 'Scheduled', Icons.home_repair_service_rounded, NexusStyle.blue),
+    DemoRecord('Router inspection', 'APT-2208', 'Nisha Patel · Aarav Patel · 17 Dec 2 PM', 'In progress', Icons.router_rounded, NexusStyle.violet),
+    DemoRecord('Plan discussion', 'APT-2204', 'Rakesh Shah · Support desk · 16 Dec', 'Completed', Icons.support_agent_rounded, NexusStyle.teal),
+  ],
+  'reviews': [
+    DemoRecord('Nisha Patel', 'REV-401', '★★★★★ · Quick installation and helpful support', 'New', Icons.star_rounded, NexusStyle.coral),
+    DemoRecord('Kunal Shah', 'REV-400', '★★★★☆ · Stable connection and clear support', 'Reviewed', Icons.star_rounded, NexusStyle.teal),
+  ],
+  'offers': [
+    DemoRecord('New Connection Offer', 'OFR-101', 'Home hero · 15–31 Dec · New customers', 'Active', Icons.campaign_rounded, NexusStyle.coral),
+    DemoRecord('Family Entertainment', 'OFR-100', 'Explore Plans · Internet + IPTV', 'Active', Icons.tv_rounded, NexusStyle.violet),
+    DemoRecord('Winter Service Update', 'OFR-099', 'Notice strip · 1–10 Dec', 'Completed', Icons.announcement_rounded, NexusStyle.blue),
+  ],
+  'support': [
+    DemoRecord('Wi-Fi troubleshooting guide', 'FAQ-201', 'Customer help article · Public', 'Published', Icons.wifi_rounded, NexusStyle.blue),
+    DemoRecord('Billing and invoice help', 'FAQ-200', 'Invoice and payment FAQs · Public', 'Published', Icons.receipt_long_rounded, NexusStyle.teal),
+    DemoRecord('New connection process', 'FAQ-199', 'Booking and installation steps', 'Draft', Icons.help_center_rounded, NexusStyle.violet),
+  ],
   'calendar': [
     DemoRecord('Today · Wednesday', '16 DEC', '2 tasks · 1 installation · attendance', 'Today', Icons.calendar_today_rounded, NexusStyle.violet),
     DemoRecord('Tomorrow · Thursday', '17 DEC', '1 new connection · 2 follow-ups', 'Upcoming', Icons.event_rounded, NexusStyle.blue),
@@ -1009,9 +1045,10 @@ const demoRecords = <String, List<DemoRecord>>{
 };
 
 class NexusModulePage extends StatefulWidget {
-  const NexusModulePage({super.key, required this.page, required this.role, required this.onMenu});
+  const NexusModulePage({super.key, required this.page, required this.role, required this.onMenu, required this.onNavigate});
   final String page, role;
   final VoidCallback onMenu;
+  final ValueChanged<String> onNavigate;
   @override
   State<NexusModulePage> createState() => _NexusModulePageState();
 }
@@ -1027,6 +1064,7 @@ class _NexusModulePageState extends State<NexusModulePage> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.page == 'portal') return _PortalControlPage(onNavigate: widget.onNavigate);
     if (widget.page == 'assistant') return const _AssistantPage();
     if (widget.page == 'data') return const _DataCentrePage();
     if (widget.page == 'settings') return const _SettingsPage();
@@ -1082,16 +1120,16 @@ class _NexusModulePageState extends State<NexusModulePage> {
         const SizedBox(height: 9),
         Row(children: [
           Expanded(child: Text(filtered.length.toString().padLeft(2, '0') + ' RECORDS', style: const TextStyle(color: NexusStyle.muted, fontSize: 7.5, fontWeight: FontWeight.w900, letterSpacing: .8))),
-          if (widget.role == 'admin' && {'customers', 'staff', 'plans', 'complaints', 'tasks', 'payments', 'installations', 'inventory'}.contains(widget.page))
+          if (widget.role == 'admin' && records.isNotEmpty)
             TextButton.icon(
               key: const ValueKey('add-record'),
-              onPressed: () => _toast(context, 'The ' + title.toLowerCase() + ' form will be connected after design approval.'),
+              onPressed: () => _editDemoRecord(context, widget.page, onSaved: () { if (mounted) setState(() {}); }),
               icon: const Icon(Icons.add_rounded, size: 14),
               label: const Text('Add new', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900)),
             ),
         ]),
         if (filtered.isEmpty) const _EmptyResults()
-        else for (final item in filtered) _RecordCard(item: item, onTap: () => _showRecord(context, item, widget.page)),
+        else for (final item in filtered) _RecordCard(item: item, onTap: () => _showRecord(context, item, widget.page, onChanged: () { if (mounted) setState(() {}); })),
         const SizedBox(height: 10),
         _ModuleHint(page: widget.page),
       ],
@@ -1157,9 +1195,11 @@ class _RecordCard extends StatelessWidget {
 }
 
 class _RecordDetails extends StatelessWidget {
-  const _RecordDetails({required this.item, required this.page});
+  const _RecordDetails({required this.item, required this.page, required this.onEdit, required this.onDelete, required this.canEdit});
   final DemoRecord item;
   final String page;
+  final VoidCallback onEdit, onDelete;
+  final bool canEdit;
   @override
   Widget build(BuildContext context) => Container(
     height: MediaQuery.sizeOf(context).height * .72,
@@ -1191,9 +1231,12 @@ class _RecordDetails extends StatelessWidget {
       SafeArea(top: false, child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
         child: Row(children: [
-          Expanded(child: OutlinedButton.icon(onPressed: () => _toast(context, 'Edit ' + page + ' is not connected in the design-only preview.'), icon: const Icon(Icons.edit_outlined, size: 15), label: const Text('Edit preview'))),
-          const SizedBox(width: 8),
-          Expanded(child: FilledButton.icon(onPressed: () => _toast(context, 'Related record navigation is a preview action.'), icon: const Icon(Icons.account_tree_outlined, size: 15), label: const Text('Related tools'))),
+          if (canEdit) ...[
+            Expanded(child: OutlinedButton.icon(onPressed: () { Navigator.pop(context); onEdit(); }, icon: const Icon(Icons.edit_outlined, size: 15), label: const Text('Edit record'))),
+            const SizedBox(width: 8),
+            Expanded(child: FilledButton.icon(onPressed: () { Navigator.pop(context); onDelete(); }, icon: const Icon(Icons.delete_outline_rounded, size: 15), label: const Text('Delete sample'))),
+          ] else
+            Expanded(child: OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))),
         ]),
       )),
     ]),
@@ -1442,6 +1485,13 @@ class _EmptyResults extends StatelessWidget {
 }
 
 String _moduleDescription(String page) => switch (page) {
+  'portal' => 'Customer-facing screens, bookings, requests, content and support in one control centre.',
+  'requests' => 'New connection requests and plan changes with trackable customer status.',
+  'bookings' => 'Customer bookings with verified mobile numbers, addresses and selected plans.',
+  'appointments' => 'Installation visits, call-backs and scheduled service appointments.',
+  'reviews' => 'Customer feedback, moderation and follow-up workflow.',
+  'offers' => 'Promotions, plan highlights, awards and customer-facing portal content.',
+  'support' => 'Customer complaints, help articles, FAQs and policy information.',
   'customers' => 'Search the customer directory and follow each connection history.',
   'staff' => 'Team profiles, roles, shifts and workload in one place.',
   'plans' => 'A clear catalogue of providers, speeds, quotas and monthly prices.',
@@ -1483,14 +1533,181 @@ Color _statusColor(String status) {
   return NexusStyle.blue;
 }
 
-void _showRecord(BuildContext context, DemoRecord item, String page) {
+void _showRecord(BuildContext context, DemoRecord item, String page, {required VoidCallback onChanged, required bool canEdit}) {
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => _RecordDetails(item: item, page: page),
+    builder: (_) => _RecordDetails(
+      item: item,
+      page: page,
+      canEdit: canEdit,
+      onEdit: () => _editDemoRecord(context, page, existing: item, onSaved: onChanged),
+      onDelete: () => _deleteDemoRecord(context, page, item, onChanged),
+    ),
   );
+}
+
+Future<void> _editDemoRecord(BuildContext context, String page, {DemoRecord? existing, required VoidCallback onSaved}) async {
+  final title = TextEditingController(text: existing?.title ?? '');
+  final ref = TextEditingController(text: existing?.ref ?? '');
+  final details = TextEditingController(text: existing?.subtitle ?? '');
+  final status = TextEditingController(text: existing?.status ?? 'New');
+  final amount = TextEditingController(text: existing?.amount ?? '');
+  final formKey = GlobalKey<FormState>();
+  final saved = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (sheetContext) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+        decoration: BoxDecoration(color: Theme.of(sheetContext).colorScheme.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(25))),
+        child: SingleChildScrollView(child: Form(
+          key: formKey,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              Expanded(child: Text(existing == null ? 'Add new record' : 'Edit record', style: TextStyle(color: _ink(sheetContext), fontSize: 17, fontWeight: FontWeight.w900))),
+              IconButton(onPressed: () => Navigator.pop(sheetContext, false), icon: const Icon(Icons.close_rounded)),
+            ]),
+            const Text('LOCAL SAMPLE DATA · NOT CONNECTED TO LIVE SERVICES', style: TextStyle(color: NexusStyle.muted, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: .7)),
+            const SizedBox(height: 14),
+            _EditorField(label: 'Name / title', controller: title, requiredField: true),
+            const SizedBox(height: 9),
+            _EditorField(label: 'Reference ID', controller: ref),
+            const SizedBox(height: 9),
+            _EditorField(label: 'Details', controller: details, maxLines: 2),
+            const SizedBox(height: 9),
+            _EditorField(label: 'Status', controller: status),
+            const SizedBox(height: 9),
+            _EditorField(label: 'Amount / extra detail (optional)', controller: amount),
+            const SizedBox(height: 16),
+            Row(children: [
+              Expanded(child: OutlinedButton(onPressed: () => Navigator.pop(sheetContext, false), child: const Text('Cancel'))),
+              const SizedBox(width: 8),
+              Expanded(child: FilledButton.icon(
+                onPressed: () {
+                  if (!(formKey.currentState?.validate() ?? false)) return;
+                  final stamp = DateTime.now().millisecondsSinceEpoch.toString();
+                  final recordRef = ref.text.trim().isEmpty ? page.substring(0, page.length > 3 ? 3 : page.length).toUpperCase() + '-' + stamp.substring(stamp.length - 5) : ref.text.trim();
+                  final matchingFeatures = nexusFeatures.where((f) => f.id == page);
+                  final feature = matchingFeatures.isEmpty ? null : matchingFeatures.first;
+                  if (existing == null) {
+                    demoRecords.putIfAbsent(page, () => []).insert(0, DemoRecord(
+                      title.text.trim(), recordRef, details.text.trim(), status.text.trim().isEmpty ? 'New' : status.text.trim(),
+                      feature?.icon ?? Icons.folder_open_rounded, _featureColor(page), amount: amount.text.trim(),
+                    ));
+                  } else {
+                    existing
+                      ..title = title.text.trim()
+                      ..ref = recordRef
+                      ..subtitle = details.text.trim()
+                      ..status = status.text.trim().isEmpty ? 'New' : status.text.trim()
+                      ..amount = amount.text.trim();
+                  }
+                  Navigator.pop(sheetContext, true);
+                },
+                icon: const Icon(Icons.check_rounded, size: 16),
+                label: Text(existing == null ? 'Add record' : 'Save changes'),
+              )),
+            ]),
+          ]),
+        )),
+      ),
+    ),
+  );
+  title.dispose(); ref.dispose(); details.dispose(); status.dispose(); amount.dispose();
+  if (saved == true) onSaved();
+}
+
+Future<void> _deleteDemoRecord(BuildContext context, String page, DemoRecord item, VoidCallback onChanged) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Delete sample record?'),
+      content: Text('“' + item.title + '” will be removed from this local preview only.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+        FilledButton.tonal(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Delete sample')),
+      ],
+    ),
+  );
+  if (confirmed == true) {
+    demoRecords[page]?.remove(item);
+    onChanged();
+    _toast(context, 'Sample record deleted. No live data was changed.');
+  }
+}
+
+class _EditorField extends StatelessWidget {
+  const _EditorField({required this.label, required this.controller, this.requiredField = false, this.maxLines = 1});
+  final String label;
+  final TextEditingController controller;
+  final bool requiredField;
+  final int maxLines;
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Text(label.toUpperCase(), style: const TextStyle(color: NexusStyle.muted, fontSize: 7.5, fontWeight: FontWeight.w900, letterSpacing: .65)),
+    const SizedBox(height: 5),
+    TextFormField(
+      controller: controller,
+      maxLines: maxLines,
+      validator: requiredField ? (value) => (value == null || value.trim().isEmpty) ? 'This field is required.' : null : null,
+      decoration: const InputDecoration(isDense: true, hintText: 'Enter value'),
+    ),
+  ]);
+}
+
+class _PortalControlPage extends StatelessWidget {
+  const _PortalControlPage({required this.onNavigate});
+  final ValueChanged<String> onNavigate;
+  @override
+  Widget build(BuildContext context) {
+    final cards = <({String title, String detail, IconData icon, Color color, String page})>[
+      (title: 'Home & offers', detail: 'Hero campaign, promotional cards and announcements shown to customers.', icon: Icons.home_rounded, color: NexusStyle.coral, page: 'offers'),
+      (title: 'Explore plans', detail: 'Internet, Internet + IPTV and Internet + OTT plan catalogue.', icon: Icons.wifi_rounded, color: NexusStyle.blue, page: 'plans'),
+      (title: 'Connection requests', detail: 'New connection and plan-change requests with a customer-facing tracker.', icon: Icons.swap_horiz_rounded, color: NexusStyle.violet, page: 'requests'),
+      (title: 'Bookings & appointments', detail: 'Verified mobile, address, requested plan and installation time slots.', icon: Icons.event_available_rounded, color: NexusStyle.teal, page: 'bookings'),
+      (title: 'Invoices & notifications', detail: 'Admin payment verification, customer invoice and update history.', icon: Icons.receipt_long_rounded, color: NexusStyle.coral, page: 'invoices'),
+      (title: 'Support, FAQs & policies', detail: 'Complaints with router/modem photo evidence, help articles and policies.', icon: Icons.support_agent_rounded, color: NexusStyle.blue, page: 'support'),
+      (title: 'Customer reviews', detail: 'Moderate feedback and follow up on customer experience.', icon: Icons.star_rounded, color: NexusStyle.violet, page: 'reviews'),
+      (title: 'Awards & connections', detail: 'Original award wall, institution gallery and partner showcase.', icon: Icons.workspace_premium_rounded, color: NexusStyle.coral, page: 'offers'),
+      (title: 'AI plan advisor', detail: 'Plan guidance, billing explanations and safe basic Wi-Fi help.', icon: Icons.auto_awesome_rounded, color: NexusStyle.teal, page: 'assistant'),
+    ];
+    return ListView(padding: const EdgeInsets.fromLTRB(17, 12, 17, 30), children: [
+      const _ModuleHeader(title: 'Customer Portal Control', subtitle: 'Manage customer-facing experience from Management Nexus', icon: Icons.web_rounded, color: NexusStyle.violet),
+      const SizedBox(height: 13),
+      Container(
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(gradient: const LinearGradient(colors: [NexusStyle.navy, Color(0xFF51449F), NexusStyle.violet]), borderRadius: BorderRadius.circular(20)),
+        child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('CUSTOMER EXPERIENCE · CONNECTED WORKFLOW', style: TextStyle(color: NexusStyle.lime, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1)),
+          SizedBox(height: 8),
+          Text('One portal.\nA complete service journey.', style: TextStyle(color: Colors.white, fontSize: 22, height: 1.05, fontWeight: FontWeight.w900)),
+          SizedBox(height: 6),
+          Text('Phone verification → plan discovery → request → appointment → payment verification → invoice and updates.', style: TextStyle(color: Colors.white70, fontSize: 8.5, height: 1.4)),
+        ]),
+      ),
+      const SizedBox(height: 13),
+      for (final card in cards) Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: Theme.of(context).dividerColor)),
+        child: ListTile(
+          onTap: () => onNavigate(card.page),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+          leading: Container(width: 39, height: 39, decoration: BoxDecoration(color: card.color.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)), child: Icon(card.icon, color: card.color, size: 19)),
+          title: Text(card.title, style: TextStyle(color: _ink(context), fontSize: 10, fontWeight: FontWeight.w900)),
+          subtitle: Text(card.detail, style: const TextStyle(color: NexusStyle.muted, fontSize: 7.8, height: 1.35)),
+          trailing: const Icon(Icons.chevron_right_rounded, color: NexusStyle.muted),
+        ),
+      ),
+      const SizedBox(height: 6),
+      const _PreviewDisclaimer(),
+    ]);
+  }
 }
 
 class _PreviewDisclaimer extends StatelessWidget {
