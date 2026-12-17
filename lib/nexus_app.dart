@@ -1179,20 +1179,10 @@ class _FeatureMenuState extends State<_FeatureMenu> {
           for (final group in groups) ...[
             Padding(padding: const EdgeInsets.fromLTRB(5, 14, 5, 7), child: Text(group, style: const TextStyle(color: NexusStyle.muted, fontSize: 7.5, fontWeight: FontWeight.w900, letterSpacing: 1.2))),
             for (final item in items.where((feature) => feature.group == group))
-              Padding(padding: const EdgeInsets.only(bottom: 4), child: Material(
-                color: item.id == widget.selected ? NexusStyle.lavender : Colors.transparent,
-                borderRadius: BorderRadius.circular(13),
-                child: InkWell(
-                  key: ValueKey('feature-' + item.id),
-                  onTap: () => widget.onSelect(item.id),
-                  borderRadius: BorderRadius.circular(13),
-                  child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9), child: Row(children: [
-                    Container(width: 34, height: 34, decoration: BoxDecoration(color: NexusStyle.lavender, borderRadius: BorderRadius.circular(11)), child: Icon(item.icon, color: NexusStyle.violet, size: 17)),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(item.title, style: TextStyle(color: _ink(context), fontSize: 9.5, fontWeight: FontWeight.w800))),
-                    if (item.id == widget.selected) const Icon(Icons.check_circle_rounded, color: NexusStyle.violet, size: 15) else const Icon(Icons.chevron_right_rounded, color: NexusStyle.muted, size: 16),
-                  ])),
-                ),
+              Padding(padding: const EdgeInsets.only(bottom: 5), child: _FeatureMenuTile(
+                item: item,
+                selected: item.id == widget.selected,
+                onTap: () => widget.onSelect(item.id),
               )),
           ],
           const Divider(height: 22),
@@ -1216,6 +1206,52 @@ class _FeatureMenuState extends State<_FeatureMenu> {
           const Center(child: Text('K&B NET SERVICE  ·  © 2026', style: TextStyle(color: NexusStyle.muted, fontSize: 7, letterSpacing: .8))),
         ])),
       ]),
+    );
+  }
+}
+
+class _FeatureMenuTile extends StatelessWidget {
+  const _FeatureMenuTile({required this.item, required this.selected, required this.onTap});
+  final NexusFeature item;
+  final bool selected;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final tone = _featureColor(item.id);
+    return Material(
+      color: selected ? tone.withValues(alpha: .09) : Colors.transparent,
+      borderRadius: BorderRadius.circular(15),
+      child: InkWell(
+        key: ValueKey('feature-' + item.id),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(15),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+          child: Row(children: [
+            Container(
+              width: 41,
+              height: 41,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [tone.withValues(alpha: .20), tone.withValues(alpha: .055)]),
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(color: tone.withValues(alpha: .12)),
+              ),
+              child: Stack(children: [
+                Positioned(right: 5, top: 5, child: Icon(Icons.north_east_rounded, size: 8, color: tone.withValues(alpha: .45))),
+                Center(child: Icon(item.icon, color: tone, size: 19)),
+              ]),
+            ),
+            const SizedBox(width: 11),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(item.title, style: TextStyle(color: _ink(context), fontSize: 9.5, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 2),
+              Text(item.group, style: const TextStyle(color: NexusStyle.muted, fontSize: 6.2, fontWeight: FontWeight.w800, letterSpacing: .65)),
+            ])),
+            if (selected) Icon(Icons.check_circle_rounded, color: tone, size: 16)
+            else const Icon(Icons.chevron_right_rounded, color: NexusStyle.muted, size: 16),
+          ]),
+        ),
+      ),
     );
   }
 }
@@ -1433,7 +1469,7 @@ class _NexusModulePageState extends State<NexusModulePage> {
         const SizedBox(height: 5),
         Text(_moduleDescription(widget.page), style: const TextStyle(color: NexusStyle.muted, fontSize: 9)),
         const SizedBox(height: 15),
-        _ModuleSummary(title: title, count: records.length, shown: filtered.length, page: widget.page),
+        _ModuleSummary(title: title, count: records.length, shown: filtered.length, page: widget.page, icon: feature.icon, tone: _featureColor(widget.page)),
         const SizedBox(height: 12),
         TextField(
           controller: search,
@@ -1478,29 +1514,64 @@ class _NexusModulePageState extends State<NexusModulePage> {
 }
 
 class _ModuleSummary extends StatelessWidget {
-  const _ModuleSummary({required this.title, required this.count, required this.shown, required this.page});
+  const _ModuleSummary({required this.title, required this.count, required this.shown, required this.page, required this.icon, required this.tone});
   final String title, page;
   final int count, shown;
+  final IconData icon;
+  final Color tone;
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(gradient: const LinearGradient(colors: [NexusStyle.navy, Color(0xFF383875), NexusStyle.violet]), borderRadius: BorderRadius.circular(18)),
-    child: Row(children: [
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(page == 'customers' ? 'CUSTOMER DIRECTORY' : page == 'payments' ? 'COLLECTIONS SNAPSHOT' : 'WORKSPACE SNAPSHOT', style: const TextStyle(color: Colors.white60, fontSize: 7, letterSpacing: 1, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 5),
-        Text(count.toString(), style: const TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: -1)),
-        Text(title, style: const TextStyle(color: Colors.white70, fontSize: 8)),
-      ])),
-      Container(width: 1, height: 45, color: Colors.white24, margin: const EdgeInsets.symmetric(horizontal: 15)),
-      Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        const Text('MATCHING', style: TextStyle(color: Colors.white60, fontSize: 7, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 4),
-        Text(shown.toString() + ' / ' + count.toString(), style: const TextStyle(color: NexusStyle.lime, fontSize: 17, fontWeight: FontWeight.w900)),
-        const Text('FILTERED VIEW', style: TextStyle(color: Colors.white60, fontSize: 6)),
-      ]),
+    height: 121,
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF211D4C), Color(0xFF463C9B), Color(0xFF725FE0)]),
+      borderRadius: BorderRadius.circular(21),
+      boxShadow: [BoxShadow(color: NexusStyle.violet.withValues(alpha: .16), blurRadius: 18, offset: const Offset(0, 8))],
+    ),
+    child: Stack(children: [
+      Positioned(right: -27, top: -50, child: Container(width: 150, height: 150, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: .12), width: 1.2)))),
+      Positioned(right: 22, bottom: -46, child: Icon(icon, size: 145, color: Colors.white.withValues(alpha: .055))),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(15, 13, 15, 13),
+        child: Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+            Row(children: [
+              Container(width: 6, height: 6, decoration: const BoxDecoration(color: Color(0xFFD9F27A), shape: BoxShape.circle)),
+              const SizedBox(width: 6),
+              Text(page == 'customers' ? 'CUSTOMER DIRECTORY' : page == 'payments' ? 'COLLECTIONS SNAPSHOT' : 'WORKSPACE SNAPSHOT', style: const TextStyle(color: Colors.white70, fontSize: 6.5, letterSpacing: .9, fontWeight: FontWeight.w900)),
+            ]),
+            const SizedBox(height: 7),
+            Text(count.toString().padLeft(2, '0'), style: const TextStyle(color: Colors.white, fontSize: 29, fontWeight: FontWeight.w900, letterSpacing: -1.4, height: 1)),
+            const SizedBox(height: 4),
+            Text(title, style: const TextStyle(color: Colors.white70, fontSize: 7.5)),
+          ])),
+          const SizedBox(width: 8),
+          SizedBox(width: 70, height: 70, child: CustomPaint(
+            painter: _ModuleRingPainter(tone: tone, progress: count == 0 ? 0 : shown / count),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text(count == 0 ? '0' : '${((shown / count) * 100).round()}%', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w900)),
+              const Text('MATCHING', style: TextStyle(color: Colors.white70, fontSize: 5.5, fontWeight: FontWeight.w900, letterSpacing: .55)),
+            ]),
+          )),
+        ]),
+      ),
     ]),
   );
+}
+
+class _ModuleRingPainter extends CustomPainter {
+  const _ModuleRingPainter({required this.tone, required this.progress});
+  final Color tone;
+  final double progress;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final rect = Rect.fromCircle(center: center, radius: size.width * .42);
+    canvas.drawCircle(center, size.width * .42, Paint()..color = Colors.white.withValues(alpha: .16)..style = PaintingStyle.stroke..strokeWidth = 5);
+    canvas.drawArc(rect, -math.pi / 2, math.pi * 2 * progress.clamp(0.0, 1.0), false, Paint()..color = const Color(0xFFD9F27A)..style = PaintingStyle.stroke..strokeWidth = 5..strokeCap = StrokeCap.round);
+  }
+  @override
+  bool shouldRepaint(covariant _ModuleRingPainter oldDelegate) => oldDelegate.progress != progress || oldDelegate.tone != tone;
 }
 
 class _RecordCard extends StatelessWidget {
@@ -1510,25 +1581,58 @@ class _RecordCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = _statusColor(item.status);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: Theme.of(context).dividerColor)),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(padding: const EdgeInsets.all(11), child: Row(children: [
-          Container(width: 39, height: 39, decoration: BoxDecoration(color: item.color.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)), child: Icon(item.icon, color: item.color, size: 18)),
-          const SizedBox(width: 10),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _ink(context), fontSize: 10, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 3),
-            Text(item.ref + '  ·  ' + item.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: NexusStyle.muted, fontSize: 7.5)),
-            const SizedBox(height: 5),
-            Text(item.status.toUpperCase(), style: TextStyle(color: color, fontSize: 6.5, fontWeight: FontWeight.w900, letterSpacing: .5)),
+      margin: const EdgeInsets.only(bottom: 9),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: Theme.of(context).dividerColor),
+        boxShadow: [BoxShadow(color: item.color.withValues(alpha: dark ? .025 : .045), blurRadius: 13, offset: const Offset(0, 5))],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(17),
+          child: Padding(padding: const EdgeInsets.fromLTRB(11, 11, 10, 11), child: Row(children: [
+            Container(
+              width: 43,
+              height: 43,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [item.color.withValues(alpha: .20), item.color.withValues(alpha: .055)]),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: item.color.withValues(alpha: .12)),
+              ),
+              child: Stack(children: [
+                Positioned(right: 5, top: 5, child: Icon(Icons.north_east_rounded, size: 8, color: item.color.withValues(alpha: .45))),
+                Center(child: Icon(item.icon, color: item.color, size: 19)),
+              ]),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _ink(context), fontSize: 10, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 3),
+              Text(item.ref + '  ·  ' + item.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: NexusStyle.muted, fontSize: 7.3)),
+              const SizedBox(height: 6),
+              Row(children: [
+                Container(width: 5, height: 5, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+                const SizedBox(width: 5),
+                Flexible(child: Text(item.status.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: 6.2, fontWeight: FontWeight.w900, letterSpacing: .55))),
+              ]),
+            ])),
+            if (item.amount.isNotEmpty) ...[
+              const SizedBox(width: 6),
+              Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text(item.amount, style: TextStyle(color: _ink(context), fontSize: 9, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 3),
+                const Text('DETAILS', style: TextStyle(color: NexusStyle.muted, fontSize: 5.5, fontWeight: FontWeight.w900, letterSpacing: .5)),
+              ]),
+            ],
+            const SizedBox(width: 4),
+            const Icon(Icons.chevron_right_rounded, color: NexusStyle.muted, size: 16),
           ])),
-          if (item.amount.isNotEmpty) Padding(padding: const EdgeInsets.only(left: 5), child: Text(item.amount, style: TextStyle(color: _ink(context), fontSize: 9, fontWeight: FontWeight.w900))),
-          const Icon(Icons.chevron_right_rounded, color: NexusStyle.muted, size: 17),
-        ])),
+        ),
       ),
     );
   }
