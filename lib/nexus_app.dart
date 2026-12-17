@@ -1537,26 +1537,29 @@ class _DataCard extends StatelessWidget {
   final Color color;
   final String title, id, detail, links;
   @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 8),
-    padding: const EdgeInsets.all(13),
-    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: Theme.of(context).dividerColor)),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        Container(width: 35, height: 35, decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(11)), child: Icon(icon, color: color, size: 17)),
-        const SizedBox(width: 9),
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 1),
+      padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 9),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: dark ? Colors.white24 : const Color(0xFFD4D0C4)))),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(width: 3, height: 72, color: color),
+        const SizedBox(width: 11),
+        Icon(icon, color: color, size: 19),
+        const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(id, style: TextStyle(color: color, fontSize: 6.2, fontWeight: FontWeight.w900, letterSpacing: .8)),
+          const SizedBox(height: 3),
           Text(title, style: TextStyle(color: _ink(context), fontSize: 10, fontWeight: FontWeight.w900)),
-          Text(id, style: TextStyle(color: color, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: .6)),
+          const SizedBox(height: 5),
+          Text(detail, style: const TextStyle(color: NexusStyle.muted, fontSize: 7.7, height: 1.4)),
+          const SizedBox(height: 5),
+          Text(links, style: TextStyle(color: color, fontSize: 6.8, fontWeight: FontWeight.w900)),
         ])),
-        const Icon(Icons.hub_outlined, color: NexusStyle.muted, size: 17),
       ]),
-      const SizedBox(height: 8),
-      Text(detail, style: const TextStyle(color: NexusStyle.muted, fontSize: 8.2, height: 1.4)),
-      const SizedBox(height: 8),
-      Text(links, style: TextStyle(color: color, fontSize: 7.5, fontWeight: FontWeight.w900)),
-    ]),
-  );
+    );
+  }
 }
 
 class _Guardrail extends StatelessWidget {
@@ -1614,14 +1617,19 @@ class _ModuleHeader extends StatelessWidget {
   final IconData icon;
   final Color color;
   @override
-  Widget build(BuildContext context) => Row(children: [
-    Container(width: 42, height: 42, decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)), child: Icon(icon, color: color, size: 20)),
-    const SizedBox(width: 10),
-    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(title, style: TextStyle(color: _ink(context), fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: -.45)),
-      Text(subtitle, style: const TextStyle(color: NexusStyle.muted, fontSize: 8.5)),
-    ])),
-  ]);
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 7),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Container(width: 4, height: 39, color: color),
+      const SizedBox(width: 10),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: TextStyle(color: _ink(context), fontSize: 17, height: 1.05, fontWeight: FontWeight.w900, letterSpacing: -.5)),
+        const SizedBox(height: 4),
+        Text(subtitle, style: const TextStyle(color: NexusStyle.muted, fontSize: 8, height: 1.3)),
+      ])),
+      Icon(icon, color: color, size: 21),
+    ]),
+  );
 }
 
 class _ModuleHint extends StatelessWidget {
