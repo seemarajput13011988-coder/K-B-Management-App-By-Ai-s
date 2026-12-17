@@ -44,6 +44,8 @@ void main() {
     await tester.scrollUntilVisible(find.text('Plans & pricing'), 220, scrollable: find.byType(Scrollable).last);
     expect(find.text('Plans & pricing'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Data centre'), 220, scrollable: find.byType(Scrollable).last);
+    await tester.ensureVisible(find.text('Data centre'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Data centre'));
     await tester.pumpAndSettle();
 
