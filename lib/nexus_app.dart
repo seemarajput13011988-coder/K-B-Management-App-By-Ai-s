@@ -555,7 +555,7 @@ class _RoundAction extends StatelessWidget {
   Widget build(BuildContext context) => IconButton(
     tooltip: tooltip,
     onPressed: onTap,
-    style: IconButton.styleFrom(fixedSize: const Size(32, 34), padding: EdgeInsets.zero, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero)),
+    style: IconButton.styleFrom(minimumSize: Size.zero, fixedSize: const Size(29, 32), padding: EdgeInsets.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap, visualDensity: VisualDensity.compact, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero)),
     icon: Icon(icon, size: 17, color: _ink(context)),
   );
 }
@@ -580,7 +580,7 @@ class NexusDashboard extends StatelessWidget {
         Row(children: [
           const Text('K&B / FIELD NOTES', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.6, color: NexusStyle.coral)),
           const Spacer(),
-          Text('17 DEC 2026  /  AHMEDABAD', style: TextStyle(color: NexusStyle.muted, fontSize: 7, fontWeight: FontWeight.w800, letterSpacing: .8)),
+          Flexible(child: Text('17 DEC 2026 / AHMEDABAD', maxLines: 1, textAlign: TextAlign.right, overflow: TextOverflow.ellipsis, style: TextStyle(color: NexusStyle.muted, fontSize: 6.2, fontWeight: FontWeight.w800, letterSpacing: .45))),
         ]),
         const SizedBox(height: 15),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -648,7 +648,7 @@ class NexusDashboard extends StatelessWidget {
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text('04', style: TextStyle(color: NexusStyle.coral, fontSize: 10, fontWeight: FontWeight.w900)),
           const SizedBox(width: 8),
-          Expanded(child: Text('NEEDS YOUR ATTENTION', style: TextStyle(color: ink, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.2))),
+          Expanded(child: Text('Needs your attention', style: TextStyle(color: ink, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.0))),
           GestureDetector(onTap: () => onNavigate('tasks'), child: Text('VIEW QUEUE  ↗', style: TextStyle(color: NexusStyle.violet, fontSize: 7, fontWeight: FontWeight.w900))),
         ]),
         const SizedBox(height: 8),
