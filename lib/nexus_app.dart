@@ -2542,8 +2542,12 @@ class _PortalControlPage extends StatelessWidget {
       for (final card in cards) Container(
         margin: const EdgeInsets.only(bottom: 8),
         decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: Theme.of(context).dividerColor)),
-        child: ListTile(
-          onTap: () => onNavigate(card.page),
+        child: Material(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            onTap: () => onNavigate(card.page),
           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
           leading: Container(width: 39, height: 39, decoration: BoxDecoration(color: card.color.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)), child: Icon(card.icon, color: card.color, size: 19)),
           title: Text(card.title, style: TextStyle(color: _ink(context), fontSize: 10, fontWeight: FontWeight.w900)),
