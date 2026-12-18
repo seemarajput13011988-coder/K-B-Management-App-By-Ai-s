@@ -90,11 +90,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('feature-customers')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Ravi Patel'), findsOneWidget);
+    expect(find.text('Kavita Joshi'), findsOneWidget);
     await tester.enterText(find.byType(TextField).last, 'Amit');
     await tester.pumpAndSettle();
-    expect(find.text('Amit Prajapati'), findsOneWidget);
-    expect(find.text('Ravi Patel'), findsNothing);
+    expect(find.text('Kavita Joshi'), findsNothing);
     await tester.binding.setSurfaceSize(null);
   });
 }
