@@ -9,6 +9,7 @@ const _green = Color(0xFF18B978);
 const _gold = Color(0xFFFFB52E);
 const _coral = Color(0xFFFF765E);
 const _paper = Color(0xFFF3F7FF);
+const _tiny = TextStyle(color: Color(0xFF95A3B6), fontSize: 7, fontWeight: FontWeight.w800, letterSpacing: .5);
 
 class NexusImageApp extends StatefulWidget {
   const NexusImageApp({super.key});
