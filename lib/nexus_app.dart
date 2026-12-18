@@ -598,7 +598,7 @@ class NexusDashboard extends StatelessWidget {
   final VoidCallback onMenu, onAssistant;
   @override
   Widget build(BuildContext context) {
-    final firstName = name.trim().split(RegExp(r'\\s+')).first;
+    final firstName = name.trim().split(RegExp(r'\s+')).first;
     final now = DateTime.now();
     final greeting = now.hour < 12 ? 'Good morning' : now.hour < 17 ? 'Good afternoon' : 'Good evening';
     final day = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'][now.weekday - 1];
