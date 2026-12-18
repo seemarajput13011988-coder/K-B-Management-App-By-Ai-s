@@ -25,7 +25,7 @@ class _NexusImageAppState extends State<NexusImageApp> {
     themeMode: _mode,
     theme: ThemeData(useMaterial3: true, brightness: Brightness.light, scaffoldBackgroundColor: _paper, colorScheme: ColorScheme.fromSeed(seedColor: _blue).copyWith(primary: _blue, secondary: _cyan, tertiary: _green, surface: Colors.white), fontFamily: 'sans-serif', dividerColor: const Color(0xFFE4ECF8), splashFactory: InkSparkle.splashFactory),
     darkTheme: ThemeData(useMaterial3: true, brightness: Brightness.dark, scaffoldBackgroundColor: const Color(0xFF101C32), colorScheme: ColorScheme.fromSeed(seedColor: _blue, brightness: Brightness.dark).copyWith(primary: const Color(0xFF70B7FF), secondary: _cyan, surface: const Color(0xFF192B47)), fontFamily: 'sans-serif'),
-    home: _ImageLogin(onEnter: (name, role) => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => _ImageDashboard(name: name, role: role, onTheme: () => setState(() => _mode = _mode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark))))),
+    home: Builder(builder: (appContext) => _ImageLogin(onEnter: (name, role) => Navigator.of(appContext).pushReplacement(MaterialPageRoute(builder: (_) => _ImageDashboard(name: name, role: role, onTheme: () => setState(() => _mode = _mode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark)))))),
   );
 }
 
@@ -301,7 +301,7 @@ class _CorporateHero extends StatelessWidget {
       Positioned(left: 18, top: 55, child: SizedBox(width: compact ? 220 : 240, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(compact ? 'Connected business.' : 'Welcome back, Admin!', style: TextStyle(color: Colors.white, fontSize: compact ? 20 : 23, fontWeight: FontWeight.w900, letterSpacing: -.8, shadows: const [Shadow(color: Color(0x44000000), blurRadius: 8)])),
         const SizedBox(height: 4),
-        Text(compact ? 'One workspace. Every connection.' : 'Your network. Our priority.', style: const TextStyle(color: Colors.white.withValues(alpha: .86), fontSize: 11, fontWeight: FontWeight.w600)),
+        Text(compact ? 'One workspace. Every connection.' : 'Your network. Our priority.', style: TextStyle(color: Colors.white.withValues(alpha: .86), fontSize: 11, fontWeight: FontWeight.w600)),
         const SizedBox(height: 13),
         if (!compact) _GoldAction(label: 'Explore workspace', onTap: () {}),
       ]))),
@@ -363,7 +363,7 @@ class _ChartPainter extends CustomPainter {
   final bool dark;
   @override
   void paint(Canvas canvas, Size size) {
-    final grid = Paint()..color = dark ? Colors.white12 : const Color(0xFFE7EEF8)..strokeWidth = 1;
+    final grid = Paint()..color = (dark ? Colors.white12 : const Color(0xFFE7EEF8))..strokeWidth = 1;
     for (var i = 0; i < 4; i++) { final y = size.height * (i / 3); canvas.drawLine(Offset(0, y), Offset(size.width, y), grid); }
     final pts = [Offset(0, size.height * .77), Offset(size.width * .16, size.height * .48), Offset(size.width * .33, size.height * .57), Offset(size.width * .50, size.height * .34), Offset(size.width * .67, size.height * .42), Offset(size.width * .84, size.height * .15), Offset(size.width, size.height * .28)];
     final path = Path()..moveTo(pts.first.dx, pts.first.dy);
