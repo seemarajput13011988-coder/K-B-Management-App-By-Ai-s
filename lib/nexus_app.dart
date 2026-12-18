@@ -1428,7 +1428,7 @@ class _ShowcaseSurface extends StatelessWidget {
 }
 
 class _ShowcaseHeading extends StatelessWidget {
-  const _ShowcaseHeading(this.eyebrow, this.title, {this.action, this.onAction});
+  const _ShowcaseHeading(this.eyebrow, this.title, {this.action = '', this.onAction});
   final String eyebrow, title, action;
   final VoidCallback? onAction;
   @override
