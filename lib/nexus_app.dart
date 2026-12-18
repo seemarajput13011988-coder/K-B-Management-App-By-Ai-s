@@ -1366,6 +1366,8 @@ class _NexusModuleShowcase extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     switch (page) {
+      case 'customers':
+        return _CustomerShowcase(onNavigate: onNavigate);
       case 'attendance':
         return _AttendanceShowcase(onMessage: onMessage, onNavigate: onNavigate);
       case 'staff':
@@ -1499,6 +1501,38 @@ class _AttendanceShowcase extends StatelessWidget {
       TextButton(onPressed: () => onMessage('Holiday request form preview.'), child: const Text('REQUEST HOLIDAY', style: TextStyle(color: Colors.white, fontSize: 7))),
       const Spacer(),
       TextButton(onPressed: () => onNavigate('calendar'), child: const Text('HOLIDAY CALENDAR ↗', style: TextStyle(color: Color(0xFFD4CCFF), fontSize: 7))),
+    ]),
+  ]));
+}
+
+class _CustomerShowcase extends StatelessWidget {
+  const _CustomerShowcase({required this.onNavigate});
+  final ValueChanged<String> onNavigate;
+
+  @override
+  Widget build(BuildContext context) => _ShowcaseSurface(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _ShowcaseHeading('CUSTOMER PORTFOLIO', 'Connection health at a glance'),
+    const SizedBox(height: 12),
+    Row(children: const [
+      _ShowcaseStat('248', 'TOTAL CUSTOMERS', NexusStyle.blue),
+      _ShowcaseStat('231', 'ACTIVE', NexusStyle.teal),
+      _ShowcaseStat('11', 'NEEDS ATTENTION', NexusStyle.coral),
+    ]),
+    const SizedBox(height: 13),
+    const _TaskProgressLine(label: 'Fibre', value: .72, amount: '178', color: NexusStyle.blue),
+    const _TaskProgressLine(label: 'Air fibre', value: .19, amount: '47', color: NexusStyle.teal),
+    const _TaskProgressLine(label: 'Internet + IPTV', value: .09, amount: '23', color: NexusStyle.violet),
+    const SizedBox(height: 6),
+    const _ShowcaseHeading('CUSTOMER RELATIONSHIPS', 'Recently updated'),
+    const SizedBox(height: 5),
+    const _MiniTeamLine('Ravi Patel', 'KB-2048 · Naroda · Home Fibre 30', 'ACTIVE', NexusStyle.teal, 'RP'),
+    const _MiniTeamLine('Amit Prajapati', 'KB-2037 · Kathwada · Renewal', 'DUE', NexusStyle.coral, 'AP'),
+    const _MiniTeamLine('Mehul Parmar', 'KB-2029 · Haridarshan · Service ticket', 'OPEN', NexusStyle.lime, 'MP'),
+    const SizedBox(height: 7),
+    Row(children: [
+      Expanded(child: OutlinedButton.icon(onPressed: () => onNavigate('complaints'), icon: const Icon(Icons.support_agent_rounded, size: 13), label: const Text('Service desk', style: TextStyle(fontSize: 8)))),
+      const SizedBox(width: 7),
+      Expanded(child: OutlinedButton.icon(onPressed: () => onNavigate('subscriptions'), icon: const Icon(Icons.autorenew_rounded, size: 13), label: const Text('Renewals', style: TextStyle(fontSize: 8)))),
     ]),
   ]));
 }
