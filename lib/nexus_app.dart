@@ -1994,7 +1994,7 @@ void _toast(BuildContext context, String message) {
 
 
 String _initials(String value) {
-  final parts = value.trim().split(RegExp(r'\\s+')).where((part) => part.isNotEmpty).toList();
+  final parts = value.trim().split(RegExp(r'\s+')).where((part) => part.isNotEmpty).toList();
   if (parts.isEmpty) return 'KB';
   return parts.take(2).map((part) => part.substring(0, 1).toUpperCase()).join();
 }
