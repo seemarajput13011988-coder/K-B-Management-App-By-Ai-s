@@ -1319,7 +1319,9 @@ class _NexusModulePageState extends State<NexusModulePage> {
         Text(_moduleDescription(widget.page), style: const TextStyle(color: NexusStyle.muted, fontSize: 9, height: 1.4)),
         const SizedBox(height: 14),
         _ModuleSummary(title: title, count: records.length, shown: filtered.length, page: widget.page, icon: feature.icon, tone: _featureColor(widget.page)),
-        const SizedBox(height: 13),
+        const SizedBox(height: 11),
+        _NexusModuleShowcase(page: widget.page, onNavigate: widget.onNavigate, onMessage: (message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)))),
+        const SizedBox(height: 4),
         TextField(
           controller: search, onChanged: (_) => setState(() {}),
           decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: 'Search ' + title.toLowerCase() + '…', suffixIcon: search.text.isEmpty ? null : IconButton(onPressed: () { search.clear(); setState(() {}); }, icon: const Icon(Icons.close_rounded))),
@@ -1353,6 +1355,539 @@ class _NexusModulePageState extends State<NexusModulePage> {
       ],
     );
   }
+}
+
+
+class _NexusModuleShowcase extends StatelessWidget {
+  const _NexusModuleShowcase({required this.page, required this.onNavigate, required this.onMessage});
+  final String page;
+  final ValueChanged<String> onNavigate;
+  final ValueChanged<String> onMessage;
+
+  @override
+  Widget build(BuildContext context) {
+    switch (page) {
+      case 'attendance':
+        return _AttendanceShowcase(onMessage: onMessage);
+      case 'staff':
+        return _StaffShowcase(onNavigate: onNavigate);
+      case 'plans':
+        return _PlansShowcase(onMessage: onMessage);
+      case 'complaints':
+        return _ComplaintsShowcase(onNavigate: onNavigate);
+      case 'tasks':
+        return _TasksShowcase(onMessage: onMessage);
+      case 'payments':
+      case 'invoices':
+      case 'expenses':
+        return _FinanceShowcase(page: page, onNavigate: onNavigate);
+      case 'installations':
+      case 'visits':
+        return _FieldShowcase(page: page, onMessage: onMessage);
+      case 'inventory':
+        return _InventoryShowcase(onMessage: onMessage);
+      case 'calendar':
+        return _CalendarShowcase(onMessage: onMessage);
+      case 'subscriptions':
+        return _RenewalShowcase(onNavigate: onNavigate);
+      case 'messages':
+        return _MessagesShowcase(onMessage: onMessage);
+      case 'requests':
+      case 'bookings':
+      case 'appointments':
+      case 'reviews':
+      case 'offers':
+      case 'support':
+        return _PortalShowcase(page: page, onNavigate: onNavigate);
+      case 'notifications':
+      case 'announcements':
+      case 'audit':
+        return _SystemShowcase(page: page, onMessage: onMessage);
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+}
+
+class _ShowcaseSurface extends StatelessWidget {
+  const _ShowcaseSurface({required this.child, this.color});
+  final Widget child;
+  final Color? color;
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 13),
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: color ?? Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(21),
+      border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha: .8)),
+      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: Theme.of(context).brightness == Brightness.dark ? .05 : .025), blurRadius: 18, offset: const Offset(0, 7))],
+    ),
+    child: child,
+  );
+}
+
+class _ShowcaseHeading extends StatelessWidget {
+  const _ShowcaseHeading(this.eyebrow, this.title, {this.action, this.onAction});
+  final String eyebrow, title, action;
+  final VoidCallback? onAction;
+  @override
+  Widget build(BuildContext context) => Row(children: [
+    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(eyebrow, style: const TextStyle(color: NexusStyle.violet, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1)),
+      const SizedBox(height: 3),
+      Text(title, style: TextStyle(color: _ink(context), fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: -.25)),
+    ])),
+    if (action.isNotEmpty) TextButton(onPressed: onAction, child: Text(action, style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w900))),
+  ]);
+}
+
+class _ShowcaseStat extends StatelessWidget {
+  const _ShowcaseStat(this.value, this.label, this.color);
+  final String value, label;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Text(value, style: TextStyle(color: _ink(context), fontSize: 19, height: 1, fontWeight: FontWeight.w900, letterSpacing: -.6)),
+    const SizedBox(height: 5),
+    Text(label, style: TextStyle(color: color, fontSize: 6.4, fontWeight: FontWeight.w900, letterSpacing: .55)),
+  ]));
+}
+
+class _AttendanceShowcase extends StatelessWidget {
+  const _AttendanceShowcase({required this.onMessage});
+  final ValueChanged<String> onMessage;
+  @override
+  Widget build(BuildContext context) => _ShowcaseSurface(color: const Color(0xFF282442), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Row(children: [
+      const Icon(Icons.schedule_rounded, color: Color(0xFFC9C1FF), size: 17),
+      const SizedBox(width: 7),
+      const Expanded(child: Text('SHIFT CONTROL', style: TextStyle(color: Color(0xFFDCD8FF), fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1))),
+      Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: const Color(0xFF3C735E), borderRadius: BorderRadius.circular(20)), child: const Text('SHIFT WINDOW', style: TextStyle(color: Color(0xFFD0F0D7), fontSize: 6, fontWeight: FontWeight.w900))),
+    ]),
+    const SizedBox(height: 10),
+    const Text('08:00  —  19:00', style: TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: -.8)),
+    const SizedBox(height: 5),
+    const Text('Location sharing is consent-based and limited to an active shift.', style: TextStyle(color: Color(0xFFC9C5DD), fontSize: 8, height: 1.4)),
+    const SizedBox(height: 12),
+    Row(children: [
+      Expanded(child: OutlinedButton.icon(onPressed: () => onMessage('Check-in is a design preview; no attendance record was created.'), icon: const Icon(Icons.login_rounded, size: 13), label: const Text('Check in', style: TextStyle(fontSize: 8)), style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Color(0xFF716A95))))),
+      const SizedBox(width: 7),
+      Expanded(child: OutlinedButton.icon(onPressed: () => onMessage('Check-out is a design preview; no attendance record was changed.'), icon: const Icon(Icons.logout_rounded, size: 13), label: const Text('Check out', style: TextStyle(fontSize: 8)), style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Color(0xFF716A95))))),
+    ]),
+    const SizedBox(height: 10),
+    const Row(children: [
+      Icon(Icons.verified_user_outlined, color: Color(0xFFA9DFAF), size: 13),
+      SizedBox(width: 5),
+      Expanded(child: Text('Missed check-in stays pending for review — never auto-marked Absent.', style: TextStyle(color: Color(0xFFD5D1E7), fontSize: 7.5, height: 1.35))),
+    ]),
+    const SizedBox(height: 8),
+    Row(children: [
+      TextButton(onPressed: () => onMessage('Full-day attendance option selected in this preview.'), child: const Text('Full day', style: TextStyle(color: Colors.white, fontSize: 8))),
+      TextButton(onPressed: () => onMessage('Half-day attendance option selected in this preview.'), child: const Text('Half day', style: TextStyle(color: Colors.white, fontSize: 8))),
+      const Spacer(),
+      TextButton(onPressed: () => onMessage('GPS permission and consent screen preview.'), child: const Text('GPS consent', style: TextStyle(color: Color(0xFFC8E7B6), fontSize: 8))),
+    ]),
+  ]));
+}
+
+class _StaffShowcase extends StatelessWidget {
+  const _StaffShowcase({required this.onNavigate});
+  final ValueChanged<String> onNavigate;
+  @override
+  Widget build(BuildContext context) => _ShowcaseSurface(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _ShowcaseHeading('TEAM COVERAGE', 'Who is working today'),
+    const SizedBox(height: 13),
+    Row(children: const [
+      _ShowcaseStat('12 / 15', 'ON DUTY', NexusStyle.teal),
+      _ShowcaseStat('02', 'ON FIELD', NexusStyle.blue),
+      _ShowcaseStat('01', 'REVIEW', NexusStyle.coral),
+    ]),
+    const SizedBox(height: 13),
+    ClipRRect(borderRadius: BorderRadius.circular(8), child: const LinearProgressIndicator(value: .8, minHeight: 6, backgroundColor: Color(0xFFEDEAF4), color: NexusStyle.teal)),
+    const SizedBox(height: 12),
+    const _MiniTeamLine('Aarav Patel', 'Field technician', 'ON FIELD', NexusStyle.teal, 'AP'),
+    const _MiniTeamLine('Riya Shah', 'Customer support', 'ON SHIFT', NexusStyle.blue, 'RS'),
+    const _MiniTeamLine('Dev Mehta', 'Network operations', 'ON SHIFT', NexusStyle.violet, 'DM'),
+    const Divider(height: 17),
+    Row(children: [
+      const Expanded(child: Text('Admin accounts & staff approvals', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900))),
+      TextButton(onPressed: () => onNavigate('audit'), child: const Text('Access log', style: TextStyle(fontSize: 8))),
+    ]),
+  ]));
+}
+
+class _MiniTeamLine extends StatelessWidget {
+  const _MiniTeamLine(this.name, this.role, this.state, this.color, this.initials);
+  final String name, role, state, initials; final Color color;
+  @override
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [
+    Container(width: 30, height: 30, decoration: BoxDecoration(color: color.withValues(alpha: .13), borderRadius: BorderRadius.circular(10)), child: Center(child: Text(initials, style: TextStyle(color: color, fontSize: 8, fontWeight: FontWeight.w900)))),
+    const SizedBox(width: 8),
+    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(name, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900)),
+      Text(role, style: const TextStyle(color: NexusStyle.muted, fontSize: 7)),
+    ])),
+    Text(state, style: TextStyle(color: color, fontSize: 6.3, fontWeight: FontWeight.w900, letterSpacing: .4)),
+  ]));
+}
+
+class _PlansShowcase extends StatelessWidget {
+  const _PlansShowcase({required this.onMessage});
+  final ValueChanged<String> onMessage;
+  @override
+  Widget build(BuildContext context) => _ShowcaseSurface(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _ShowcaseHeading('SERVICE CATALOGUE', 'Featured broadband plans'),
+    const SizedBox(height: 10),
+    _PlanShowcaseTile(title: 'Home Fibre 30', provider: 'RAILWIRE', speed: '30', unit: 'Mbps', quota: '1.5 TB / month', price: '₹549', color: NexusStyle.blue, onTap: onMessage),
+    const SizedBox(height: 8),
+    _PlanShowcaseTile(title: 'Fibre Plus 50', provider: 'BSNL', speed: '50', unit: 'Mbps', quota: '2 TB / month', price: '₹749', color: NexusStyle.teal, onTap: onMessage),
+    const SizedBox(height: 8),
+    _PlanShowcaseTile(title: 'Fibre Max 100', provider: 'ONE BROADBAND', speed: '100', unit: 'Mbps', quota: 'Unlimited', price: '₹999', color: NexusStyle.violet, onTap: onMessage),
+  ]));
+}
+
+class _PlanShowcaseTile extends StatelessWidget {
+  const _PlanShowcaseTile({required this.title, required this.provider, required this.speed, required this.unit, required this.quota, required this.price, required this.color, required this.onTap});
+  final String title, provider, speed, unit, quota, price; final Color color; final ValueChanged<String> onTap;
+  @override
+  Widget build(BuildContext context) => InkWell(onTap: () => onTap('Plan details preview for ' + title), borderRadius: BorderRadius.circular(15), child: Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(color: color.withValues(alpha: .08), borderRadius: BorderRadius.circular(15), border: Border.all(color: color.withValues(alpha: .17))),
+    child: Row(children: [
+      Container(width: 39, height: 39, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.wifi_rounded, color: Colors.white, size: 19)),
+      const SizedBox(width: 10),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(provider, style: TextStyle(color: color, fontSize: 6, fontWeight: FontWeight.w900, letterSpacing: .7)),
+        Text(title, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
+        Text(quota, style: const TextStyle(color: NexusStyle.muted, fontSize: 7)),
+      ])),
+      Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        RichText(text: TextSpan(children: [TextSpan(text: speed, style: TextStyle(color: color, fontSize: 18, fontWeight: FontWeight.w900)), TextSpan(text: ' ' + unit, style: TextStyle(color: color, fontSize: 6, fontWeight: FontWeight.w800))])),
+        Text(price, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
+      ]),
+    ]),
+  ));
+}
+
+class _ComplaintsShowcase extends StatelessWidget {
+  const _ComplaintsShowcase({required this.onNavigate});
+  final ValueChanged<String> onNavigate;
+  @override
+  Widget build(BuildContext context) => _ShowcaseSurface(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _ShowcaseHeading('SERVICE DESK', 'Resolution control', action: 'Visits'),
+    const SizedBox(height: 11),
+    Row(children: const [
+      _ShowcaseStat('02', 'NEW', NexusStyle.coral),
+      _ShowcaseStat('03', 'IN PROGRESS', NexusStyle.violet),
+      _ShowcaseStat('02', 'WAITING', NexusStyle.lime),
+    ]),
+    const SizedBox(height: 12),
+    _PriorityLine(color: NexusStyle.coral, title: 'High priority', detail: 'Speed fluctuation · Haridarshan', value: '01'),
+    _PriorityLine(color: NexusStyle.violet, title: 'Technician assigned', detail: 'Router restart · Naroda', value: '03'),
+    _PriorityLine(color: NexusStyle.lime, title: 'Customer follow-up', detail: 'Waiting for confirmation', value: '02'),
+    Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => onNavigate('visits'), child: const Text('Open field visits', style: TextStyle(fontSize: 8)))),
+  ]));
+}
+
+class _PriorityLine extends StatelessWidget {
+  const _PriorityLine({required this.color, required this.title, required this.detail, required this.value});
+  final Color color; final String title, detail, value;
+  @override
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.symmetric(vertical: 7), child: Row(children: [
+    Container(width: 4, height: 30, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4))),
+    const SizedBox(width: 9),
+    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900)),
+      Text(detail, style: const TextStyle(color: NexusStyle.muted, fontSize: 7)),
+    ])),
+    Text(value, style: TextStyle(color: color, fontSize: 15, fontWeight: FontWeight.w900)),
+  ]));
+}
+
+class _TasksShowcase extends StatelessWidget {
+  const _TasksShowcase({required this.onMessage});
+  final ValueChanged<String> onMessage;
+  @override
+  Widget build(BuildContext context) => _ShowcaseSurface(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _ShowcaseHeading('WORK ALLOCATION', 'Team workload'),
+    const SizedBox(height: 12),
+    const _TaskProgressLine(label: 'Pending', value: .28, amount: '04', color: NexusStyle.coral),
+    const _TaskProgressLine(label: 'In progress', value: .46, amount: '06', color: NexusStyle.violet),
+    const _TaskProgressLine(label: 'Completed', value: .78, amount: '11', color: NexusStyle.teal),
+    const SizedBox(height: 8),
+    FilledButton.icon(onPressed: () => onMessage('Task assignment form preview.'), icon: const Icon(Icons.add_task_rounded, size: 15), label: const Text('Create task')),
+  ]));
+}
+
+class _TaskProgressLine extends StatelessWidget {
+  const _TaskProgressLine({required this.label, required this.value, required this.amount, required this.color});
+  final String label, amount; final double value; final Color color;
+  @override
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(children: [
+    SizedBox(width: 75, child: Text(label, style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w800))),
+    Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: value, minHeight: 6, color: color, backgroundColor: color.withValues(alpha: .12)))),
+    SizedBox(width: 28, child: Text(amount, textAlign: TextAlign.end, style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.w900))),
+  ]));
+}
+
+class _FinanceShowcase extends StatelessWidget {
+  const _FinanceShowcase({required this.page, required this.onNavigate});
+  final String page; final ValueChanged<String> onNavigate;
+  @override
+  Widget build(BuildContext context) {
+    final title = page == 'payments' ? 'Collections snapshot' : page == 'invoices' ? 'Billing & tax snapshot' : 'Monthly spending';
+    final metric = page == 'expenses' ? '₹18,450' : page == 'invoices' ? '36' : '₹84,500';
+    final caption = page == 'expenses' ? 'RECORDED EXPENSES' : page == 'invoices' ? 'INVOICES GENERATED' : 'COLLECTED THIS MONTH';
+    return _ShowcaseSurface(color: const Color(0xFF24253D), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(page == 'expenses' ? 'COST CONTROL' : page == 'invoices' ? 'BILLING OPERATIONS' : 'COLLECTION PERFORMANCE', style: const TextStyle(color: Color(0xFFC9C2FF), fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1)),
+      const SizedBox(height: 5),
+      Text(title, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 8),
+      Text(metric, style: const TextStyle(color: Colors.white, fontSize: 27, fontWeight: FontWeight.w900, letterSpacing: -.8)),
+      Text(caption, style: const TextStyle(color: Color(0xFFB7B4D0), fontSize: 6.5, fontWeight: FontWeight.w900, letterSpacing: .7)),
+      const SizedBox(height: 12),
+      const Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        _FinanceBar(height: 25, color: NexusStyle.blue),
+        _FinanceBar(height: 39, color: NexusStyle.violet),
+        _FinanceBar(height: 31, color: NexusStyle.teal),
+        _FinanceBar(height: 50, color: NexusStyle.cyan),
+        _FinanceBar(height: 43, color: NexusStyle.lime),
+        _FinanceBar(height: 63, color: NexusStyle.coral),
+        _FinanceBar(height: 54, color: NexusStyle.teal),
+      ]),
+      const SizedBox(height: 11),
+      Row(children: [
+        Expanded(child: OutlinedButton.icon(onPressed: () => onNavigate('invoices'), icon: const Icon(Icons.receipt_long_rounded, size: 13), label: const Text('Invoices', style: TextStyle(fontSize: 7)), style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Color(0xFF666784))))),
+        const SizedBox(width: 6),
+        Expanded(child: OutlinedButton.icon(onPressed: () => onNavigate('expenses'), icon: const Icon(Icons.query_stats_rounded, size: 13), label: const Text('Expenses', style: TextStyle(fontSize: 7)), style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Color(0xFF666784))))),
+      ]),
+      const SizedBox(height: 5),
+      const Text('Corrections keep a traceable history. Issued financial records use void or reversal workflows.', style: TextStyle(color: Color(0xFFC5C2D8), fontSize: 7, height: 1.35)),
+    ]));
+  }
+}
+
+class _FinanceBar extends StatelessWidget {
+  const _FinanceBar({required this.height, required this.color});
+  final double height; final Color color;
+  @override
+  Widget build(BuildContext context) => Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: Container(height: height, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(6)))));
+}
+
+class _FieldShowcase extends StatelessWidget {
+  const _FieldShowcase({required this.page, required this.onMessage});
+  final String page; final ValueChanged<String> onMessage;
+  @override
+  Widget build(BuildContext context) => _ShowcaseSurface(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    _ShowcaseHeading(page == 'visits' ? 'ROUTE & CUSTOMER VISITS' : 'INSTALLATION PIPELINE', page == 'visits' ? 'Today’s field route' : 'Job progress', action: 'Plan', onAction: () => onMessage('Route planning preview.')),
+    const SizedBox(height: 12),
+    const _TimelineStep(time: '09:00', title: 'New connection setup', detail: 'Harsh Solanki · Odhav', color: NexusStyle.blue, last: false),
+    const _TimelineStep(time: '11:30', title: 'Signal inspection', detail: 'Mehul Parmar · Haridarshan', color: NexusStyle.violet, last: false),
+    const _TimelineStep(time: '14:00', title: 'Router replacement', detail: 'Ravi Patel · Naroda', color: NexusStyle.teal, last: true),
+  ]));
+}
+
+class _TimelineStep extends StatelessWidget {
+  const _TimelineStep({required this.time, required this.title, required this.detail, required this.color, required this.last});
+  final String time, title, detail; final Color color; final bool last;
+  @override
+  Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    SizedBox(width: 44, child: Padding(padding: const EdgeInsets.only(top: 2), child: Text(time, style: TextStyle(color: color, fontSize: 7.5, fontWeight: FontWeight.w900)))),
+    SizedBox(width: 18, child: Column(children: [
+      Container(width: 9, height: 9, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+      if (!last) Container(width: 1.3, height: 34, color: color.withValues(alpha: .25)),
+    ])),
+    Expanded(child: Padding(padding: const EdgeInsets.only(bottom: 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900)),
+      Text(detail, style: const TextStyle(color: NexusStyle.muted, fontSize: 7)),
+    ]))),
+  ]);
+}
+
+class _InventoryShowcase extends StatelessWidget {
+  const _InventoryShowcase({required this.onMessage});
+  final ValueChanged<String> onMessage;
+  @override
+  Widget build(BuildContext context) => _ShowcaseSurface(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _ShowcaseHeading('ASSET & STOCK CONTROL', 'Equipment position'),
+    const SizedBox(height: 12),
+    Row(children: const [
+      _ShowcaseStat('18', 'AVAILABLE', NexusStyle.teal),
+      _ShowcaseStat('04', 'ASSIGNED', NexusStyle.blue),
+      _ShowcaseStat('02', 'LOW STOCK', NexusStyle.coral),
+    ]),
+    const SizedBox(height: 12),
+    const _TaskProgressLine(label: 'Wi-Fi routers', value: .74, amount: '18', color: NexusStyle.teal),
+    const _TaskProgressLine(label: 'ONT devices', value: .28, amount: '07', color: NexusStyle.coral),
+    const _TaskProgressLine(label: 'Fibre reels', value: .52, amount: '13', color: NexusStyle.blue),
+    OutlinedButton.icon(onPressed: () => onMessage('Asset assignment and stock adjustment preview.'), icon: const Icon(Icons.qr_code_scanner_rounded, size: 14), label: const Text('Assign / scan equipment', style: TextStyle(fontSize: 8))),
+  ]));
+}
+
+class _CalendarShowcase extends StatelessWidget {
+  const _CalendarShowcase({required this.onMessage});
+  final ValueChanged<String> onMessage;
+  @override
+  Widget build(BuildContext context) => _ShowcaseSurface(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Row(children: [
+      const Expanded(child: _ShowcaseHeading('OPERATIONS CALENDAR', 'December 2026')),
+      IconButton(onPressed: () => onMessage('Previous month preview.'), icon: const Icon(Icons.chevron_left_rounded, size: 18)),
+      IconButton(onPressed: () => onMessage('Next month preview.'), icon: const Icon(Icons.chevron_right_rounded, size: 18)),
+    ]),
+    const SizedBox(height: 6),
+    const Row(children: [
+      _CalendarCell('M', muted: true), _CalendarCell('T', muted: true), _CalendarCell('W', muted: true), _CalendarCell('T', muted: true), _CalendarCell('F', muted: true), _CalendarCell('S', muted: true), _CalendarCell('S', muted: true),
+    ]),
+    const SizedBox(height: 5),
+    for (final week in const [['30','1','2','3','4','5','6'],['7','8','9','10','11','12','13'],['14','15','16','17','18','19','20'],['21','22','23','24','25','26','27'],['28','29','30','31','1','2','3']])
+      Row(children: [
+        for (var i = 0; i < week.length; i++) _CalendarCell(week[i], selected: week[i] == '19' && i == 5, dot: ['17','19','22'].contains(week[i])),
+      ]),
+    const SizedBox(height: 8),
+    const Text('SELECTED DAY  ·  19 DECEMBER', style: TextStyle(color: NexusStyle.violet, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: .6)),
+    const Text('2 tasks  ·  1 installation  ·  attendance review', style: TextStyle(color: NexusStyle.muted, fontSize: 8)),
+  ]));
+}
+
+class _CalendarCell extends StatelessWidget {
+  const _CalendarCell(this.value, {this.selected = false, this.muted = false, this.dot = false});
+  final String value; final bool selected, muted, dot;
+  @override
+  Widget build(BuildContext context) => Expanded(child: Container(height: 29, margin: const EdgeInsets.all(1), decoration: BoxDecoration(color: selected ? NexusStyle.violet : Colors.transparent, borderRadius: BorderRadius.circular(8)), child: Stack(alignment: Alignment.center, children: [
+    Text(value, style: TextStyle(color: selected ? Colors.white : muted ? NexusStyle.muted : _ink(context), fontSize: 8, fontWeight: selected ? FontWeight.w900 : FontWeight.w600)),
+    if (dot) Positioned(bottom: 2, child: Container(width: 3, height: 3, decoration: BoxDecoration(color: selected ? Colors.white : NexusStyle.coral, shape: BoxShape.circle))),
+  ])));
+}
+
+class _RenewalShowcase extends StatelessWidget {
+  const _RenewalShowcase({required this.onNavigate});
+  final ValueChanged<String> onNavigate;
+  @override
+  Widget build(BuildContext context) => _ShowcaseSurface(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _ShowcaseHeading('CUSTOMER LIFECYCLE', 'Renewal watch'),
+    const SizedBox(height: 11),
+    Row(children: const [
+      _ShowcaseStat('24', 'ACTIVE', NexusStyle.teal),
+      _ShowcaseStat('05', 'DUE SOON', NexusStyle.lime),
+      _ShowcaseStat('02', 'EXPIRED', NexusStyle.coral),
+    ]),
+    const SizedBox(height: 10),
+    const _PriorityLine(color: NexusStyle.lime, title: 'Amit Prajapati', detail: 'Renewal due · Home Fibre 30', value: '₹549'),
+    const _PriorityLine(color: NexusStyle.teal, title: 'Ravi Patel', detail: 'Renewal 18 January · Active', value: '₹549'),
+    Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => onNavigate('payments'), child: const Text('Open billing', style: TextStyle(fontSize: 8)))),
+  ]));
+}
+
+class _MessagesShowcase extends StatelessWidget {
+  const _MessagesShowcase({required this.onMessage});
+  final ValueChanged<String> onMessage;
+  @override
+  Widget build(BuildContext context) => _ShowcaseSurface(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _ShowcaseHeading('TEAM COMMUNICATION', 'Conversation preview'),
+    const SizedBox(height: 9),
+    Align(alignment: Alignment.centerLeft, child: _Bubble(text: 'Please update today’s pending visits.', label: 'Brajraj · 10:14 AM', mine: false)),
+    Align(alignment: Alignment.centerRight, child: _Bubble(text: 'Two visits are assigned. I’ll update the status.', label: 'You · 10:16 AM', mine: true)),
+    const SizedBox(height: 9),
+    OutlinedButton.icon(onPressed: () => onMessage('Group chat preview. No message was sent.'), icon: const Icon(Icons.groups_rounded, size: 14), label: const Text('Open team groups', style: TextStyle(fontSize: 8))),
+  ]));
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble({required this.text, required this.label, required this.mine});
+  final String text, label; final bool mine;
+  @override
+  Widget build(BuildContext context) => Container(margin: const EdgeInsets.only(bottom: 7), padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9), constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .72), decoration: BoxDecoration(color: mine ? NexusStyle.lavender : Theme.of(context).scaffoldBackgroundColor, borderRadius: BorderRadius.circular(14)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Text(text, style: TextStyle(color: _ink(context), fontSize: 8.5, height: 1.4)),
+    const SizedBox(height: 4),
+    Text(label, style: const TextStyle(color: NexusStyle.muted, fontSize: 6.5)),
+  ]));
+}
+
+class _PortalShowcase extends StatelessWidget {
+  const _PortalShowcase({required this.page, required this.onNavigate});
+  final String page; final ValueChanged<String> onNavigate;
+  @override
+  Widget build(BuildContext context) {
+    final cfg = _moduleConfig[page]!;
+    final items = page == 'requests' ? const [('06', 'NEW REQUESTS'), ('02', 'NEED REVIEW'), ('04', 'APPROVED')] :
+      page == 'bookings' ? const [('04', 'AWAITING'), ('06', 'SCHEDULED'), ('12', 'COMPLETED')] :
+      page == 'appointments' ? const [('03', 'TODAY'), ('05', 'UPCOMING'), ('02', 'UNASSIGNED')] :
+      page == 'reviews' ? const [('4.7', 'AVERAGE SCORE'), ('18', 'REVIEWS'), ('03', 'TO REVIEW')] :
+      page == 'offers' ? const [('05', 'PUBLISHED'), ('02', 'DRAFTS'), ('01', 'SCHEDULED')] :
+      const [('12', 'ARTICLES'), ('04', 'CATEGORIES'), ('02', 'DRAFTS')];
+    return _ShowcaseSurface(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _ShowcaseHeading('CUSTOMER NEXUS', cfg.title),
+      const SizedBox(height: 10),
+      Row(children: [for (var i = 0; i < items.length; i++) _ShowcaseStat(items[i].$1, items[i].$2, cfg.accent)]),
+      const SizedBox(height: 11),
+      const Text('CUSTOMER JOURNEY', style: TextStyle(color: NexusStyle.muted, fontSize: 6.5, fontWeight: FontWeight.w900, letterSpacing: .8)),
+      const SizedBox(height: 7),
+      const Row(children: [
+        _JourneyStep('REQUEST', Icons.inbox_rounded, NexusStyle.violet),
+        _JourneyArrow(),
+        _JourneyStep('REVIEW', Icons.fact_check_rounded, NexusStyle.blue),
+        _JourneyArrow(),
+        _JourneyStep('SCHEDULE', Icons.calendar_month_rounded, NexusStyle.teal),
+        _JourneyArrow(),
+        _JourneyStep('COMPLETE', Icons.verified_rounded, NexusStyle.mint),
+      ]),
+      const SizedBox(height: 10),
+      Text(cfg.note, style: const TextStyle(color: NexusStyle.muted, fontSize: 7.5, height: 1.4)),
+      if (page != 'support') Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => onNavigate('portal'), child: const Text('Portal control', style: TextStyle(fontSize: 8)))),
+    ]));
+  }
+}
+
+class _JourneyStep extends StatelessWidget {
+  const _JourneyStep(this.label, this.icon, this.color);
+  final String label; final IconData icon; final Color color;
+  @override
+  Widget build(BuildContext context) => Expanded(child: Column(children: [
+    Container(width: 28, height: 28, decoration: BoxDecoration(color: color.withValues(alpha: .13), borderRadius: BorderRadius.circular(9)), child: Icon(icon, color: color, size: 15)),
+    const SizedBox(height: 4),
+    Text(label, textAlign: TextAlign.center, style: const TextStyle(color: NexusStyle.muted, fontSize: 5.5, fontWeight: FontWeight.w900)),
+  ]));
+}
+
+class _JourneyArrow extends StatelessWidget {
+  const _JourneyArrow();
+  @override
+  Widget build(BuildContext context) => const Icon(Icons.chevron_right_rounded, color: NexusStyle.muted, size: 12);
+}
+
+class _SystemShowcase extends StatelessWidget {
+  const _SystemShowcase({required this.page, required this.onMessage});
+  final String page; final ValueChanged<String> onMessage;
+  @override
+  Widget build(BuildContext context) {
+    final audit = page == 'audit';
+    final announcements = page == 'announcements';
+    return _ShowcaseSurface(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _ShowcaseHeading(audit ? 'CONTROLLED HISTORY' : announcements ? 'TEAM BULLETINS' : 'SYSTEM CENTRE', audit ? 'Activity trace' : announcements ? 'Team updates' : 'Priority notifications'),
+      const SizedBox(height: 11),
+      if (audit) const _SystemLine(icon: Icons.payments_rounded, color: NexusStyle.teal, title: 'Payment receipt recorded', detail: 'Riya Shah · PY-88041 · 12:04 PM'),
+      if (audit) const _SystemLine(icon: Icons.assignment_turned_in_rounded, color: NexusStyle.violet, title: 'Task assigned', detail: 'Admin · TS-3204 · 11:41 AM'),
+      if (announcements) const _SystemLine(icon: Icons.campaign_rounded, color: NexusStyle.violet, title: 'Holiday working schedule', detail: 'Pinned · All staff · 15 December'),
+      if (!audit && !announcements) const _SystemLine(icon: Icons.warning_amber_rounded, color: NexusStyle.coral, title: 'Payment follow-up needed', detail: 'Amit Prajapati · KB-2037'),
+      if (!audit && !announcements) const _SystemLine(icon: Icons.home_repair_service_rounded, color: NexusStyle.blue, title: 'Installation assigned', detail: 'Aarav Patel · IN-4102'),
+      Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => onMessage('All items are sample notifications in this preview.'), child: Text(audit ? 'Export log' : 'Mark all reviewed', style: const TextStyle(fontSize: 8)))),
+    ]));
+  }
+}
+
+class _SystemLine extends StatelessWidget {
+  const _SystemLine({required this.icon, required this.color, required this.title, required this.detail});
+  final IconData icon; final Color color; final String title, detail;
+  @override
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.symmetric(vertical: 7), child: Row(children: [
+    Container(width: 30, height: 30, decoration: BoxDecoration(color: color.withValues(alpha: .13), borderRadius: BorderRadius.circular(10)), child: Icon(icon, color: color, size: 15)),
+    const SizedBox(width: 8),
+    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, style: const TextStyle(fontSize: 8.3, fontWeight: FontWeight.w900)),
+      Text(detail, style: const TextStyle(color: NexusStyle.muted, fontSize: 7)),
+    ])),
+  ]));
 }
 
 class _ModuleSummary extends StatelessWidget {
