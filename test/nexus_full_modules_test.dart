@@ -14,7 +14,7 @@ void main() {
     await tester.pumpAndSettle();
 
     for (final feature in nexusFeatures) {
-      await tester.tap(find.byKey(const ValueKey('nexus-menu-button')));
+      await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField).last, feature.title);
