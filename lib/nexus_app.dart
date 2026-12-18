@@ -1651,7 +1651,7 @@ class _FinanceShowcase extends StatelessWidget {
         _FinanceBar(height: 25, color: NexusStyle.blue),
         _FinanceBar(height: 39, color: NexusStyle.violet),
         _FinanceBar(height: 31, color: NexusStyle.teal),
-        _FinanceBar(height: 50, color: NexusStyle.cyan),
+        _FinanceBar(height: 50, color: NexusStyle.teal),
         _FinanceBar(height: 43, color: NexusStyle.lime),
         _FinanceBar(height: 63, color: NexusStyle.coral),
         _FinanceBar(height: 54, color: NexusStyle.teal),
@@ -1809,7 +1809,8 @@ class _PortalShowcase extends StatelessWidget {
   final String page; final ValueChanged<String> onNavigate;
   @override
   Widget build(BuildContext context) {
-    final cfg = _moduleConfig[page]!;
+    final feature = nexusFeatures.firstWhere((item) => item.id == page);
+    final accent = _featureColor(page);
     final items = page == 'requests' ? const [('06', 'NEW REQUESTS'), ('02', 'NEED REVIEW'), ('04', 'APPROVED')] :
       page == 'bookings' ? const [('04', 'AWAITING'), ('06', 'SCHEDULED'), ('12', 'COMPLETED')] :
       page == 'appointments' ? const [('03', 'TODAY'), ('05', 'UPCOMING'), ('02', 'UNASSIGNED')] :
@@ -1817,9 +1818,9 @@ class _PortalShowcase extends StatelessWidget {
       page == 'offers' ? const [('05', 'PUBLISHED'), ('02', 'DRAFTS'), ('01', 'SCHEDULED')] :
       const [('12', 'ARTICLES'), ('04', 'CATEGORIES'), ('02', 'DRAFTS')];
     return _ShowcaseSurface(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _ShowcaseHeading('CUSTOMER NEXUS', cfg.title),
+      _ShowcaseHeading('CUSTOMER NEXUS', feature.title),
       const SizedBox(height: 10),
-      Row(children: [for (var i = 0; i < items.length; i++) _ShowcaseStat(items[i].$1, items[i].$2, cfg.accent)]),
+      Row(children: [for (var i = 0; i < items.length; i++) _ShowcaseStat(items[i].$1, items[i].$2, accent)]),
       const SizedBox(height: 11),
       const Text('CUSTOMER JOURNEY', style: TextStyle(color: NexusStyle.muted, fontSize: 6.5, fontWeight: FontWeight.w900, letterSpacing: .8)),
       const SizedBox(height: 7),
@@ -1833,7 +1834,7 @@ class _PortalShowcase extends StatelessWidget {
         _JourneyStep('COMPLETE', Icons.verified_rounded, NexusStyle.mint),
       ]),
       const SizedBox(height: 10),
-      Text(cfg.note, style: const TextStyle(color: NexusStyle.muted, fontSize: 7.5, height: 1.4)),
+      Text(_moduleDescription(page), style: const TextStyle(color: NexusStyle.muted, fontSize: 7.5, height: 1.4)),
       if (page != 'support') Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => onNavigate('portal'), child: const Text('Portal control', style: TextStyle(fontSize: 8)))),
     ]));
   }
