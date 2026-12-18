@@ -1367,7 +1367,7 @@ class _NexusModuleShowcase extends StatelessWidget {
   Widget build(BuildContext context) {
     switch (page) {
       case 'attendance':
-        return _AttendanceShowcase(onMessage: onMessage);
+        return _AttendanceShowcase(onMessage: onMessage, onNavigate: onNavigate);
       case 'staff':
         return _StaffShowcase(onNavigate: onNavigate);
       case 'plans':
@@ -1379,7 +1379,7 @@ class _NexusModuleShowcase extends StatelessWidget {
       case 'payments':
       case 'invoices':
       case 'expenses':
-        return _FinanceShowcase(page: page, onNavigate: onNavigate);
+        return _FinanceShowcase(page: page, onNavigate: onNavigate, onMessage: onMessage);
       case 'installations':
       case 'visits':
         return _FieldShowcase(page: page, onMessage: onMessage);
@@ -1454,8 +1454,9 @@ class _ShowcaseStat extends StatelessWidget {
 }
 
 class _AttendanceShowcase extends StatelessWidget {
-  const _AttendanceShowcase({required this.onMessage});
+  const _AttendanceShowcase({required this.onMessage, required this.onNavigate});
   final ValueChanged<String> onMessage;
+  final ValueChanged<String> onNavigate;
   @override
   Widget build(BuildContext context) => _ShowcaseSurface(color: const Color(0xFF282442), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Row(children: [
@@ -1487,6 +1488,18 @@ class _AttendanceShowcase extends StatelessWidget {
       const Spacer(),
       TextButton(onPressed: () => onMessage('GPS permission and consent screen preview.'), child: const Text('GPS consent', style: TextStyle(color: Color(0xFFC8E7B6), fontSize: 8))),
     ]),
+    const SizedBox(height: 13),
+    const Divider(color: Color(0xFF47435F)),
+    const SizedBox(height: 8),
+    const _ShowcaseHeading('HOLIDAY MANAGEMENT', 'Requests & attendance calendar'),
+    const SizedBox(height: 7),
+    const _MiniTeamLine('Holiday request · Riya Shah', '21–22 December · Personal', 'PENDING', NexusStyle.lime, 'HR'),
+    const _MiniTeamLine('Holiday request · Dev Mehta', '24 December · Family event', 'APPROVED', NexusStyle.teal, 'HR'),
+    Row(children: [
+      TextButton(onPressed: () => onMessage('Holiday request form preview.'), child: const Text('REQUEST HOLIDAY', style: TextStyle(color: Colors.white, fontSize: 7))),
+      const Spacer(),
+      TextButton(onPressed: () => onNavigate('calendar'), child: const Text('HOLIDAY CALENDAR ↗', style: TextStyle(color: Color(0xFFD4CCFF), fontSize: 7))),
+    ]),
   ]));
 }
 
@@ -1513,6 +1526,17 @@ class _StaffShowcase extends StatelessWidget {
       const Expanded(child: Text('Admin accounts & staff approvals', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900))),
       TextButton(onPressed: () => onNavigate('audit'), child: const Text('Access log', style: TextStyle(fontSize: 8))),
     ]),
+    const SizedBox(height: 13),
+    const Divider(),
+    const SizedBox(height: 8),
+    Row(children: [
+      const Expanded(child: _ShowcaseHeading('LIVE FIELD STATUS', 'Staff location updates')),
+      TextButton(onPressed: () => onNavigate('attendance'), child: const Text('History', style: TextStyle(fontSize: 8))),
+    ]),
+    const _MiniTeamLine('Kunal Patel', 'Naroda · Last update 09:41 AM', 'GPS OK', NexusStyle.teal, 'KP'),
+    const _MiniTeamLine('Rohit Parmar', 'Nikol · Last update 09:37 AM', 'GPS OK', NexusStyle.blue, 'RP'),
+    const SizedBox(height: 7),
+    OutlinedButton.icon(onPressed: () => onNavigate('payments'), icon: const Icon(Icons.account_balance_wallet_rounded, size: 14), label: const Text('Staff collection summary', style: TextStyle(fontSize: 8))),
   ]));
 }
 
@@ -1631,8 +1655,8 @@ class _TaskProgressLine extends StatelessWidget {
 }
 
 class _FinanceShowcase extends StatelessWidget {
-  const _FinanceShowcase({required this.page, required this.onNavigate});
-  final String page; final ValueChanged<String> onNavigate;
+  const _FinanceShowcase({required this.page, required this.onNavigate, required this.onMessage});
+  final String page; final ValueChanged<String> onNavigate; final ValueChanged<String> onMessage;
   @override
   Widget build(BuildContext context) {
     final title = page == 'payments' ? 'Collections snapshot' : page == 'invoices' ? 'Billing & tax snapshot' : 'Monthly spending';
@@ -1663,6 +1687,30 @@ class _FinanceShowcase extends StatelessWidget {
       ]),
       const SizedBox(height: 5),
       const Text('Corrections keep a traceable history. Issued financial records use void or reversal workflows.', style: TextStyle(color: Color(0xFFC5C2D8), fontSize: 7, height: 1.35)),
+      if (page == 'payments') ...[
+        const SizedBox(height: 13),
+        const Divider(color: Color(0xFF555572)),
+        const SizedBox(height: 8),
+        const _ShowcaseHeading('CUSTOMER ACCOUNT', 'Transaction ledger'),
+        const SizedBox(height: 5),
+        const Text('Follow invoices, received payments and the running balance for an individual customer.', style: TextStyle(color: Color(0xFFC5C2D8), fontSize: 7.5, height: 1.4)),
+        Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => onMessage('Customer ledger detail preview.'), child: const Text('OPEN LEDGER', style: TextStyle(color: Color(0xFFD5D0FF), fontSize: 7)))),
+      ],
+      if (page == 'expenses') ...[
+        const SizedBox(height: 13),
+        const Divider(color: Color(0xFF555572)),
+        const SizedBox(height: 8),
+        const _ShowcaseHeading('STAFF PAYROLL', 'Monthly salary records'),
+        const SizedBox(height: 5),
+        const Row(children: [
+          _ShowcaseStat('15', 'STAFF PAID', NexusStyle.teal),
+          _ShowcaseStat('₹42K', 'THIS MONTH', NexusStyle.lime),
+          _ShowcaseStat('02', 'PENDING', NexusStyle.coral),
+        ]),
+        const SizedBox(height: 8),
+        const Text('Record amount, payment date, method and notes. Salary is also reflected in the expense ledger.', style: TextStyle(color: Color(0xFFC5C2D8), fontSize: 7.5, height: 1.4)),
+        OutlinedButton.icon(onPressed: () => onMessage('Salary record form preview: select staff, amount, payment date and method.'), icon: const Icon(Icons.payments_rounded, size: 13), label: const Text('Record staff salary', style: TextStyle(fontSize: 8)), style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Color(0xFF666784)))),
+      ],
     ]));
   }
 }
