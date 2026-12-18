@@ -2,23 +2,22 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 abstract final class NexusStyle {
-  // Editorial / industrial identity: warm stock, carbon ink, signal vermilion,
-  // electric cobalt and acid chartreuse. No default purple-gradient dashboard.
-  static const ink = Color(0xFF20211D);
-  static const muted = Color(0xFF77766D);
-  static const violet = Color(0xFF3158D8);
-  static const blue = Color(0xFF3158D8);
-  static const coral = Color(0xFFE64B35);
-  static const lime = Color(0xFFD7E85B);
-  static const teal = Color(0xFF237E78);
-  static const canvas = Color(0xFFF1EFE7);
-  static const navy = Color(0xFF20211D);
-  static const night = Color(0xFF171A18);
-  static const nightSurface = Color(0xFF252925);
-  static const lavender = Color(0xFFE5E9F8);
-  static const mint = Color(0xFFE6EBD0);
-  static const peach = Color(0xFFF8E2D9);
-  static const sky = Color(0xFFE1E8F4);
+  // Nexus Pulse: luminous orchid, vivid coral and glacier-cyan on soft porcelain.
+  static const ink = Color(0xFF1B1930);
+  static const muted = Color(0xFF858299);
+  static const violet = Color(0xFF7658F5);
+  static const blue = Color(0xFF54A8F4);
+  static const coral = Color(0xFFFF6E78);
+  static const lime = Color(0xFFFFC66D);
+  static const teal = Color(0xFF28B9CC);
+  static const canvas = Color(0xFFF5F3FA);
+  static const navy = Color(0xFF211B42);
+  static const night = Color(0xFF12111F);
+  static const nightSurface = Color(0xFF211F34);
+  static const lavender = Color(0xFFECE7FF);
+  static const mint = Color(0xFFDDF5F7);
+  static const peach = Color(0xFFFFE7E9);
+  static const sky = Color(0xFFE5F1FF);
 }
 
 class NexusApp extends StatefulWidget {
@@ -32,40 +31,53 @@ class _NexusAppState extends State<NexusApp> {
 
   ThemeData _theme(Brightness brightness) {
     final dark = brightness == Brightness.dark;
-    final scheme = ColorScheme.fromSeed(seedColor: NexusStyle.coral, brightness: brightness)
-        .copyWith(primary: NexusStyle.coral, secondary: NexusStyle.violet, surface: dark ? NexusStyle.nightSurface : const Color(0xFFFAF9F4));
+    final surface = dark ? NexusStyle.nightSurface : Colors.white;
+    final scheme = ColorScheme.fromSeed(seedColor: NexusStyle.violet, brightness: brightness)
+        .copyWith(primary: NexusStyle.violet, onPrimary: Colors.white, secondary: NexusStyle.teal, tertiary: NexusStyle.coral, surface: surface, onSurface: dark ? const Color(0xFFF6F3FF) : NexusStyle.ink);
+    final line = dark ? const Color(0xFF39364E) : const Color(0xFFE9E5F1);
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: dark ? NexusStyle.night : NexusStyle.canvas,
-      dividerColor: dark ? Colors.white24 : const Color(0xFFD7D3C8),
-      splashFactory: InkRipple.splashFactory,
+      dividerColor: line,
+      splashFactory: InkSparkle.splashFactory,
       textTheme: ThemeData(brightness: brightness).textTheme.apply(
-        bodyColor: dark ? const Color(0xFFF1EFE7) : NexusStyle.ink,
-        displayColor: dark ? const Color(0xFFF1EFE7) : NexusStyle.ink,
+        bodyColor: dark ? const Color(0xFFF6F3FF) : NexusStyle.ink,
+        displayColor: dark ? const Color(0xFFF6F3FF) : NexusStyle.ink,
         fontFamily: 'sans-serif',
       ),
+      cardTheme: CardThemeData(color: surface, elevation: 0, margin: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: line))),
       navigationBarTheme: NavigationBarThemeData(
-        height: 70,
-        backgroundColor: dark ? NexusStyle.nightSurface : Colors.white,
-        indicatorColor: dark ? NexusStyle.lime.withValues(alpha: .18) : NexusStyle.lime,
-        labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
-          fontSize: 10,
-          fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600,
-        )),
+        height: 70, backgroundColor: surface,
+        indicatorColor: dark ? NexusStyle.violet.withValues(alpha: .25) : NexusStyle.lavender,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(fontSize: 10, fontWeight: states.contains(WidgetState.selected) ? FontWeight.w900 : FontWeight.w600)),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: dark ? const Color(0xFF222E45) : Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+        fillColor: dark ? const Color(0xFF2A273F) : const Color(0xFFF8F7FC),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         hintStyle: const TextStyle(color: NexusStyle.muted, fontSize: 12),
-        border: const OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide(color: Color(0xFFBDB9AD))),
-        enabledBorder: const OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide(color: Color(0xFFBDB9AD))),
-        focusedBorder: const OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide(color: NexusStyle.coral, width: 1.5)),
+        prefixIconColor: NexusStyle.violet,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: line)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: line)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: NexusStyle.violet, width: 1.6)),
+      ),
+      filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(
+        backgroundColor: NexusStyle.violet, foregroundColor: Colors.white, minimumSize: const Size(48, 50), elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w900),
+      )),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: dark ? const Color(0xFF34314D) : NexusStyle.ink,
+        contentTextStyle: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
   }
+
+
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -134,70 +146,72 @@ class _NexusSignInState extends State<NexusSignIn> {
   bool remember = true;
 
   @override
-  void dispose() {
-    user.dispose();
-    password.dispose();
-    super.dispose();
-  }
+  void dispose() { user.dispose(); password.dispose(); super.dispose(); }
 
   void _enter() {
     final name = user.text.trim();
-    if (name.isEmpty) {
-      _toast(context, 'Enter your preview account name.');
-      return;
-    }
+    if (name.isEmpty) { _toast(context, 'Enter your preview account name.'); return; }
     widget.onEnter(name, role);
   }
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final foreground = _ink(context);
     return Scaffold(
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(23, 19, 23, 22),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight - 41),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(children: [
-                    const NexusMark(size: 45),
-                    const SizedBox(width: 11),
-                    Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('K&B NEXUS', style: TextStyle(color: _ink(context), fontWeight: FontWeight.w900, fontSize: 14, letterSpacing: 1.1)),
-                      const Text('MANAGEMENT COMMAND', style: TextStyle(color: NexusStyle.muted, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1.3)),
-                    ]),
-                    const Spacer(),
-                    IconButton(
-                      tooltip: 'Preview information',
-                      onPressed: () => _toast(context, 'This is a local design preview, not a real sign-in.'),
-                      icon: const Icon(Icons.info_outline_rounded),
-                    ),
+        child: LayoutBuilder(builder: (context, constraints) => SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(21, 15, 21, 22),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight - 37),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const NexusMark(size: 46),
+                const SizedBox(width: 11),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('K&B MANAGEMENT NEXUS', style: TextStyle(color: foreground, fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: .55)),
+                  const SizedBox(height: 3),
+                  const Text('ONE WORKSPACE · EVERY CONNECTION', style: TextStyle(color: NexusStyle.muted, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1)),
+                ])),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  decoration: BoxDecoration(color: dark ? const Color(0xFF302A4D) : NexusStyle.lavender, borderRadius: BorderRadius.circular(30)),
+                  child: const Row(children: [
+                    Icon(Icons.circle, color: NexusStyle.teal, size: 7),
+                    SizedBox(width: 5),
+                    Text('DESIGN LAB', style: TextStyle(color: NexusStyle.violet, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: .5)),
                   ]),
-                  const SizedBox(height: 24),
-                  const _LoginVisual(),
-                  const SizedBox(height: 25),
-                  Text('Everything,\nin its right place.', style: TextStyle(color: _ink(context), fontSize: 34, height: 1.02, letterSpacing: -1.7, fontWeight: FontWeight.w900)),
-                  const SizedBox(height: 8),
-                  const Text('A clearer command centre for K&B NET SERVICE.', style: TextStyle(color: NexusStyle.muted, fontSize: 12)),
-                  const SizedBox(height: 22),
-                  const _FieldCaption('WORKSPACE ACCESS'),
+                ),
+              ]),
+              const SizedBox(height: 22),
+              const _LoginVisual(),
+              const SizedBox(height: 23),
+              Text('Your operation,', style: TextStyle(color: foreground, fontSize: 31, height: 1.0, letterSpacing: -1.6, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 2),
+              const Text('in sync.', style: TextStyle(color: NexusStyle.violet, fontSize: 34, height: 1.0, letterSpacing: -1.7, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 8),
+              const Text('A smarter command space for K&B NET SERVICE.', style: TextStyle(color: NexusStyle.muted, fontSize: 11.5)),
+              const SizedBox(height: 19),
+              Container(
+                padding: const EdgeInsets.fromLTRB(15, 16, 15, 13),
+                decoration: BoxDecoration(
+                  color: dark ? NexusStyle.nightSurface : Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: dark ? const Color(0xFF39364E) : const Color(0xFFE9E5F1)),
+                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: dark ? .12 : .045), blurRadius: 24, offset: const Offset(0, 10))],
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const _FieldCaption('CHOOSE YOUR WORKSPACE ROLE'),
                   const SizedBox(height: 9),
                   Row(children: [
-                    _RoleChoice(title: 'Administrator', detail: 'Full control', icon: Icons.shield_rounded, selected: role == 'admin', onTap: () => setState(() => role = 'admin')),
-                    const SizedBox(width: 10),
+                    _RoleChoice(title: 'Administrator', detail: 'Full workspace', icon: Icons.shield_rounded, selected: role == 'admin', onTap: () => setState(() => role = 'admin')),
+                    const SizedBox(width: 9),
                     _RoleChoice(title: 'Staff member', detail: 'Daily operations', icon: Icons.badge_rounded, selected: role == 'staff', onTap: () => setState(() => role = 'staff')),
                   ]),
-                  const SizedBox(height: 17),
+                  const SizedBox(height: 16),
                   const _FieldCaption('ACCOUNT NAME'),
                   const SizedBox(height: 7),
-                  TextField(
-                    controller: user,
-                    textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(prefixIcon: Icon(Icons.person_outline, color: NexusStyle.coral), hintText: 'Your K&B account name'),
-                  ),
+                  TextField(controller: user, textInputAction: TextInputAction.next, decoration: const InputDecoration(prefixIcon: Icon(Icons.person_outline_rounded), hintText: 'Your K&B account name')),
                   const SizedBox(height: 13),
                   const _FieldCaption('PASSWORD'),
                   const SizedBox(height: 7),
@@ -206,52 +220,47 @@ class _NexusSignInState extends State<NexusSignIn> {
                     obscureText: !visible,
                     onSubmitted: (_) => _enter(),
                     decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.lock_outline, color: NexusStyle.coral),
+                      prefixIcon: const Icon(Icons.lock_outline_rounded),
                       hintText: 'Preview only — no password required',
                       suffixIcon: IconButton(onPressed: () => setState(() => visible = !visible), icon: Icon(visible ? Icons.visibility_off_rounded : Icons.visibility_rounded)),
                     ),
                   ),
                   Row(children: [
-                    Checkbox(value: remember, activeColor: NexusStyle.coral, visualDensity: VisualDensity.compact, onChanged: (value) => setState(() => remember = value ?? false)),
-                    const Expanded(child: Text('Remember this device', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: NexusStyle.muted, fontSize: 10))),
+                    Checkbox(value: remember, activeColor: NexusStyle.violet, visualDensity: VisualDensity.compact, onChanged: (value) => setState(() => remember = value ?? false)),
+                    const Expanded(child: Text('Remember this device', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: NexusStyle.muted, fontSize: 9))),
                     TextButton(
-                      style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 4)),
+                      style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 3)),
                       onPressed: () => _toast(context, 'Account recovery will be connected after design approval.'),
-                      child: const Text('Account help', style: TextStyle(fontSize: 10)),
+                      child: const Text('Account help', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800)),
                     ),
                   ]),
-                  const SizedBox(height: 7),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 54,
-                    child: FilledButton(
-                      key: const ValueKey('enter-workspace'),
-                      onPressed: _enter,
-                      style: FilledButton.styleFrom(backgroundColor: NexusStyle.coral, foregroundColor: Colors.white, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero), elevation: 0),
-                      child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Text('Open demo workspace', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
-                        SizedBox(width: 10),
-                        Icon(Icons.arrow_forward_rounded, size: 17),
-                      ]),
-                    ),
-                  ),
-                  const SizedBox(height: 13),
+                  const SizedBox(height: 6),
+                  SizedBox(width: double.infinity, height: 53, child: FilledButton(
+                    key: const ValueKey('enter-workspace'),
+                    onPressed: _enter,
+                    child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Text('Enter workspace', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
+                      SizedBox(width: 9),
+                      Icon(Icons.arrow_forward_rounded, size: 17),
+                    ]),
+                  )),
+                  const SizedBox(height: 12),
                   Container(
-                    padding: const EdgeInsets.all(11),
-                    decoration: BoxDecoration(color: dark ? const Color(0xFF30362F) : const Color(0xFFE4E6D8), border: Border(left: BorderSide(color: NexusStyle.teal, width: 3))),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(color: dark ? const Color(0xFF2B2940) : const Color(0xFFF2F0FF), borderRadius: BorderRadius.circular(14)),
                     child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Icon(Icons.info_outline_rounded, color: NexusStyle.violet, size: 15),
                       SizedBox(width: 8),
-                      Expanded(child: Text('DESIGN PREVIEW ONLY  ·  Sample records are used. This screen does not authenticate a real K&B account or connect to live services.', style: TextStyle(color: NexusStyle.muted, fontSize: 8.5, height: 1.45, fontWeight: FontWeight.w700))),
+                      Expanded(child: Text('DESIGN PREVIEW ONLY · Sample records are used. This screen does not authenticate a real account or connect to live services.', style: TextStyle(color: NexusStyle.muted, fontSize: 8, height: 1.45, fontWeight: FontWeight.w700))),
                     ]),
                   ),
-                  const SizedBox(height: 17),
-                  const Center(child: Text('K&B NET SERVICE  ·  © 2026', style: TextStyle(color: NexusStyle.muted, fontSize: 8, letterSpacing: 1.2, fontWeight: FontWeight.w800))),
-                ],
+                ]),
               ),
-            ),
+              const SizedBox(height: 16),
+              const Center(child: Text('K&B NET SERVICE  ·  © 2026', style: TextStyle(color: NexusStyle.muted, fontSize: 8, letterSpacing: 1.1, fontWeight: FontWeight.w800))),
+            ]),
           ),
-        ),
+        )),
       ),
     );
   }
@@ -260,31 +269,32 @@ class _NexusSignInState extends State<NexusSignIn> {
 class _LoginVisual extends StatelessWidget {
   const _LoginVisual();
   @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      height: 146,
-      width: double.infinity,
-      clipBehavior: Clip.hardEdge,
-      decoration: BoxDecoration(color: dark ? const Color(0xFF30362F) : const Color(0xFF252821)),
-      child: Stack(children: [
-        Positioned.fill(child: CustomPaint(painter: _OrbitPainter())),
-        const Positioned(left: 17, top: 16, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('K&B / OPERATIONS SYSTEM', style: TextStyle(color: NexusStyle.lime, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1.3)),
-          SizedBox(height: 9),
-          Text('People. Service.\\nConnected.', style: TextStyle(color: Colors.white, fontSize: 24, height: 1.0, letterSpacing: -1.1, fontWeight: FontWeight.w900)),
-          SizedBox(height: 7),
-          Text('ONE NETWORK. ONE SOURCE OF TRUTH.', style: TextStyle(color: Colors.white70, fontSize: 6.5, letterSpacing: .9)),
-        ])),
-        Positioned(right: 13, bottom: 13, child: Container(
-          width: 55, height: 55,
-          decoration: BoxDecoration(border: Border.all(color: NexusStyle.lime, width: 1.4)),
-          child: const Center(child: Text('K&B', style: TextStyle(color: NexusStyle.lime, fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: -1))),
-        )),
-        Positioned(right: 14, top: 13, child: Text('N° 01', style: TextStyle(color: Colors.white.withValues(alpha: .55), fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1))),
-      ]),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    height: 164,
+    width: double.infinity,
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(25),
+      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF211A42), Color(0xFF5944C8), Color(0xFFDB617D)]),
+      boxShadow: [BoxShadow(color: NexusStyle.violet.withValues(alpha: .22), blurRadius: 25, offset: const Offset(0, 12))],
+    ),
+    child: Stack(children: [
+      Positioned.fill(child: CustomPaint(painter: _OrbitPainter())),
+      const Positioned(left: 18, top: 17, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('K&B / OPERATIONS NETWORK', style: TextStyle(color: Color(0xFFFFD78F), fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1.35)),
+        SizedBox(height: 9),
+        Text('People. Plans.\nPossibilities.', style: TextStyle(color: Colors.white, fontSize: 24, height: 1.0, letterSpacing: -1.1, fontWeight: FontWeight.w900)),
+        SizedBox(height: 8),
+        Text('ONE CONNECTED BUSINESS, BEAUTIFULLY ORGANISED.', style: TextStyle(color: Colors.white70, fontSize: 6.2, letterSpacing: .6, fontWeight: FontWeight.w800)),
+      ])),
+      Positioned(right: 15, bottom: 14, child: Container(
+        width: 66, height: 66,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .10), border: Border.all(color: Colors.white.withValues(alpha: .35), width: 1.2)),
+        child: const Center(child: NexusMark(size: 38)),
+      )),
+      Positioned(right: 16, top: 14, child: Text('N° 01  /  K&B', style: TextStyle(color: Colors.white.withValues(alpha: .65), fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: .8))),
+    ]),
+  );
 }
 
 class _OrbitPainter extends CustomPainter {
@@ -318,21 +328,23 @@ class _RoleChoice extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Expanded(
     child: Material(
-      color: selected ? NexusStyle.lime.withValues(alpha: .22) : Theme.of(context).colorScheme.surface,
+      color: selected ? NexusStyle.violet.withValues(alpha: .09) : Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(15),
       child: InkWell(
         onTap: onTap,
+        borderRadius: BorderRadius.circular(15),
         child: Container(
-          padding: const EdgeInsets.all(11),
-          decoration: BoxDecoration(border: Border.all(color: selected ? NexusStyle.coral : Theme.of(context).dividerColor, width: selected ? 1.5 : 1)),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 10),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(15), border: Border.all(color: selected ? NexusStyle.violet : Theme.of(context).dividerColor, width: selected ? 1.5 : 1)),
           child: Row(children: [
-            Icon(icon, color: selected ? NexusStyle.coral : NexusStyle.muted, size: 19),
-            const SizedBox(width: 8),
+            Icon(icon, color: selected ? NexusStyle.violet : NexusStyle.muted, size: 18),
+            const SizedBox(width: 7),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: selected ? NexusStyle.coral : _ink(context), fontSize: 9, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 3),
-              Text(detail, style: const TextStyle(color: NexusStyle.muted, fontSize: 7.5)),
+              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: selected ? NexusStyle.violet : _ink(context), fontSize: 8.5, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 2),
+              Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: NexusStyle.muted, fontSize: 6.5)),
             ])),
-            if (selected) const Icon(Icons.check, color: NexusStyle.coral, size: 14),
+            if (selected) const Icon(Icons.check_circle_rounded, color: NexusStyle.violet, size: 14),
           ]),
         ),
       ),
@@ -348,8 +360,10 @@ class NexusMark extends StatelessWidget {
     width: size,
     height: size,
     decoration: BoxDecoration(
-      color: NexusStyle.ink,
-      border: Border.all(color: NexusStyle.lime, width: size * .035),
+      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF33246E), NexusStyle.violet, NexusStyle.coral]),
+      borderRadius: BorderRadius.circular(size * .31),
+      border: Border.all(color: Colors.white.withValues(alpha: .42), width: 1),
+      boxShadow: [BoxShadow(color: NexusStyle.violet.withValues(alpha: .24), blurRadius: size * .30, offset: Offset(0, size * .10))],
     ),
     child: CustomPaint(painter: _MarkPainter()),
   );
@@ -430,23 +444,15 @@ class _NexusWorkspaceState extends State<NexusWorkspace> {
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     builder: (sheetContext) => _FeatureMenu(
-      role: widget.role,
-      name: widget.name,
-      selected: page,
+      role: widget.role, name: widget.name, selected: page,
       onSelect: (id) { Navigator.pop(sheetContext); _select(id); },
       onSignOut: () { Navigator.pop(sheetContext); widget.onSignOut(); },
     ),
   );
 
   void _openSearch() => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Colors.transparent,
-    builder: (sheetContext) => _GlobalSearch(
-      role: widget.role,
-      onSelect: (id) { Navigator.pop(sheetContext); _select(id); },
-    ),
+    context: context, isScrollControlled: true, useSafeArea: true, backgroundColor: Colors.transparent,
+    builder: (sheetContext) => _GlobalSearch(role: widget.role, onSelect: (id) { Navigator.pop(sheetContext); _select(id); }),
   );
 
   @override
@@ -454,111 +460,134 @@ class _NexusWorkspaceState extends State<NexusWorkspace> {
     const navItems = ['home', 'customers', 'tasks', 'payments'];
     final navIndex = navItems.indexOf(page);
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Column(children: [
-          _NexusTopBar(
-            name: widget.name,
-            role: widget.role,
-            onMenu: _openMenu,
-            onSearch: _openSearch,
-            onNotifications: () => _select('notifications'),
-            onTheme: widget.onTheme,
+      body: SafeArea(bottom: false, child: Column(children: [
+        _NexusTopBar(name: widget.name, role: widget.role, onSearch: _openSearch, onNotifications: () => _select('notifications'), onTheme: widget.onTheme),
+        Expanded(child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 320),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: SlideTransition(position: Tween<Offset>(begin: const Offset(.025, .012), end: Offset.zero).animate(animation), child: child),
           ),
-          Expanded(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 260),
-              switchInCurve: Curves.easeOutCubic,
-              transitionBuilder: (child, animation) => FadeTransition(
-                opacity: animation,
-                child: SlideTransition(position: Tween<Offset>(begin: const Offset(.018, 0), end: Offset.zero).animate(animation), child: child),
-              ),
-              child: page == 'home'
-                ? NexusDashboard(
-                    key: const ValueKey('home'),
-                    name: widget.name,
-                    onNavigate: _select,
-                    onMenu: _openMenu,
-                    onAssistant: () => _select('assistant'),
-                  )
-                : NexusModulePage(key: ValueKey(page), page: page, role: widget.role, onMenu: _openMenu, onNavigate: _select),
-            ),
-          ),
-        ]),
+          child: page == 'home'
+            ? NexusDashboard(key: const ValueKey('home'), name: widget.name, onNavigate: _select, onMenu: _openMenu, onAssistant: () => _select('assistant'))
+            : NexusModulePage(key: ValueKey(page), page: page, role: widget.role, onMenu: _openMenu, onNavigate: _select),
+        )),
+      ])),
+      bottomNavigationBar: _NexusBottomNavigation(
+        selected: page,
+        onTap: (index) { if (index == 4) { _openMenu(); } else { _select(navItems[index]); } },
+        activeIndex: navIndex < 0 ? 4 : navIndex,
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: navIndex < 0 ? 4 : navIndex,
-        onDestinationSelected: (index) {
-          if (index == 4) { _openMenu(); } else { _select(navItems[index]); }
-        },
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.people_alt_outlined), selectedIcon: Icon(Icons.people_alt_rounded), label: 'Customers'),
-          NavigationDestination(icon: Icon(Icons.task_alt_outlined), selectedIcon: Icon(Icons.task_alt_rounded), label: 'Work'),
-          NavigationDestination(icon: Icon(Icons.payments_outlined), selectedIcon: Icon(Icons.payments_rounded), label: 'Finance'),
-          NavigationDestination(icon: Icon(Icons.apps_rounded), label: 'More'),
-        ],
-      ),
-      floatingActionButton: page == 'home'
-        ? FloatingActionButton.extended(
-            key: const ValueKey('nexus-ai-shortcut'),
-            onPressed: () => _select('assistant'),
-            backgroundColor: NexusStyle.violet,
-            foregroundColor: Colors.white,
-            elevation: 3,
-            icon: const Icon(Icons.auto_awesome_rounded, size: 17),
-            label: const Text('Nexus AI', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 10)),
-          )
-        : null,
     );
   }
 }
 
 class _NexusTopBar extends StatelessWidget {
-  const _NexusTopBar({required this.name, required this.role, required this.onMenu, required this.onSearch, required this.onNotifications, required this.onTheme});
+  const _NexusTopBar({required this.name, required this.role, required this.onSearch, required this.onNotifications, required this.onTheme});
   final String name, role;
-  final VoidCallback onMenu, onSearch, onNotifications, onTheme;
+  final VoidCallback onSearch, onNotifications, onTheme;
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final line = dark ? Colors.white24 : const Color(0xFFD4D0C4);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(13, 7, 13, 8),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: line))),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(17, 8, 15, 9),
       child: Row(children: [
-        IconButton(
-          key: const ValueKey('nexus-menu-button'),
-          tooltip: 'Open app menu',
-          onPressed: onMenu,
-          style: IconButton.styleFrom(fixedSize: const Size(35, 35), padding: EdgeInsets.zero, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero, side: BorderSide(color: Color(0xFF9C988D)))),
-          icon: const Icon(Icons.menu, size: 18),
-        ),
-        const SizedBox(width: 8),
-        const NexusMark(size: 31),
-        const SizedBox(width: 8),
+        const NexusMark(size: 39),
+        const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('K&B / NEXUS', style: TextStyle(color: _ink(context), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.15)),
-          Text(role == 'admin' ? 'MANAGEMENT OFFICE' : 'FIELD TEAM', style: const TextStyle(color: NexusStyle.muted, fontSize: 6.2, fontWeight: FontWeight.w900, letterSpacing: .85)),
+          Text('K&B NEXUS', style: TextStyle(color: _ink(context), fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: .9)),
+          const SizedBox(height: 2),
+          Row(children: [
+            Container(width: 6, height: 6, decoration: const BoxDecoration(color: NexusStyle.teal, shape: BoxShape.circle)),
+            const SizedBox(width: 5),
+            Text(role == 'admin' ? 'MANAGEMENT OFFICE' : 'FIELD WORKSPACE', style: const TextStyle(color: NexusStyle.muted, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: .75)),
+          ]),
         ])),
-        _RoundAction(icon: Icons.search, tooltip: 'Search records', onTap: onSearch),
-        _RoundAction(icon: Theme.of(context).brightness == Brightness.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined, tooltip: 'Switch appearance', onTap: onTheme),
-        _RoundAction(icon: Icons.notifications_none, tooltip: 'Notifications', onTap: onNotifications),
+        _TopAction(icon: Icons.search_rounded, tooltip: 'Search records', onTap: onSearch),
+        const SizedBox(width: 5),
+        _TopAction(icon: dark ? Icons.light_mode_rounded : Icons.dark_mode_rounded, tooltip: 'Switch appearance', onTap: onTheme),
+        const SizedBox(width: 5),
+        _TopAction(icon: Icons.notifications_none_rounded, tooltip: 'Notifications', onTap: onNotifications),
       ]),
     );
   }
 }
 
-class _RoundAction extends StatelessWidget {
-  const _RoundAction({required this.icon, required this.tooltip, required this.onTap});
+class _TopAction extends StatelessWidget {
+  const _TopAction({required this.icon, required this.tooltip, required this.onTap});
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: tooltip,
-    onPressed: onTap,
-    style: IconButton.styleFrom(minimumSize: Size.zero, fixedSize: const Size(29, 32), padding: EdgeInsets.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap, visualDensity: VisualDensity.compact, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero)),
-    icon: Icon(icon, size: 17, color: _ink(context)),
+  Widget build(BuildContext context) => Container(
+    width: 35, height: 35,
+    decoration: BoxDecoration(
+      color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2A273F) : Colors.white,
+      borderRadius: BorderRadius.circular(13), border: Border.all(color: Theme.of(context).dividerColor),
+    ),
+    child: IconButton(tooltip: tooltip, onPressed: onTap, padding: EdgeInsets.zero, icon: Icon(icon, size: 17, color: _ink(context))),
+  );
+}
+
+class _NexusBottomNavigation extends StatelessWidget {
+  const _NexusBottomNavigation({required this.selected, required this.onTap, required this.activeIndex});
+  final String selected;
+  final ValueChanged<int> onTap;
+  final int activeIndex;
+  static const items = <({String label, IconData icon, IconData active})>[
+    (label: 'Home', icon: Icons.home_outlined, active: Icons.home_rounded),
+    (label: 'Customers', icon: Icons.people_alt_outlined, active: Icons.people_alt_rounded),
+    (label: 'Work', icon: Icons.checklist_rounded, active: Icons.task_alt_rounded),
+    (label: 'Finance', icon: Icons.account_balance_wallet_outlined, active: Icons.account_balance_wallet_rounded),
+    (label: 'More', icon: Icons.apps_outlined, active: Icons.apps_rounded),
+  ];
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return SafeArea(top: false, child: Container(
+      margin: const EdgeInsets.fromLTRB(12, 4, 12, 9),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF242139) : const Color(0xFF211D3B),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withValues(alpha: .10)),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: dark ? .28 : .13), blurRadius: 22, offset: const Offset(0, 8))],
+      ),
+      child: Row(children: [
+        for (var i = 0; i < items.length; i++)
+          Expanded(child: _BottomNavItem(label: items[i].label, icon: activeIndex == i ? items[i].active : items[i].icon, selected: activeIndex == i, onTap: () => onTap(i))),
+      ]),
+    ));
+  }
+}
+
+class _BottomNavItem extends StatelessWidget {
+  const _BottomNavItem({required this.label, required this.icon, required this.selected, required this.onTap});
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => InkWell(
+    borderRadius: BorderRadius.circular(18), onTap: onTap,
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
+      padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+      decoration: BoxDecoration(color: selected ? Colors.white.withValues(alpha: .13) : Colors.transparent, borderRadius: BorderRadius.circular(17)),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 240),
+          width: 32, height: 29,
+          decoration: BoxDecoration(gradient: selected ? const LinearGradient(colors: [NexusStyle.violet, Color(0xFFAD73FF)]) : null, borderRadius: BorderRadius.circular(11)),
+          child: Icon(icon, color: selected ? Colors.white : Colors.white70, size: 17),
+        ),
+        const SizedBox(height: 3),
+        Text(label, maxLines: 1, style: TextStyle(color: selected ? Colors.white : Colors.white60, fontSize: 7.2, fontWeight: selected ? FontWeight.w900 : FontWeight.w600)),
+      ]),
+    ),
   );
 }
 
@@ -567,336 +596,393 @@ class NexusDashboard extends StatelessWidget {
   final String name;
   final ValueChanged<String> onNavigate;
   final VoidCallback onMenu, onAssistant;
-
   @override
   Widget build(BuildContext context) {
-    final firstName = name.trim().split(RegExp(r'\s+')).first;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? const Color(0xFFF1EFE7) : NexusStyle.ink;
-    final paper = dark ? const Color(0xFF252925) : const Color(0xFFFAF9F4);
-    final rule = dark ? Colors.white24 : const Color(0xFFD4D0C4);
+    final firstName = name.trim().split(RegExp(r'\\s+')).first;
+    final now = DateTime.now();
+    final greeting = now.hour < 12 ? 'Good morning' : now.hour < 17 ? 'Good afternoon' : 'Good evening';
+    final day = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'][now.weekday - 1];
+    const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
     return ListView(
       key: const PageStorageKey('nexus-dashboard'),
-      padding: const EdgeInsets.fromLTRB(18, 14, 18, 112),
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
       children: [
         Row(children: [
-          const Text('K&B / FIELD NOTES', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.6, color: NexusStyle.coral)),
-          const Spacer(),
-          Flexible(child: Text('17 DEC 2026 / AHMEDABAD', maxLines: 1, textAlign: TextAlign.right, overflow: TextOverflow.ellipsis, style: TextStyle(color: NexusStyle.muted, fontSize: 6.2, fontWeight: FontWeight.w800, letterSpacing: .45))),
-        ]),
-        const SizedBox(height: 15),
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Let’s move business forward.', style: TextStyle(color: ink, fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: .1)),
-            const SizedBox(height: 4),
-            Text('Operations,', style: TextStyle(color: ink, fontSize: 31, height: .98, fontWeight: FontWeight.w900, letterSpacing: -1.6)),
-            Text('in clear view.', style: TextStyle(color: NexusStyle.coral, fontSize: 31, height: .98, fontWeight: FontWeight.w900, letterSpacing: -1.6)),
+            Text('$day, ${now.day} ${months[now.month - 1]}  /  AHMEDABAD', style: const TextStyle(color: NexusStyle.muted, fontSize: 7.4, fontWeight: FontWeight.w900, letterSpacing: .9)),
             const SizedBox(height: 7),
-            Text('Good afternoon, $firstName  /  ADMINISTRATOR', style: const TextStyle(color: NexusStyle.muted, fontSize: 7.5, fontWeight: FontWeight.w800, letterSpacing: .5)),
+            Text('$greeting, $firstName', style: TextStyle(color: _ink(context), fontSize: 22, height: 1.05, fontWeight: FontWeight.w900, letterSpacing: -.8)),
+            const SizedBox(height: 4),
+            const Text('Here is your business at a glance.', style: TextStyle(color: NexusStyle.muted, fontSize: 10)),
           ])),
           InkWell(
-            key: const ValueKey('dashboard-profile'),
-            onTap: onMenu,
+            key: const ValueKey('dashboard-profile'), onTap: onMenu, borderRadius: BorderRadius.circular(20),
             child: Container(
-              width: 43, height: 43,
-              decoration: BoxDecoration(color: NexusStyle.lime, border: Border.all(color: ink, width: 1.2)),
+              width: 47, height: 47,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [NexusStyle.violet, NexusStyle.coral]),
+                borderRadius: BorderRadius.circular(17),
+                boxShadow: [BoxShadow(color: NexusStyle.violet.withValues(alpha: .22), blurRadius: 14, offset: const Offset(0, 6))],
+              ),
               alignment: Alignment.center,
-              child: Text(_initials(firstName), style: const TextStyle(color: NexusStyle.ink, fontSize: 13, fontWeight: FontWeight.w900)),
+              child: Text(_initials(firstName), style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900)),
             ),
           ),
         ]),
         const SizedBox(height: 18),
-        _EditorialNetworkPanel(onTap: () => onNavigate('data')),
-        const SizedBox(height: 21),
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text('01', style: TextStyle(color: NexusStyle.coral, fontSize: 10, fontWeight: FontWeight.w900)),
-          const SizedBox(width: 8),
-          Expanded(child: Text('THE BUSINESS AT A GLANCE', style: TextStyle(color: ink, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.2))),
-          Text('INSIGHTS  ↗', style: TextStyle(color: NexusStyle.violet, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: .5)),
+        _PulseHero(onTap: () => onNavigate('data')),
+        const SizedBox(height: 20),
+        const _PulseSectionHeading(title: 'Business pulse', detail: 'TODAY'),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: _PulseStat(value: '1,284', label: 'Customers', trend: '+18 this month', icon: Icons.people_alt_rounded, tone: NexusStyle.violet)),
+          const SizedBox(width: 9),
+          Expanded(child: _PulseStat(value: '₹18.4k', label: 'Collected', trend: 'Today · demo', icon: Icons.currency_rupee_rounded, tone: NexusStyle.coral)),
+          const SizedBox(width: 9),
+          Expanded(child: _PulseStat(value: '06', label: 'On duty', trend: '1 review pending', icon: Icons.groups_rounded, tone: NexusStyle.teal)),
         ]),
-        const SizedBox(height: 9),
-        Container(
-          decoration: BoxDecoration(color: paper, border: Border.all(color: rule)),
+        const SizedBox(height: 22),
+        Row(children: [
+          const Expanded(child: _PulseSectionHeading(title: 'Quick actions', detail: 'SHORTCUTS')),
+          TextButton(onPressed: onMenu, child: const Text('All tools  ›', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900))),
+        ]),
+        const SizedBox(height: 7),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
           child: Row(children: [
-            const Expanded(child: _EditorialMetric(value: '1,284', label: 'CUSTOMERS', note: '+18 THIS MONTH', marker: 'A')),
-            Container(width: 1, height: 76, color: rule),
-            const Expanded(child: _EditorialMetric(value: '1,172', label: 'CONNECTED', note: '91.3% ACTIVE', marker: 'B')),
-            Container(width: 1, height: 76, color: rule),
-            const Expanded(child: _EditorialMetric(value: '₹18.4k', label: 'COLLECTED', note: 'TODAY · DEMO', marker: 'C')),
+            _PulseQuickAction(title: 'Customer', subtitle: 'Add / search', icon: Icons.person_add_alt_1_rounded, tone: NexusStyle.violet, onTap: () => onNavigate('customers')),
+            _PulseQuickAction(title: 'Team', subtitle: 'Staff & shifts', icon: Icons.groups_rounded, tone: NexusStyle.teal, onTap: () => onNavigate('staff')),
+            _PulseQuickAction(title: 'Invoice', subtitle: 'Billing', icon: Icons.receipt_long_rounded, tone: NexusStyle.coral, onTap: () => onNavigate('invoices')),
+            _PulseQuickAction(title: 'AI assistant', subtitle: 'Get help', icon: Icons.auto_awesome_rounded, tone: const Color(0xFFCB75D8), onTap: onAssistant),
+            _PulseQuickAction(title: 'Complaints', subtitle: 'Service desk', icon: Icons.support_agent_rounded, tone: NexusStyle.blue, onTap: () => onNavigate('complaints')),
           ]),
         ),
         const SizedBox(height: 22),
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text('02', style: TextStyle(color: NexusStyle.coral, fontSize: 10, fontWeight: FontWeight.w900)),
-          const SizedBox(width: 8),
-          Expanded(child: Text('DIRECT ACCESS', style: TextStyle(color: ink, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.2))),
-          GestureDetector(onTap: onMenu, child: Text('ALL MODULES  ↗', style: TextStyle(color: NexusStyle.violet, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: .5))),
+        Row(children: [
+          const Expanded(child: _PulseSectionHeading(title: 'Needs attention', detail: 'ACTION QUEUE')),
+          TextButton(onPressed: () => onNavigate('tasks'), child: const Text('Open queue  ›', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900))),
         ]),
         const SizedBox(height: 8),
-        _EditorialAction(index: '01', title: 'Add a customer', detail: 'CUSTOMER DIRECTORY', icon: Icons.person_add_alt_1, onTap: () => onNavigate('customers')),
-        _EditorialAction(index: '02', title: 'Manage the team', detail: 'STAFF & ATTENDANCE', icon: Icons.badge_outlined, onTap: () => onNavigate('staff')),
-        _EditorialAction(index: '03', title: 'Create an invoice', detail: 'BILLING & PAYMENTS', icon: Icons.receipt_long_outlined, onTap: () => onNavigate('invoices')),
-        _EditorialAction(index: '04', title: 'Ask Nexus AI', detail: 'OPERATIONS ASSISTANT', icon: Icons.auto_awesome_outlined, onTap: onAssistant),
-        const SizedBox(height: 22),
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text('03', style: TextStyle(color: NexusStyle.coral, fontSize: 10, fontWeight: FontWeight.w900)),
-          const SizedBox(width: 8),
-          Expanded(child: Text('COLLECTION RHYTHM', style: TextStyle(color: ink, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.2))),
-          Text('THIS WEEK', style: const TextStyle(color: NexusStyle.muted, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: .8)),
-        ]),
+        _PulseAttentionTile(number: '01', label: 'PAYMENT FOLLOW-UP', title: 'Amit Prajapati', detail: 'KB-2037  ·  Renewal overdue', value: '₹549', tone: NexusStyle.coral, onTap: () => onNavigate('payments')),
         const SizedBox(height: 8),
-        _EditorialCollection(onTap: () => onNavigate('payments')),
-        const SizedBox(height: 22),
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text('04', style: TextStyle(color: NexusStyle.coral, fontSize: 10, fontWeight: FontWeight.w900)),
-          const SizedBox(width: 8),
-          Expanded(child: Text('Needs your attention', style: TextStyle(color: ink, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.0))),
-          GestureDetector(onTap: () => onNavigate('tasks'), child: Text('VIEW QUEUE  ↗', style: TextStyle(color: NexusStyle.violet, fontSize: 7, fontWeight: FontWeight.w900))),
-        ]),
+        _PulseAttentionTile(number: '02', label: 'OPEN SERVICE TICKET', title: 'Mehul Parmar', detail: 'KB-2029  ·  Speed fluctuation', value: 'HIGH', tone: NexusStyle.violet, onTap: () => onNavigate('complaints')),
         const SizedBox(height: 8),
-        _EditorialPriority(number: '01', category: 'PAYMENT DUE', title: 'Payment follow-up', detail: 'Amit Prajapati  ·  KB-2037', value: '₹549', tone: NexusStyle.coral, onTap: () => onNavigate('payments')),
-        _EditorialPriority(number: '02', category: 'OPEN TICKET', title: 'Service complaint', detail: 'Mehul Parmar  ·  Speed fluctuation', value: 'HIGH', tone: NexusStyle.violet, onTap: () => onNavigate('complaints')),
-        _EditorialPriority(number: '03', category: 'UPCOMING', title: 'Installation visit', detail: 'Harsh Solanki  ·  Odhav', value: '10:00', tone: NexusStyle.teal, onTap: () => onNavigate('installations')),
-        const SizedBox(height: 18),
-        _EditorialTeam(onTap: () => onNavigate('attendance')),
-        const SizedBox(height: 16),
-        InkWell(
-          onTap: onAssistant,
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            color: NexusStyle.lime,
-            child: Row(children: [
-              const Text('AI /', style: TextStyle(color: NexusStyle.ink, fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: -1)),
-              const SizedBox(width: 11),
-              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('OPERATIONS CO-PILOT', style: TextStyle(color: NexusStyle.ink, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
-                SizedBox(height: 4),
-                Text('Make the next move clear.', style: TextStyle(color: NexusStyle.ink, fontSize: 12, fontWeight: FontWeight.w900)),
-              ])),
-              const Icon(Icons.arrow_outward, color: NexusStyle.ink, size: 19),
-            ]),
-          ),
-        ),
-        const SizedBox(height: 15),
-        Center(child: Text('K&B NET SERVICE  /  © 2026', style: TextStyle(color: NexusStyle.muted, fontSize: 7, fontWeight: FontWeight.w800, letterSpacing: 1.1))),
+        _PulseAttentionTile(number: '03', label: 'UPCOMING VISIT', title: 'Harsh Solanki', detail: 'Installation  ·  Odhav', value: '10:00', tone: NexusStyle.teal, onTap: () => onNavigate('installations')),
+        const SizedBox(height: 21),
+        const _PulseSectionHeading(title: 'Team in motion', detail: 'FIELD & OFFICE'),
+        const SizedBox(height: 9),
+        _PulseTeamPanel(onTap: () => onNavigate('attendance')),
+        const SizedBox(height: 21),
+        const _PulseSectionHeading(title: 'Collection rhythm', detail: 'THIS WEEK'),
+        const SizedBox(height: 9),
+        _PulseRevenuePanel(onTap: () => onNavigate('payments')),
+        const SizedBox(height: 20),
+        _PulseAssistantBanner(onTap: onAssistant),
+        const SizedBox(height: 14),
+        const _PreviewDisclaimer(),
+        const SizedBox(height: 8),
+        Center(child: Text('K&B NET SERVICE  /  © 2026', style: TextStyle(color: NexusStyle.muted.withValues(alpha: .8), fontSize: 7, fontWeight: FontWeight.w800, letterSpacing: 1))),
       ],
     );
   }
 }
 
-class _EditorialNetworkPanel extends StatelessWidget {
-  const _EditorialNetworkPanel({required this.onTap});
+class _PulseSectionHeading extends StatelessWidget {
+  const _PulseSectionHeading({required this.title, required this.detail});
+  final String title, detail;
+  @override
+  Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+    Expanded(child: Text(title, style: TextStyle(color: _ink(context), fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: -.35))),
+    Text(detail, style: const TextStyle(color: NexusStyle.muted, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: .9)),
+  ]);
+}
+
+class _PulseHero extends StatelessWidget {
+  const _PulseHero({required this.onTap});
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        height: 177,
-        clipBehavior: Clip.hardEdge,
-        decoration: BoxDecoration(color: dark ? const Color(0xFF343A32) : const Color(0xFF22251F)),
-        child: Stack(children: [
-          Positioned.fill(child: CustomPaint(painter: _EditorialMapPainter())),
-          Positioned(left: 14, top: 13, child: Text('NETWORK / 01', style: TextStyle(color: NexusStyle.lime, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1.4))),
-          Positioned(left: 14, top: 36, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
-            Text('1,172', style: TextStyle(color: Colors.white, fontSize: 39, height: 1, fontWeight: FontWeight.w900, letterSpacing: -1.8)),
-            SizedBox(height: 4),
-            Text('ACTIVE CONNECTIONS', style: TextStyle(color: Color(0xFFD7E85B), fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
-          ])),
-          Positioned(right: 13, top: 15, child: Container(width: 78, height: 78, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: NexusStyle.lime.withValues(alpha: .55), width: 1)), child: const Center(child: Text('91.3%', style: TextStyle(color: NexusStyle.lime, fontSize: 13, fontWeight: FontWeight.w900))))),
-          Positioned(left: 14, bottom: 12, right: 14, child: Row(children: [
-            const Text('SERVICE HEALTH', style: TextStyle(color: Colors.white60, fontSize: 6.5, fontWeight: FontWeight.w800, letterSpacing: 1)),
-            const Spacer(),
-            const Text('STABLE', style: TextStyle(color: NexusStyle.lime, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1)),
-            const SizedBox(width: 6),
-            const Icon(Icons.north_east, color: NexusStyle.lime, size: 12),
-          ])),
-        ]),
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap, borderRadius: BorderRadius.circular(27),
+    child: Container(
+      height: 205, clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(27),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF211A43), Color(0xFF5843C4), Color(0xFF8D55B9)]),
+        boxShadow: [BoxShadow(color: NexusStyle.violet.withValues(alpha: .24), blurRadius: 24, offset: const Offset(0, 12))],
       ),
-    );
-  }
-}
-
-class _EditorialMapPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final grid = Paint()..color = Colors.white.withValues(alpha: .08)..strokeWidth = .7;
-    for (var x = 0.0; x < size.width; x += 19) { canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid); }
-    for (var y = 0.0; y < size.height; y += 19) { canvas.drawLine(Offset(0, y), Offset(size.width, y), grid); }
-    final path = Path()
-      ..moveTo(size.width * .48, size.height * .75)
-      ..cubicTo(size.width * .56, size.height * .55, size.width * .61, size.height * .82, size.width * .70, size.height * .48)
-      ..cubicTo(size.width * .78, size.height * .22, size.width * .84, size.height * .7, size.width * .97, size.height * .29);
-    canvas.drawPath(path, Paint()..color = NexusStyle.coral..style = PaintingStyle.stroke..strokeWidth = 2.2);
-    for (final p in [Offset(size.width * .48, size.height * .75), Offset(size.width * .70, size.height * .48), Offset(size.width * .97, size.height * .29)]) {
-      canvas.drawRect(Rect.fromCenter(center: p, width: 6, height: 6), Paint()..color = NexusStyle.lime);
-    }
-  }
-  @override
-  bool shouldRepaint(covariant _EditorialMapPainter oldDelegate) => false;
-}
-
-class _EditorialMetric extends StatelessWidget {
-  const _EditorialMetric({required this.value, required this.label, required this.note, required this.marker});
-  final String value, label, note, marker;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(marker, style: const TextStyle(color: NexusStyle.coral, fontSize: 7, fontWeight: FontWeight.w900)),
-      const SizedBox(height: 7),
-      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, style: TextStyle(color: _ink(context), fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: -.8))),
-      const SizedBox(height: 4),
-      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _ink(context), fontSize: 6.2, fontWeight: FontWeight.w900, letterSpacing: .45)),
-      const SizedBox(height: 3),
-      Text(note, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: NexusStyle.muted, fontSize: 5.7, fontWeight: FontWeight.w700)),
-    ]),
+      child: Stack(children: [
+        Positioned.fill(child: CustomPaint(painter: _PulseHeroPainter())),
+        Positioned(left: 17, top: 17, child: Row(children: [
+          Container(width: 7, height: 7, decoration: const BoxDecoration(color: Color(0xFF8EF0E7), shape: BoxShape.circle)),
+          const SizedBox(width: 6),
+          const Text('NETWORK OVERVIEW', style: TextStyle(color: Colors.white70, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1.25)),
+        ])),
+        const Positioned(left: 17, top: 48, child: Text('1,172', style: TextStyle(color: Colors.white, fontSize: 43, height: 1, letterSpacing: -2.1, fontWeight: FontWeight.w900))),
+        const Positioned(left: 19, top: 96, child: Text('ACTIVE CONNECTIONS', style: TextStyle(color: Color(0xFFFFD28B), fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1))),
+        Positioned(left: 18, right: 18, bottom: 16, child: Row(children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: .13), borderRadius: BorderRadius.circular(30), border: Border.all(color: Colors.white.withValues(alpha: .18))),
+            child: const Row(children: [
+              Icon(Icons.wifi_rounded, color: Color(0xFF8EF0E7), size: 12),
+              SizedBox(width: 5),
+              Text('Service stable', style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.w800)),
+            ]),
+          ),
+          const Spacer(),
+          const Text('VIEW NETWORK', style: TextStyle(color: Colors.white70, fontSize: 6.5, fontWeight: FontWeight.w900, letterSpacing: .7)),
+          const SizedBox(width: 4),
+          const Icon(Icons.arrow_outward_rounded, color: Colors.white, size: 13),
+        ])),
+        Positioned(right: 16, top: 41, child: SizedBox(
+          width: 92, height: 92,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: .913), duration: const Duration(milliseconds: 1200), curve: Curves.easeOutCubic,
+            builder: (context, progress, child) => Stack(alignment: Alignment.center, children: [
+              SizedBox.expand(child: CircularProgressIndicator(value: progress, strokeWidth: 7, strokeCap: StrokeCap.round, backgroundColor: Colors.white.withValues(alpha: .16), valueColor: const AlwaysStoppedAnimation(Color(0xFFFFD28B)))),
+              Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('${(progress * 100).round()}%', style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: -.8)),
+                const Text('ONLINE', style: TextStyle(color: Colors.white70, fontSize: 6, fontWeight: FontWeight.w900, letterSpacing: .8)),
+              ]),
+            ]),
+          ),
+        )),
+      ]),
+    ),
   );
 }
 
-class _EditorialAction extends StatelessWidget {
-  const _EditorialAction({required this.index, required this.title, required this.detail, required this.icon, required this.onTap});
-  final String index, title, detail;
-  final IconData icon;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-        decoration: BoxDecoration(border: Border(top: BorderSide(color: dark ? Colors.white24 : const Color(0xFFD4D0C4)))),
-        child: Row(children: [
-          Text(index, style: const TextStyle(color: NexusStyle.coral, fontSize: 8, fontWeight: FontWeight.w900)),
-          const SizedBox(width: 12),
-          Icon(icon, color: _ink(context), size: 17),
-          const SizedBox(width: 12),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: TextStyle(color: _ink(context), fontSize: 10, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 2),
-            Text(detail, style: const TextStyle(color: NexusStyle.muted, fontSize: 6, fontWeight: FontWeight.w800, letterSpacing: .7)),
-          ])),
-          Icon(Icons.arrow_outward, color: NexusStyle.violet, size: 15),
-        ]),
-      ),
-    );
-  }
-}
-
-class _EditorialCollection extends StatelessWidget {
-  const _EditorialCollection({required this.onTap});
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(13, 13, 13, 10),
-        decoration: BoxDecoration(color: dark ? NexusStyle.nightSurface : const Color(0xFFFAF9F4), border: Border.all(color: dark ? Colors.white24 : const Color(0xFFD4D0C4))),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: const [
-              Text('₹ 1,24,860', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: -1.1)),
-              SizedBox(height: 3),
-              Text('TOTAL COLLECTION  /  SAMPLE FIGURES', style: TextStyle(color: NexusStyle.muted, fontSize: 6.2, fontWeight: FontWeight.w900, letterSpacing: .8)),
-            ])),
-            Container(color: NexusStyle.lime, padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7), child: const Text('+12.4%', style: TextStyle(color: NexusStyle.ink, fontSize: 8, fontWeight: FontWeight.w900))),
-          ]),
-          const SizedBox(height: 14),
-          SizedBox(height: 76, width: double.infinity, child: CustomPaint(painter: _EditorialBarsPainter(dark: dark))),
-          const SizedBox(height: 5),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: ['FRI', 'SAT', 'SUN', 'MON', 'TUE', 'WED', 'THU'].map((d) => Text(d, style: const TextStyle(color: NexusStyle.muted, fontSize: 6, fontWeight: FontWeight.w800))).toList()),
-        ]),
-      ),
-    );
-  }
-}
-
-class _EditorialBarsPainter extends CustomPainter {
-  const _EditorialBarsPainter({required this.dark});
-  final bool dark;
+class _PulseHeroPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    const values = [0.42, 0.61, 0.47, 0.73, 0.58, 0.92, 0.79];
-    final baseline = Paint()..color = dark ? Colors.white24 : const Color(0xFFD4D0C4)..strokeWidth = 1;
-    canvas.drawLine(Offset(0, size.height - 1), Offset(size.width, size.height - 1), baseline);
-    final gap = 7.0;
-    final width = (size.width - gap * 6) / 7;
-    for (var i = 0; i < values.length; i++) {
-      final h = size.height * values[i];
-      final rect = Rect.fromLTWH(i * (width + gap), size.height - h, width, h);
-      canvas.drawRect(rect, Paint()..color = i == 5 ? NexusStyle.coral : (dark ? const Color(0xFF73796B) : const Color(0xFFB6B5A8)));
-      if (i == 5) canvas.drawRect(Rect.fromLTWH(rect.left, rect.top - 3, width, 3), Paint()..color = NexusStyle.lime);
+    final faint = Paint()..color = Colors.white.withValues(alpha: .10)..style = PaintingStyle.stroke..strokeWidth = 1;
+    for (var i = 0; i < 4; i++) { canvas.drawCircle(Offset(size.width * .86, size.height * .46), 45.0 + i * 19, faint); }
+    final path = Path()..moveTo(size.width * .40, size.height * .52)..cubicTo(size.width * .58, size.height * .10, size.width * .67, size.height * .86, size.width * .94, size.height * .22);
+    canvas.drawPath(path, Paint()..color = const Color(0xFFFFC66D).withValues(alpha: .65)..style = PaintingStyle.stroke..strokeWidth = 1.4);
+    for (final point in [Offset(size.width * .61, size.height * .25), Offset(size.width * .83, size.height * .69), Offset(size.width * .94, size.height * .22)]) {
+      canvas.drawCircle(point, 3.2, Paint()..color = const Color(0xFFFFD28B));
     }
   }
   @override
-  bool shouldRepaint(covariant _EditorialBarsPainter oldDelegate) => oldDelegate.dark != dark;
+  bool shouldRepaint(covariant _PulseHeroPainter oldDelegate) => false;
 }
 
-class _EditorialPriority extends StatelessWidget {
-  const _EditorialPriority({required this.number, required this.category, required this.title, required this.detail, required this.value, required this.tone, required this.onTap});
-  final String number, category, title, detail, value;
+class _PulseStat extends StatelessWidget {
+  const _PulseStat({required this.value, required this.label, required this.trend, required this.icon, required this.tone});
+  final String value, label, trend;
+  final IconData icon;
+  final Color tone;
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 11, 9, 11),
+      decoration: BoxDecoration(
+        color: dark ? NexusStyle.nightSurface : Colors.white,
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: Theme.of(context).dividerColor),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: dark ? .05 : .025), blurRadius: 14, offset: const Offset(0, 5))],
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(width: 29, height: 29, decoration: BoxDecoration(color: tone.withValues(alpha: .12), borderRadius: BorderRadius.circular(10)), child: Icon(icon, color: tone, size: 15)),
+        const SizedBox(height: 10),
+        FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, style: TextStyle(color: _ink(context), fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: -.8))),
+        const SizedBox(height: 3),
+        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _ink(context), fontSize: 8, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        Text(trend, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: tone, fontSize: 6.2, fontWeight: FontWeight.w800)),
+      ]),
+    );
+  }
+}
+
+class _PulseQuickAction extends StatelessWidget {
+  const _PulseQuickAction({required this.title, required this.subtitle, required this.icon, required this.tone, required this.onTap});
+  final String title, subtitle;
+  final IconData icon;
   final Color tone;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
-        decoration: BoxDecoration(border: Border(top: BorderSide(color: dark ? Colors.white24 : const Color(0xFFD4D0C4)))),
-        child: Row(children: [
-          Text(number, style: TextStyle(color: NexusStyle.muted, fontSize: 7, fontWeight: FontWeight.w800)),
-          const SizedBox(width: 12),
-          Container(width: 3, height: 34, color: tone),
-          const SizedBox(width: 9),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(category, style: TextStyle(color: tone, fontSize: 6, fontWeight: FontWeight.w900, letterSpacing: .8)),
-            const SizedBox(height: 3),
-            Text(title, style: TextStyle(color: _ink(context), fontSize: 9, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 2),
-            Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: NexusStyle.muted, fontSize: 6.5)),
-          ])),
-          Text(value, style: TextStyle(color: _ink(context), fontSize: 8, fontWeight: FontWeight.w900)),
-          const SizedBox(width: 3),
-          Icon(Icons.arrow_outward, color: NexusStyle.muted, size: 13),
-        ]),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SizedBox(
+    width: 78,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(18), onTap: onTap,
+      child: Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Column(children: [
+        Container(
+          width: 54, height: 54,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [tone, Color.lerp(tone, const Color(0xFF211A43), .20)!]),
+            borderRadius: BorderRadius.circular(19),
+            boxShadow: [BoxShadow(color: tone.withValues(alpha: .22), blurRadius: 13, offset: const Offset(0, 6))],
+          ),
+          child: Icon(icon, color: Colors.white, size: 22),
+        ),
+        const SizedBox(height: 7),
+        Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _ink(context), fontSize: 8, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 2),
+        Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: NexusStyle.muted, fontSize: 6.5)),
+      ])),
+    ),
+  );
 }
 
-class _EditorialTeam extends StatelessWidget {
-  const _EditorialTeam({required this.onTap});
+class _PulseAttentionTile extends StatelessWidget {
+  const _PulseAttentionTile({required this.number, required this.label, required this.title, required this.detail, required this.value, required this.tone, required this.onTap});
+  final String number, label, title, detail, value;
+  final Color tone;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Theme.of(context).colorScheme.surface,
+    borderRadius: BorderRadius.circular(17),
+    child: InkWell(
+      onTap: onTap, borderRadius: BorderRadius.circular(17),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(11, 11, 12, 11),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(17), border: Border.all(color: Theme.of(context).dividerColor)),
+        child: Row(children: [
+          Container(width: 34, height: 34, decoration: BoxDecoration(color: tone.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)), child: Center(child: Text(number, style: TextStyle(color: tone, fontSize: 9, fontWeight: FontWeight.w900)))),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label, style: TextStyle(color: tone, fontSize: 6.5, fontWeight: FontWeight.w900, letterSpacing: .8)),
+            const SizedBox(height: 3),
+            Text(title, style: TextStyle(color: _ink(context), fontSize: 9.5, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 2),
+            Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: NexusStyle.muted, fontSize: 7)),
+          ])),
+          const SizedBox(width: 5),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6), decoration: BoxDecoration(color: tone.withValues(alpha: .10), borderRadius: BorderRadius.circular(9)), child: Text(value, style: TextStyle(color: tone, fontSize: 8, fontWeight: FontWeight.w900))),
+        ]),
+      ),
+    ),
+  );
+}
+
+class _PulseTeamPanel extends StatelessWidget {
+  const _PulseTeamPanel({required this.onTap});
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return InkWell(
-      onTap: onTap,
+      onTap: onTap, borderRadius: BorderRadius.circular(20),
       child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: dark ? const Color(0xFF343A32) : const Color(0xFFE3E7D6), border: Border.all(color: dark ? Colors.white24 : const Color(0xFFC8CEB5))),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: dark ? const Color(0xFF28243D) : const Color(0xFFEEEAFE), borderRadius: BorderRadius.circular(20)),
         child: Row(children: [
-          const Text('TEAM /', style: TextStyle(color: NexusStyle.teal, fontSize: 8, fontWeight: FontWeight.w900)),
-          const SizedBox(width: 10),
-          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('6 ON DUTY', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
-            SizedBox(height: 3),
-            Text('1 office  /  1 pending review', style: TextStyle(color: NexusStyle.muted, fontSize: 7)),
+          SizedBox(width: 100, height: 35, child: Stack(children: [
+            _TeamAvatar(left: 0, initials: 'KP', color: NexusStyle.violet),
+            _TeamAvatar(left: 22, initials: 'DS', color: NexusStyle.coral),
+            _TeamAvatar(left: 44, initials: 'RP', color: NexusStyle.teal),
+            Positioned(left: 66, child: Container(width: 34, height: 34, alignment: Alignment.center, decoration: BoxDecoration(color: dark ? const Color(0xFF49425F) : Colors.white, shape: BoxShape.circle, border: Border.all(color: dark ? const Color(0xFF49425F) : Colors.white, width: 2)), child: Text('+3', style: TextStyle(color: _ink(context), fontSize: 8, fontWeight: FontWeight.w900)))),
           ])),
-          const Icon(Icons.arrow_outward, color: NexusStyle.ink, size: 16),
+          const SizedBox(width: 5),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('6 team members on duty', style: TextStyle(color: _ink(context), fontSize: 9.5, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 3),
+            const Text('1 office  ·  5 field / 1 review pending', style: TextStyle(color: NexusStyle.muted, fontSize: 6.8)),
+          ])),
+          const Icon(Icons.arrow_forward_rounded, color: NexusStyle.violet, size: 17),
         ]),
       ),
     );
   }
 }
 
-String _initials(String value) => value.trim().split(RegExp(r'\s+')).map((part) => part.isEmpty ? '' : part[0]).join().toUpperCase();
+class _TeamAvatar extends StatelessWidget {
+  const _TeamAvatar({required this.left, required this.initials, required this.color});
+  final double left;
+  final String initials;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Positioned(left: left, child: Container(
+    width: 34, height: 34, alignment: Alignment.center,
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle, border: Border.all(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF28243D) : const Color(0xFFEEEAFE), width: 2)),
+    child: Text(initials, style: const TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.w900)),
+  ));
+}
+
+class _PulseRevenuePanel extends StatelessWidget {
+  const _PulseRevenuePanel({required this.onTap});
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return InkWell(
+      onTap: onTap, borderRadius: BorderRadius.circular(21),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(15, 14, 15, 12),
+        decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(21), border: Border.all(color: Theme.of(context).dividerColor)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('₹ 1,24,860', style: TextStyle(color: _ink(context), fontSize: 23, fontWeight: FontWeight.w900, letterSpacing: -1.1)),
+              const SizedBox(height: 3),
+              const Text('TOTAL COLLECTION  /  SAMPLE FIGURES', style: TextStyle(color: NexusStyle.muted, fontSize: 6.5, fontWeight: FontWeight.w900, letterSpacing: .7)),
+            ])),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7), decoration: BoxDecoration(color: NexusStyle.teal.withValues(alpha: .12), borderRadius: BorderRadius.circular(10)), child: const Text('+12.4%', style: TextStyle(color: NexusStyle.teal, fontSize: 8, fontWeight: FontWeight.w900))),
+          ]),
+          const SizedBox(height: 9),
+          SizedBox(height: 82, width: double.infinity, child: CustomPaint(painter: _PulseRevenuePainter(dark: dark))),
+          const SizedBox(height: 5),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: ['FRI', 'SAT', 'SUN', 'MON', 'TUE', 'WED', 'THU'].map((d) => Text(d, style: const TextStyle(color: NexusStyle.muted, fontSize: 6.5, fontWeight: FontWeight.w800))).toList()),
+        ]),
+      ),
+    );
+  }
+}
+
+class _PulseRevenuePainter extends CustomPainter {
+  const _PulseRevenuePainter({required this.dark});
+  final bool dark;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final grid = Paint()..color = dark ? Colors.white.withValues(alpha: .08) : const Color(0xFFEAE6F2)..strokeWidth = 1;
+    for (var i = 1; i <= 3; i++) { final y = size.height * i / 4; canvas.drawLine(Offset(0, y), Offset(size.width, y), grid); }
+    const values = [.38, .57, .45, .68, .55, .92, .77];
+    final points = <Offset>[];
+    for (var i = 0; i < values.length; i++) { points.add(Offset(size.width * i / (values.length - 1), size.height * (1 - values[i]))); }
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    for (var i = 1; i < points.length; i++) {
+      final mid = (points[i - 1].dx + points[i].dx) / 2;
+      path.cubicTo(mid, points[i - 1].dy, mid, points[i].dy, points[i].dx, points[i].dy);
+    }
+    final fill = Path.from(path)..lineTo(size.width, size.height)..lineTo(0, size.height)..close();
+    canvas.drawPath(fill, Paint()..shader = LinearGradient(colors: [NexusStyle.violet.withValues(alpha: .24), NexusStyle.violet.withValues(alpha: .01)], begin: Alignment.topCenter, end: Alignment.bottomCenter).createShader(Offset.zero & size));
+    canvas.drawPath(path, Paint()..color = NexusStyle.violet..style = PaintingStyle.stroke..strokeWidth = 2.5..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round);
+    canvas.drawCircle(points[5], 4.5, Paint()..color = NexusStyle.coral);
+    canvas.drawCircle(points[5], 8, Paint()..color = NexusStyle.coral.withValues(alpha: .13));
+  }
+  @override
+  bool shouldRepaint(covariant _PulseRevenuePainter oldDelegate) => oldDelegate.dark != dark;
+}
+
+class _PulseAssistantBanner extends StatelessWidget {
+  const _PulseAssistantBanner({required this.onTap});
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap, borderRadius: BorderRadius.circular(22),
+    child: Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF29204F), Color(0xFF654BCF), Color(0xFFB45EAA)]),
+        boxShadow: [BoxShadow(color: NexusStyle.violet.withValues(alpha: .19), blurRadius: 18, offset: const Offset(0, 8))],
+      ),
+      child: Row(children: [
+        Container(width: 43, height: 43, decoration: BoxDecoration(color: Colors.white.withValues(alpha: .14), borderRadius: BorderRadius.circular(15), border: Border.all(color: Colors.white.withValues(alpha: .18))), child: const Icon(Icons.auto_awesome_rounded, color: Color(0xFFFFD28B), size: 22)),
+        const SizedBox(width: 11),
+        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('NEXUS AI  /  OPERATIONS COPILOT', style: TextStyle(color: Color(0xFFFFD28B), fontSize: 6.5, fontWeight: FontWeight.w900, letterSpacing: .8)),
+          SizedBox(height: 4),
+          Text('Make your next move clearer.', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900)),
+        ])),
+        const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
+      ]),
+    ),
+  );
+}
 
 class _FeatureMenu extends StatefulWidget {
   const _FeatureMenu({required this.role, required this.name, required this.selected, required this.onSelect, required this.onSignOut});
@@ -911,74 +997,58 @@ class _FeatureMenuState extends State<_FeatureMenu> {
   String query = '';
   @override
   Widget build(BuildContext context) {
-    final items = nexusFeatures.where((item) =>
-      (widget.role == 'admin' || !item.adminOnly) &&
-      (item.title + ' ' + item.group).toLowerCase().contains(query.toLowerCase())
-    ).toList();
+    final items = nexusFeatures.where((item) => (widget.role == 'admin' || !item.adminOnly) && (item.title + ' ' + item.group).toLowerCase().contains(query.toLowerCase())).toList();
     final groups = items.map((item) => item.group).toSet().toList();
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      height: MediaQuery.sizeOf(context).height * .88,
-      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, border: Border(top: BorderSide(color: NexusStyle.coral, width: 4)), borderRadius: const BorderRadius.vertical(top: Radius.circular(3))),
+      height: MediaQuery.sizeOf(context).height * .90,
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(29))),
       child: Column(children: [
-        Padding(padding: const EdgeInsets.fromLTRB(19, 17, 15, 11), child: Row(children: [
-          const NexusMark(size: 41),
+        Container(width: 37, height: 4, margin: const EdgeInsets.only(top: 9, bottom: 4), decoration: BoxDecoration(color: dark ? Colors.white24 : const Color(0xFFDAD6E5), borderRadius: BorderRadius.circular(20))),
+        Padding(padding: const EdgeInsets.fromLTRB(18, 12, 14, 11), child: Row(children: [
+          const NexusMark(size: 42),
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Your K&B workspace', style: TextStyle(color: _ink(context), fontSize: 16, fontWeight: FontWeight.w900)),
-            Text(widget.name + '  ·  ' + widget.role.toUpperCase(), style: const TextStyle(color: NexusStyle.muted, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: .5)),
+            Text('Your workspace', style: TextStyle(color: _ink(context), fontSize: 15, fontWeight: FontWeight.w900)),
+            Text(widget.name + '  ·  ' + widget.role.toUpperCase(), style: const TextStyle(color: NexusStyle.muted, fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: .4)),
           ])),
           IconButton(tooltip: 'Close menu', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
         ])),
-        Padding(padding: const EdgeInsets.fromLTRB(17, 0, 17, 12), child: Container(
-          height: 88,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: const Color(0xFF252821),
-            border: Border.all(color: NexusStyle.lime, width: 1),
-          ),
+        Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: Container(
+          height: 91, clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF262047), Color(0xFF664DCF), Color(0xFFB65EA8)]), borderRadius: BorderRadius.circular(20)),
           child: Stack(children: [
-            Positioned(right: 16, top: 11, child: Text('K&B', style: TextStyle(color: Colors.white.withValues(alpha: .12), fontSize: 48, fontWeight: FontWeight.w900, letterSpacing: -4))),
-            const Positioned(left: 14, top: 15, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('ONE CONNECTED BUSINESS', style: TextStyle(color: Color(0xFFD9F27A), fontSize: 6.5, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+            Positioned(right: 13, top: -18, child: Icon(Icons.hub_rounded, size: 112, color: Colors.white.withValues(alpha: .08))),
+            const Positioned(left: 15, top: 14, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('NEXUS / ALL MODULES', style: TextStyle(color: Color(0xFFFFD28B), fontSize: 6.5, fontWeight: FontWeight.w900, letterSpacing: 1)),
               SizedBox(height: 7),
-              Text('Every team. Every connection.', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: -.2)),
+              Text('Everything connected.', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: -.35)),
               SizedBox(height: 4),
-              Text('A clearer view of the work that matters.', style: TextStyle(color: Colors.white70, fontSize: 7.2)),
+              Text('People · service · finance · operations', style: TextStyle(color: Colors.white70, fontSize: 7.5)),
             ])),
           ]),
         )),
-        Padding(padding: const EdgeInsets.fromLTRB(17, 0, 17, 10), child: TextField(
+        Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 10), child: TextField(
           onChanged: (value) => setState(() => query = value),
-          decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded, color: NexusStyle.violet), hintText: 'Find a feature…', isDense: true),
+          decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Find a feature…', isDense: true),
         )),
-        Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(17, 0, 17, 13), children: [
+        Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(15, 0, 15, 14), children: [
           for (final group in groups) ...[
-            Padding(padding: const EdgeInsets.fromLTRB(5, 14, 5, 7), child: Text(group, style: const TextStyle(color: NexusStyle.muted, fontSize: 7.5, fontWeight: FontWeight.w900, letterSpacing: 1.2))),
+            Padding(padding: const EdgeInsets.fromLTRB(5, 13, 5, 7), child: Row(children: [
+              Text(group, style: const TextStyle(color: NexusStyle.muted, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1)),
+              const SizedBox(width: 7),
+              Expanded(child: Container(height: 1, color: Theme.of(context).dividerColor)),
+            ])),
             for (final item in items.where((feature) => feature.group == group))
-              Padding(padding: const EdgeInsets.only(bottom: 5), child: _FeatureMenuTile(
-                item: item,
-                selected: item.id == widget.selected,
-                onTap: () => widget.onSelect(item.id),
-              )),
+              Padding(padding: const EdgeInsets.only(bottom: 5), child: _FeatureMenuTile(item: item, selected: item.id == widget.selected, onTap: () => widget.onSelect(item.id))),
           ],
-          const Divider(height: 22),
-          Material(
-            color: Colors.transparent,
-            child: ListTile(
-              leading: const Icon(Icons.settings_rounded, color: NexusStyle.violet),
-              title: const Text('Settings', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
-              onTap: () => widget.onSelect('settings'),
-            ),
-          ),
-          Material(
-            color: Colors.transparent,
-            child: ListTile(
-              leading: const Icon(Icons.logout_rounded, color: NexusStyle.coral),
-              title: const Text('Sign out', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
-              onTap: widget.onSignOut,
-            ),
-          ),
           const SizedBox(height: 7),
+          Row(children: [
+            Expanded(child: OutlinedButton.icon(onPressed: () => widget.onSelect('settings'), icon: const Icon(Icons.tune_rounded, size: 15), label: const Text('Settings'))),
+            const SizedBox(width: 9),
+            Expanded(child: FilledButton.tonalIcon(onPressed: widget.onSignOut, icon: const Icon(Icons.logout_rounded, size: 15), label: const Text('Sign out'))),
+          ]),
+          const SizedBox(height: 12),
           const Center(child: Text('K&B NET SERVICE  ·  © 2026', style: TextStyle(color: NexusStyle.muted, fontSize: 7, letterSpacing: .8))),
         ])),
       ]),
@@ -995,33 +1065,25 @@ class _FeatureMenuTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final tone = _featureColor(item.id);
     return Material(
-      color: selected ? tone.withValues(alpha: .10) : Colors.transparent,
+      color: selected ? tone.withValues(alpha: .09) : Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(15),
       child: InkWell(
-        key: ValueKey('feature-' + item.id),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+        key: ValueKey('feature-' + item.id), onTap: onTap, borderRadius: BorderRadius.circular(15),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(15), border: Border.all(color: selected ? tone.withValues(alpha: .38) : Theme.of(context).dividerColor)),
           child: Row(children: [
-            Container(
-              width: 41,
-              height: 41,
-              decoration: BoxDecoration(
-                color: tone.withValues(alpha: .13),
-                border: Border.all(color: tone.withValues(alpha: .42)),
-              ),
-              child: Stack(children: [
-                Positioned(right: 5, top: 5, child: Text(item.id.length > 2 ? item.id.substring(0, 2).toUpperCase() : item.id.toUpperCase(), style: TextStyle(color: tone.withValues(alpha: .55), fontSize: 5, fontWeight: FontWeight.w900))),
-                Center(child: Icon(item.icon, color: tone, size: 19)),
-              ]),
-            ),
-            const SizedBox(width: 11),
+            Container(width: 37, height: 37, decoration: BoxDecoration(color: tone.withValues(alpha: .13), borderRadius: BorderRadius.circular(13)), child: Icon(item.icon, color: tone, size: 18)),
+            const SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(item.title, style: TextStyle(color: _ink(context), fontSize: 9.5, fontWeight: FontWeight.w900)),
               const SizedBox(height: 2),
-              Text(item.group, style: const TextStyle(color: NexusStyle.muted, fontSize: 6.2, fontWeight: FontWeight.w800, letterSpacing: .65)),
+              Text(item.group, style: const TextStyle(color: NexusStyle.muted, fontSize: 6.5, fontWeight: FontWeight.w800, letterSpacing: .5)),
             ])),
-            if (selected) Icon(Icons.check_circle_rounded, color: tone, size: 16)
-            else const Icon(Icons.chevron_right_rounded, color: NexusStyle.muted, size: 16),
+            if (selected)
+              Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), decoration: BoxDecoration(color: tone.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)), child: Text('OPEN', style: TextStyle(color: tone, fontSize: 6, fontWeight: FontWeight.w900)))
+            else
+              Icon(Icons.arrow_forward_ios_rounded, color: NexusStyle.muted.withValues(alpha: .65), size: 12),
           ]),
         ),
       ),
@@ -1046,30 +1108,36 @@ class _GlobalSearchState extends State<_GlobalSearch> {
       return entry.value.any((item) => (item.title + ' ' + item.subtitle + ' ' + item.ref).toLowerCase().contains(query.toLowerCase()));
     }).toList();
     return Container(
-      height: MediaQuery.sizeOf(context).height * .78,
-      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(26))),
+      height: MediaQuery.sizeOf(context).height * .80,
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: const BorderRadius.vertical(top: Radius.circular(29))),
       child: Column(children: [
-        Padding(padding: const EdgeInsets.fromLTRB(18, 15, 14, 10), child: Row(children: [
-          const Icon(Icons.travel_explore_rounded, color: NexusStyle.violet),
-          const SizedBox(width: 9),
+        Container(width: 37, height: 4, margin: const EdgeInsets.only(top: 9, bottom: 5), decoration: BoxDecoration(color: Theme.of(context).dividerColor, borderRadius: BorderRadius.circular(20))),
+        Padding(padding: const EdgeInsets.fromLTRB(18, 11, 14, 11), child: Row(children: [
+          Container(width: 38, height: 38, decoration: BoxDecoration(color: NexusStyle.lavender, borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.travel_explore_rounded, color: NexusStyle.violet)),
+          const SizedBox(width: 10),
           Expanded(child: Text('Search across Nexus', style: TextStyle(color: _ink(context), fontSize: 15, fontWeight: FontWeight.w900))),
           IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
         ])),
         Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: TextField(
-          autofocus: true,
-          onChanged: (value) => setState(() => query = value),
-          decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded, color: NexusStyle.violet), hintText: 'Name, mobile, ID, plan, receipt…'),
+          autofocus: true, onChanged: (value) => setState(() => query = value),
+          decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Name, mobile, ID, plan, receipt…'),
         )),
         Expanded(child: ListView(padding: const EdgeInsets.symmetric(horizontal: 16), children: [
-          if (query.trim().length < 2) const Padding(padding: EdgeInsets.all(24), child: Text('Type at least two letters to search customer, staff, service and finance records.', textAlign: TextAlign.center, style: TextStyle(color: NexusStyle.muted, fontSize: 10))),
+          if (query.trim().length < 2)
+            const Padding(padding: EdgeInsets.all(25), child: Text('Type at least two letters to search customer, staff, service and finance records.', textAlign: TextAlign.center, style: TextStyle(color: NexusStyle.muted, fontSize: 10, height: 1.5))),
           if (query.trim().length >= 2)
             for (final entry in entries)
               for (final item in entry.value.where((record) => (record.title + ' ' + record.subtitle + ' ' + record.ref).toLowerCase().contains(query.toLowerCase())))
-                ListTile(
-                  onTap: () => widget.onSelect(entry.key),
-                  leading: const Icon(Icons.search_rounded, color: NexusStyle.violet),
-                  title: Text(item.title, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
-                  subtitle: Text(item.ref + ' · ' + item.subtitle, style: const TextStyle(fontSize: 8, color: NexusStyle.muted)),
+                Container(
+                  margin: const EdgeInsets.only(bottom: 6),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: Theme.of(context).dividerColor)),
+                  child: ListTile(
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    onTap: () => widget.onSelect(entry.key),
+                    leading: Container(width: 34, height: 34, decoration: BoxDecoration(color: NexusStyle.lavender, borderRadius: BorderRadius.circular(11)), child: const Icon(Icons.search_rounded, color: NexusStyle.violet, size: 17)),
+                    title: Text(item.title, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+                    subtitle: Text(item.ref + ' · ' + item.subtitle, style: const TextStyle(fontSize: 8, color: NexusStyle.muted)),
+                  ),
                 ),
         ])),
       ]),
@@ -1228,47 +1296,48 @@ class _NexusModulePageState extends State<NexusModulePage> {
     final title = widget.page == 'payments' ? 'Payments & collections' : feature.title;
     return ListView(
       key: PageStorageKey(widget.page),
-      padding: const EdgeInsets.fromLTRB(17, 10, 17, 30),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
       children: [
         Row(children: [
-          Container(width: 42, height: 42, decoration: BoxDecoration(color: _featureColor(widget.page).withValues(alpha: .12), borderRadius: BorderRadius.circular(14)), child: Icon(feature.icon, color: _featureColor(widget.page), size: 20)),
-          const SizedBox(width: 10),
+          Container(
+            width: 48, height: 48,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [_featureColor(widget.page), Color.lerp(_featureColor(widget.page), const Color(0xFF211A43), .22)!]),
+              borderRadius: BorderRadius.circular(17),
+              boxShadow: [BoxShadow(color: _featureColor(widget.page).withValues(alpha: .18), blurRadius: 12, offset: const Offset(0, 5))],
+            ),
+            child: Icon(feature.icon, color: Colors.white, size: 22),
+          ),
+          const SizedBox(width: 11),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(feature.group, style: const TextStyle(color: NexusStyle.muted, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: 1)),
-            Text(title, style: TextStyle(color: _ink(context), fontSize: 19, fontWeight: FontWeight.w900, letterSpacing: -.55)),
+            Text(feature.group, style: const TextStyle(color: NexusStyle.muted, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: .75)),
+            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _ink(context), fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: -.5)),
           ])),
           IconButton(tooltip: 'All features', onPressed: widget.onMenu, icon: const Icon(Icons.apps_rounded, color: NexusStyle.violet)),
         ]),
-        const SizedBox(height: 5),
-        Text(_moduleDescription(widget.page), style: const TextStyle(color: NexusStyle.muted, fontSize: 9)),
-        const SizedBox(height: 15),
+        const SizedBox(height: 6),
+        Text(_moduleDescription(widget.page), style: const TextStyle(color: NexusStyle.muted, fontSize: 9, height: 1.4)),
+        const SizedBox(height: 14),
         _ModuleSummary(title: title, count: records.length, shown: filtered.length, page: widget.page, icon: feature.icon, tone: _featureColor(widget.page)),
-        const SizedBox(height: 12),
+        const SizedBox(height: 13),
         TextField(
-          controller: search,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search_rounded, color: NexusStyle.violet),
-            hintText: 'Search ' + title.toLowerCase() + '…',
-            suffixIcon: search.text.isEmpty ? null : IconButton(onPressed: () { search.clear(); setState(() {}); }, icon: const Icon(Icons.close_rounded)),
-          ),
+          controller: search, onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: 'Search ' + title.toLowerCase() + '…', suffixIcon: search.text.isEmpty ? null : IconButton(onPressed: () { search.clear(); setState(() {}); }, icon: const Icon(Icons.close_rounded))),
         ),
-        const SizedBox(height: 9),
+        const SizedBox(height: 10),
         Wrap(spacing: 7, children: [
           for (final value in ['All', 'Active', 'Attention'])
             ChoiceChip(
-              label: Text(value, style: TextStyle(color: filter == value ? Colors.white : _ink(context), fontSize: 8.5, fontWeight: FontWeight.w800)),
-              selected: filter == value,
-              selectedColor: NexusStyle.violet,
+              label: Text(value, style: TextStyle(color: filter == value ? Colors.white : _ink(context), fontSize: 8, fontWeight: FontWeight.w800)),
+              selected: filter == value, selectedColor: NexusStyle.violet,
               backgroundColor: Theme.of(context).colorScheme.surface,
               side: BorderSide(color: filter == value ? NexusStyle.violet : Theme.of(context).dividerColor),
-              showCheckmark: false,
-              onSelected: (_) => setState(() => filter = value),
+              shape: const StadiumBorder(), showCheckmark: false, onSelected: (_) => setState(() => filter = value),
             ),
         ]),
-        const SizedBox(height: 9),
+        const SizedBox(height: 8),
         Row(children: [
-          Expanded(child: Text(filtered.length.toString().padLeft(2, '0') + ' RECORDS', style: const TextStyle(color: NexusStyle.muted, fontSize: 7.5, fontWeight: FontWeight.w900, letterSpacing: .8))),
+          Expanded(child: Text('${filtered.length.toString().padLeft(2, '0')} RECORDS', style: const TextStyle(color: NexusStyle.muted, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: .8))),
           if (widget.role == 'admin' && records.isNotEmpty)
             TextButton.icon(
               key: const ValueKey('add-record'),
@@ -1294,40 +1363,40 @@ class _ModuleSummary extends StatelessWidget {
   final Color tone;
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final ratio = count == 0 ? 0.0 : (shown / count).clamp(0.0, 1.0);
+    final deep = Color.lerp(tone, const Color(0xFF211A43), .38)!;
     return Container(
-      height: 113,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 11),
+      height: 126,
+      padding: const EdgeInsets.fromLTRB(15, 13, 15, 12),
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF30362F) : const Color(0xFF252821),
-        border: const Border(left: BorderSide(color: NexusStyle.coral, width: 5)),
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [tone, deep]),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [BoxShadow(color: tone.withValues(alpha: .18), blurRadius: 16, offset: const Offset(0, 7))],
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Text(page == 'customers' ? 'DIRECTORY / LIVE INDEX' : page == 'payments' ? 'FINANCE / COLLECTIONS' : 'WORKSPACE / RECORD INDEX', style: const TextStyle(color: NexusStyle.lime, fontSize: 6.5, fontWeight: FontWeight.w900, letterSpacing: 1.05)),
+      child: Stack(children: [
+        Positioned(right: -12, top: -28, child: Icon(icon, size: 130, color: Colors.white.withValues(alpha: .08))),
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Text(page == 'customers' ? 'DIRECTORY / LIVE INDEX' : page == 'payments' ? 'FINANCE / COLLECTIONS' : 'WORKSPACE / RECORD INDEX', style: const TextStyle(color: Colors.white70, fontSize: 6.5, fontWeight: FontWeight.w900, letterSpacing: .9)),
+            const Spacer(),
+            const Icon(Icons.auto_awesome_rounded, color: Color(0xFFFFD28B), size: 14),
+          ]),
           const Spacer(),
-          Icon(icon, color: Colors.white54, size: 15),
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(count.toString().padLeft(2, '0'), style: const TextStyle(color: Colors.white, fontSize: 34, height: .95, fontWeight: FontWeight.w900, letterSpacing: -1.8)),
+            const SizedBox(width: 9),
+            Expanded(child: Padding(padding: const EdgeInsets.only(bottom: 3), child: Text(title, style: const TextStyle(color: Colors.white70, fontSize: 8, fontWeight: FontWeight.w700)))),
+            Text('${(ratio * 100).round()}%', style: const TextStyle(color: Color(0xFFFFD28B), fontSize: 13, fontWeight: FontWeight.w900)),
+          ]),
+          const SizedBox(height: 9),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: ratio), duration: const Duration(milliseconds: 850), curve: Curves.easeOutCubic,
+            builder: (context, progress, child) => ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: LinearProgressIndicator(value: progress, minHeight: 5, backgroundColor: Colors.white24, color: const Color(0xFFFFD28B)),
+            ),
+          ),
         ]),
-        const Spacer(),
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(count.toString().padLeft(2, '0'), style: const TextStyle(color: Colors.white, fontSize: 32, height: .95, fontWeight: FontWeight.w900, letterSpacing: -1.7)),
-          const SizedBox(width: 10),
-          Expanded(child: Padding(padding: const EdgeInsets.only(bottom: 3), child: Text(title, style: const TextStyle(color: Colors.white70, fontSize: 8, fontWeight: FontWeight.w700)))),
-          Text('\${(ratio * 100).round()}%', style: const TextStyle(color: NexusStyle.lime, fontSize: 13, fontWeight: FontWeight.w900)),
-        ]),
-        const SizedBox(height: 9),
-        TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: ratio),
-          duration: const Duration(milliseconds: 750),
-          curve: Curves.easeOutCubic,
-          builder: (context, progress, child) => ClipRect(child: LinearProgressIndicator(
-            value: progress,
-            minHeight: 4,
-            backgroundColor: Colors.white24,
-            color: NexusStyle.lime,
-          )),
-        ),
       ]),
     );
   }
@@ -1340,37 +1409,43 @@ class _RecordCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = _statusColor(item.status);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final rule = dark ? Colors.white24 : const Color(0xFFD4D0C4);
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 1),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: rule))),
-        child: Row(children: [
-          Container(width: 34, height: 34, color: item.color.withValues(alpha: .13), child: Icon(item.icon, color: item.color, size: 17)),
-          const SizedBox(width: 10),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _ink(context), fontSize: 10, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 3),
-            Text(item.ref + '  /  ' + item.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: NexusStyle.muted, fontSize: 7.1)),
-            const SizedBox(height: 5),
-            Row(children: [
-              Container(width: 12, height: 2, color: color),
-              const SizedBox(width: 5),
-              Flexible(child: Text(item.status.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: 6.2, fontWeight: FontWeight.w900, letterSpacing: .55))),
-            ]),
-          ])),
-          if (item.amount.isNotEmpty) ...[
-            const SizedBox(width: 6),
-            Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(item.amount, style: TextStyle(color: _ink(context), fontSize: 9, fontWeight: FontWeight.w900)),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Theme.of(context).dividerColor),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: Theme.of(context).brightness == Brightness.dark ? .06 : .025), blurRadius: 12, offset: const Offset(0, 4))],
+      ),
+      child: InkWell(
+        onTap: onTap, borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 11),
+          child: Row(children: [
+            Container(width: 42, height: 42, decoration: BoxDecoration(color: item.color.withValues(alpha: .13), borderRadius: BorderRadius.circular(15)), child: Icon(item.icon, color: item.color, size: 19)),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _ink(context), fontSize: 10, fontWeight: FontWeight.w900)),
               const SizedBox(height: 3),
-              const Text('OPEN ↗', style: TextStyle(color: NexusStyle.muted, fontSize: 5.5, fontWeight: FontWeight.w900, letterSpacing: .5)),
-            ]),
-          ],
-        ]),
+              Text(item.ref + '  ·  ' + item.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: NexusStyle.muted, fontSize: 7)),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                decoration: BoxDecoration(color: color.withValues(alpha: .10), borderRadius: BorderRadius.circular(20)),
+                child: Text(item.status.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: 6, fontWeight: FontWeight.w900, letterSpacing: .45)),
+              ),
+            ])),
+            if (item.amount.isNotEmpty) ...[
+              const SizedBox(width: 6),
+              Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text(item.amount, style: TextStyle(color: _ink(context), fontSize: 9, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 3),
+                const Text('DETAILS  ↗', style: TextStyle(color: NexusStyle.muted, fontSize: 5.5, fontWeight: FontWeight.w900, letterSpacing: .4)),
+              ]),
+            ] else
+              const Icon(Icons.chevron_right_rounded, color: NexusStyle.muted, size: 17),
+          ]),
+        ),
       ),
     );
   }
@@ -1621,15 +1696,14 @@ class _ModuleHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 7),
-    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Container(width: 4, height: 39, color: color),
-      const SizedBox(width: 10),
+    child: Row(children: [
+      Container(width: 45, height: 45, decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(16)), child: Icon(icon, color: color, size: 21)),
+      const SizedBox(width: 11),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(title, style: TextStyle(color: _ink(context), fontSize: 17, height: 1.05, fontWeight: FontWeight.w900, letterSpacing: -.5)),
         const SizedBox(height: 4),
         Text(subtitle, style: const TextStyle(color: NexusStyle.muted, fontSize: 8, height: 1.3)),
       ])),
-      Icon(icon, color: color, size: 21),
     ]),
   );
 }
