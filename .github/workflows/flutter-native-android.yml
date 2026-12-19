@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - flutter-native-redesign-2026-12-16
+      - flutter-precision-luxury-redesign-2026-12-19
     paths:
       - "lib/**"
       - "test/**"
@@ -29,7 +30,7 @@ jobs:
       - name: Checkout isolated redesign branch
         uses: actions/checkout@v4
         with:
-          ref: flutter-native-redesign-2026-12-16
+          ref: ${{ github.ref }}
 
       - name: Set up Java
         uses: actions/setup-java@v4
