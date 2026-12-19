@@ -1,22 +1,23 @@
 import 'package:flutter/material.dart';
 
 abstract final class NexusStyle {
-  // Nexus Pulse: luminous orchid, vivid coral and glacier-cyan on soft porcelain.
-  static const ink = Color(0xFF1B1930);
-  static const muted = Color(0xFF858299);
-  static const violet = Color(0xFF7658F5);
-  static const blue = Color(0xFF54A8F4);
-  static const coral = Color(0xFFFF6E78);
-  static const lime = Color(0xFFFFC66D);
-  static const teal = Color(0xFF28B9CC);
-  static const canvas = Color(0xFFF5F3FA);
-  static const navy = Color(0xFF211B42);
-  static const night = Color(0xFF12111F);
-  static const nightSurface = Color(0xFF211F34);
-  static const lavender = Color(0xFFECE7FF);
-  static const mint = Color(0xFFDDF5F7);
-  static const peach = Color(0xFFFFE7E9);
-  static const sky = Color(0xFFE5F1FF);
+  // Precision luxury: graphite, electric cobalt, citrus, aqua and warm porcelain.
+  // "violet" remains as a legacy token name for existing widgets, but is now cobalt.
+  static const ink = Color(0xFF17212B);
+  static const muted = Color(0xFF71808D);
+  static const violet = Color(0xFF2457F4);
+  static const blue = Color(0xFF3D7BFF);
+  static const coral = Color(0xFFFF704F);
+  static const lime = Color(0xFFD8F56B);
+  static const teal = Color(0xFF35C9C5);
+  static const canvas = Color(0xFFF4F5F1);
+  static const navy = Color(0xFF111A23);
+  static const night = Color(0xFF101922);
+  static const nightSurface = Color(0xFF1A2732);
+  static const lavender = Color(0xFFE7EEFF);
+  static const mint = Color(0xFFDDF4ED);
+  static const peach = Color(0xFFFFE8E0);
+  static const sky = Color(0xFFE8F1FF);
 }
 
 class NexusApp extends StatefulWidget {
@@ -32,8 +33,8 @@ class _NexusAppState extends State<NexusApp> {
     final dark = brightness == Brightness.dark;
     final surface = dark ? NexusStyle.nightSurface : Colors.white;
     final scheme = ColorScheme.fromSeed(seedColor: NexusStyle.violet, brightness: brightness)
-        .copyWith(primary: NexusStyle.violet, onPrimary: Colors.white, secondary: NexusStyle.teal, tertiary: NexusStyle.coral, surface: surface, onSurface: dark ? const Color(0xFFF6F3FF) : NexusStyle.ink);
-    final line = dark ? const Color(0xFF39364E) : const Color(0xFFE9E5F1);
+        .copyWith(primary: NexusStyle.violet, onPrimary: Colors.white, secondary: NexusStyle.teal, tertiary: NexusStyle.coral, surface: surface, onSurface: dark ? const Color(0xFFF4F6F2) : NexusStyle.ink);
+    final line = dark ? const Color(0xFF31414D) : const Color(0xFFE1E5E1);
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
@@ -42,8 +43,8 @@ class _NexusAppState extends State<NexusApp> {
       dividerColor: line,
       splashFactory: InkSparkle.splashFactory,
       textTheme: ThemeData(brightness: brightness).textTheme.apply(
-        bodyColor: dark ? const Color(0xFFF6F3FF) : NexusStyle.ink,
-        displayColor: dark ? const Color(0xFFF6F3FF) : NexusStyle.ink,
+        bodyColor: dark ? const Color(0xFFF4F6F2) : NexusStyle.ink,
+        displayColor: dark ? const Color(0xFFF4F6F2) : NexusStyle.ink,
         fontFamily: 'sans-serif',
       ),
       cardTheme: CardThemeData(color: surface, elevation: 0, margin: EdgeInsets.zero, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: line))),
@@ -54,7 +55,7 @@ class _NexusAppState extends State<NexusApp> {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: dark ? const Color(0xFF2A273F) : const Color(0xFFF8F7FC),
+        fillColor: dark ? const Color(0xFF202F3B) : const Color(0xFFFAFBF8),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         hintStyle: const TextStyle(color: NexusStyle.muted, fontSize: 12),
         prefixIconColor: NexusStyle.violet,
@@ -196,7 +197,7 @@ class _NexusSignInState extends State<NexusSignIn> {
                 decoration: BoxDecoration(
                   color: dark ? NexusStyle.nightSurface : Colors.white,
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: dark ? const Color(0xFF39364E) : const Color(0xFFE9E5F1)),
+                  border: Border.all(color: dark ? const Color(0xFF31414D) : const Color(0xFFE1E5E1)),
                   boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: dark ? .12 : .045), blurRadius: 24, offset: const Offset(0, 10))],
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -523,7 +524,7 @@ class _TopAction extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: 35, height: 35,
     decoration: BoxDecoration(
-      color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2A273F) : Colors.white,
+      color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF202F3B) : Colors.white,
       borderRadius: BorderRadius.circular(13), border: Border.all(color: Theme.of(context).dividerColor),
     ),
     child: IconButton(tooltip: tooltip, onPressed: onTap, padding: EdgeInsets.zero, icon: Icon(icon, size: 17, color: _ink(context))),
@@ -1298,14 +1299,15 @@ class _NexusModulePageState extends State<NexusModulePage> {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
       children: [
         Row(children: [
-          Container(
-            width: 48, height: 48,
+          Container(width: 4, height: 44,
+            decoration: BoxDecoration(color: _featureColor(widget.page), borderRadius: BorderRadius.circular(2))),
+          const SizedBox(width: 10),
+          Container(width: 36, height: 36,
             decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [_featureColor(widget.page), Color.lerp(_featureColor(widget.page), const Color(0xFF211A43), .22)!]),
-              borderRadius: BorderRadius.circular(17),
-              boxShadow: [BoxShadow(color: _featureColor(widget.page).withValues(alpha: .18), blurRadius: 12, offset: const Offset(0, 5))],
+              color: _featureColor(widget.page).withValues(alpha: .12),
+              borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(feature.icon, color: Colors.white, size: 22),
+            child: Icon(feature.icon, color: _featureColor(widget.page), size: 18),
           ),
           const SizedBox(width: 11),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1978,39 +1980,49 @@ class _ModuleSummary extends StatelessWidget {
   final int count, shown;
   final IconData icon;
   final Color tone;
+
   @override
   Widget build(BuildContext context) {
     final ratio = count == 0 ? 0.0 : (shown / count).clamp(0.0, 1.0);
-    final deep = Color.lerp(tone, const Color(0xFF211A43), .38)!;
     return Container(
-      height: 126,
+      height: 112,
       padding: const EdgeInsets.fromLTRB(15, 13, 15, 12),
       decoration: BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [tone, deep]),
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [BoxShadow(color: tone.withValues(alpha: .18), blurRadius: 16, offset: const Offset(0, 7))],
+        color: NexusStyle.navy,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF33414A)),
       ),
       child: Stack(children: [
-        Positioned(right: -12, top: -28, child: Icon(icon, size: 130, color: Colors.white.withValues(alpha: .08))),
+        Positioned(right: 9, top: -18, child: Icon(icon, size: 116, color: Colors.white.withValues(alpha: .055))),
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Text(page == 'customers' ? 'DIRECTORY / LIVE INDEX' : page == 'payments' ? 'FINANCE / COLLECTIONS' : 'WORKSPACE / RECORD INDEX', style: const TextStyle(color: Colors.white70, fontSize: 6.5, fontWeight: FontWeight.w900, letterSpacing: .9)),
+            Text(page == 'customers' ? 'DIRECTORY / INDEX' : page == 'payments' ? 'FINANCE / COLLECTIONS' : 'WORKSPACE / RECORD INDEX',
+              style: const TextStyle(color: Colors.white70, fontSize: 6.5, fontWeight: FontWeight.w900, letterSpacing: .9)),
             const Spacer(),
-            const Icon(Icons.auto_awesome_rounded, color: Color(0xFFFFD28B), size: 14),
+            Container(width: 7, height: 7, decoration: const BoxDecoration(color: NexusStyle.lime, shape: BoxShape.circle)),
           ]),
           const Spacer(),
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(count.toString().padLeft(2, '0'), style: const TextStyle(color: Colors.white, fontSize: 34, height: .95, fontWeight: FontWeight.w900, letterSpacing: -1.8)),
+            Text(count.toString().padLeft(2, '0'), style: const TextStyle(
+              color: Colors.white, fontSize: 32, height: .95,
+              fontWeight: FontWeight.w900, letterSpacing: -1.8,
+            )),
             const SizedBox(width: 9),
-            Expanded(child: Padding(padding: const EdgeInsets.only(bottom: 3), child: Text(title, style: const TextStyle(color: Colors.white70, fontSize: 8, fontWeight: FontWeight.w700)))),
-            Text('${(ratio * 100).round()}%', style: const TextStyle(color: Color(0xFFFFD28B), fontSize: 13, fontWeight: FontWeight.w900)),
+            Expanded(child: Padding(padding: const EdgeInsets.only(bottom: 3),
+              child: Text(title, style: const TextStyle(color: Colors.white70, fontSize: 8, fontWeight: FontWeight.w700)))),
+            Text('${(ratio * 100).round()}%', style: const TextStyle(color: NexusStyle.lime, fontSize: 12, fontWeight: FontWeight.w900)),
           ]),
-          const SizedBox(height: 9),
+          const SizedBox(height: 8),
           TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: ratio), duration: const Duration(milliseconds: 850), curve: Curves.easeOutCubic,
+            tween: Tween(begin: 0, end: ratio),
+            duration: const Duration(milliseconds: 850),
+            curve: Curves.easeOutCubic,
             builder: (context, progress, child) => ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: LinearProgressIndicator(value: progress, minHeight: 5, backgroundColor: Colors.white24, color: const Color(0xFFFFD28B)),
+              borderRadius: BorderRadius.circular(2),
+              child: LinearProgressIndicator(
+                value: progress, minHeight: 4,
+                backgroundColor: Colors.white24, color: NexusStyle.lime,
+              ),
             ),
           ),
         ]),
@@ -2023,44 +2035,48 @@ class _RecordCard extends StatelessWidget {
   const _RecordCard({required this.item, required this.onTap});
   final DemoRecord item;
   final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
     final color = _statusColor(item.status);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Theme.of(context).dividerColor),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: Theme.of(context).brightness == Brightness.dark ? .06 : .025), blurRadius: 12, offset: const Offset(0, 4))],
-      ),
+    return Material(
+      color: Colors.transparent,
       child: InkWell(
-        onTap: onTap, borderRadius: BorderRadius.circular(18),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 11),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
+          ),
           child: Row(children: [
-            Container(width: 42, height: 42, decoration: BoxDecoration(color: item.color.withValues(alpha: .13), borderRadius: BorderRadius.circular(15)), child: Icon(item.icon, color: item.color, size: 19)),
+            Container(width: 3, height: 42, decoration: BoxDecoration(color: item.color, borderRadius: BorderRadius.circular(2))),
+            const SizedBox(width: 10),
+            Container(
+              width: 34, height: 34,
+              decoration: BoxDecoration(color: item.color.withValues(alpha: .11), borderRadius: BorderRadius.circular(10)),
+              child: Icon(item.icon, color: item.color, size: 17),
+            ),
             const SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _ink(context), fontSize: 10, fontWeight: FontWeight.w900)),
               const SizedBox(height: 3),
-              Text(item.ref + '  ·  ' + item.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: NexusStyle.muted, fontSize: 7)),
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-                decoration: BoxDecoration(color: color.withValues(alpha: .10), borderRadius: BorderRadius.circular(20)),
-                child: Text(item.status.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: 6, fontWeight: FontWeight.w900, letterSpacing: .45)),
-              ),
+              Text(item.ref + '  ·  ' + item.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: NexusStyle.muted, fontSize: 7)),
+              const SizedBox(height: 5),
+              Row(children: [
+                Container(width: 5, height: 5, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+                const SizedBox(width: 5),
+                Flexible(child: Text(item.status.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: color, fontSize: 6.3, fontWeight: FontWeight.w900, letterSpacing: .45))),
+              ]),
             ])),
             if (item.amount.isNotEmpty) ...[
-              const SizedBox(width: 6),
-              Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text(item.amount, style: TextStyle(color: _ink(context), fontSize: 9, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 3),
-                const Text('DETAILS  ↗', style: TextStyle(color: NexusStyle.muted, fontSize: 5.5, fontWeight: FontWeight.w900, letterSpacing: .4)),
-              ]),
+              const SizedBox(width: 7),
+              Text(item.amount, style: TextStyle(color: _ink(context), fontSize: 9, fontWeight: FontWeight.w900)),
             ] else
-              const Icon(Icons.chevron_right_rounded, color: NexusStyle.muted, size: 17),
+              const Padding(padding: EdgeInsets.only(left: 6),
+                child: Icon(Icons.arrow_forward_ios_rounded, color: NexusStyle.muted, size: 11)),
           ]),
         ),
       ),
@@ -2310,11 +2326,17 @@ class _ModuleHeader extends StatelessWidget {
   final String title, subtitle;
   final IconData icon;
   final Color color;
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 7),
     child: Row(children: [
-      Container(width: 45, height: 45, decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(16)), child: Icon(icon, color: color, size: 21)),
+      Container(width: 4, height: 42,
+        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),
+      const SizedBox(width: 11),
+      Container(width: 34, height: 34,
+        decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(10)),
+        child: Icon(icon, color: color, size: 17)),
       const SizedBox(width: 11),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(title, style: TextStyle(color: _ink(context), fontSize: 17, height: 1.05, fontWeight: FontWeight.w900, letterSpacing: -.5)),
