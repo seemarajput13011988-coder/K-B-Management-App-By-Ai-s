@@ -403,7 +403,9 @@ class _NexusPrecisionWorkspaceState extends State<NexusPrecisionWorkspace> {
       ]),
     ),
     bottomNavigationBar: _PrecisionBottomNav(
-      items: _navItems, selected: _page, onSelect: _go,
+      items: _navItems,
+      selected: _navItems.any((item) => item.destination == _page) ? _page : 'more',
+      onSelect: _go,
     ),
   );
 }
@@ -1245,16 +1247,16 @@ class _TopCommandButton extends StatelessWidget {
 class _PrecisionBrand extends StatelessWidget {
   const _PrecisionBrand();
   @override
-  Widget build(BuildContext context) => const Row(children: [
-    _PrecisionMark(size: 43),
-    SizedBox(width: 10),
+  Widget build(BuildContext context) => Row(children: [
+    const _PrecisionMark(size: 43),
+    const SizedBox(width: 10),
     Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text('K&B  /  NEXUS', style: TextStyle(
-        color: PrecisionPalette.ink, fontSize: 13,
+        color: Theme.of(context).colorScheme.onSurface, fontSize: 13,
         fontWeight: FontWeight.w900, letterSpacing: .8,
       )),
-      SizedBox(height: 3),
-      Text('MANAGEMENT SYSTEM', style: TextStyle(
+      const SizedBox(height: 3),
+      const Text('MANAGEMENT SYSTEM', style: TextStyle(
         color: PrecisionPalette.muted, fontSize: 7,
         fontWeight: FontWeight.w900, letterSpacing: 1.15,
       )),
