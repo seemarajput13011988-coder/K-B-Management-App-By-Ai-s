@@ -90,7 +90,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('feature-customers')));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.text('Kavita Joshi'), 220, scrollable: find.byType(Scrollable).last);
+    await tester.scrollUntilVisible(find.text('Kavita Joshi'), 220, scrollable: find.byType(Scrollable).first);
     expect(find.text('Kavita Joshi'), findsOneWidget);
     await tester.enterText(find.byType(TextField).last, 'Amit');
     await tester.pumpAndSettle();
