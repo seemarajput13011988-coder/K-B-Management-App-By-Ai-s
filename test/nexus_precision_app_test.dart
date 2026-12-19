@@ -53,6 +53,11 @@ void main() {
 
     expect(find.text('Staff & admins'), findsNothing);
     expect(find.text('Plans & pricing'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('Attendance & shifts'),
+      220,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Attendance & shifts'), findsOneWidget);
     await tester.binding.setSurfaceSize(null);
   });
