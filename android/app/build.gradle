@@ -1,0 +1,40 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.kandb.nexus.designpreview'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.kandb.nexus.designpreview'
+        minSdk 23
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.1'
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix '.debug'
+            versionNameSuffix '-debug'
+        }
+        release {
+            minifyEnabled false
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.activity:activity-ktx:1.10.1'
+    implementation 'androidx.webkit:webkit:1.11.0'
+}
+
+tasks.register('copyDesignHtml', Copy) {
+    from(rootProject.file('../index.html'))
+    into(layout.projectDirectory.dir('src/main/assets'))
+}
+tasks.named('preBuild').configure {
+    dependsOn('copyDesignHtml')
+}
