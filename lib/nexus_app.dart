@@ -1993,8 +1993,11 @@ class _ModuleSummary extends StatelessWidget {
         border: Border.all(color: const Color(0xFF33414A)),
       ),
       child: Stack(children: [
+        Positioned(left: 0, top: 0, bottom: 0, child: Container(width: 3, color: tone)),
         Positioned(right: 9, top: -18, child: Icon(icon, size: 116, color: Colors.white.withValues(alpha: .055))),
-        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Text(page == 'customers' ? 'DIRECTORY / INDEX' : page == 'payments' ? 'FINANCE / COLLECTIONS' : 'WORKSPACE / RECORD INDEX',
               style: const TextStyle(color: Colors.white70, fontSize: 6.5, fontWeight: FontWeight.w900, letterSpacing: .9)),
@@ -2025,7 +2028,8 @@ class _ModuleSummary extends StatelessWidget {
               ),
             ),
           ),
-        ]),
+          ]),
+        ),
       ]),
     );
   }
