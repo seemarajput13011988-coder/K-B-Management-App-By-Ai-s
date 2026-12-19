@@ -102,12 +102,12 @@ jobs:
       - name: Run Flutter tests
         run: flutter test --reporter expanded
 
-      - name: Build debug APK (manual approval only)
-        if: github.event_name == 'workflow_dispatch'
+      - name: Build debug APK for precision redesign review
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/flutter-precision-luxury-redesign-2026-12-19'
         run: flutter build apk --debug
 
       - name: Upload debug APK
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/flutter-precision-luxury-redesign-2026-12-19'
         uses: actions/upload-artifact@v4
         with:
           name: kb-management-nexus-flutter-debug
