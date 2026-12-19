@@ -1,32 +1,37 @@
-# K&B Management Nexus — Native redesign
+# K&B Management Nexus — Precision Luxury Native Redesign
 
-## Design reset (December 16, 2026)
-This branch is a design-first rebuild of the K&B Management Nexus Android client. It uses a distinct visual direction rather than recolouring the former dashboard.
+## Design direction (December 19, 2026)
 
-### Visual language
-- Deep ink and indigo command surfaces with bright violet identity, blue and coral service accents, and a controlled lime highlight.
-- Clear typography hierarchy, spacious editorial headings, a purposeful dashboard, compact operational metrics and one attention queue.
-- Native Material 3 controls, responsive safe areas, five-destination navigation, searchable feature menu, bottom sheets and animated page transitions.
-- Light and dark appearance modes.
-- Admin and staff menu visibility is role-aware.
+This isolated branch introduces a new visual architecture for the native Flutter client. It is not a recolour of the former violet dashboard.
 
-### Preview scope
-- Sign-in-first local demo flow.
-- Dashboard, quick access, operational attention queue and team pulse.
-- Customer, staff, plans, payments, complaints, tasks, installations, attendance, invoices, expenses, subscriptions, visits, inventory, calendar, messages, announcements, notifications and audit sample screens.
-- Search, status filters, record detail sheets, feature-search menu, sign-out and theme switch.
-- Data Centre and Nexus AI interface concepts.
+### Visual identity
+- Precision-luxury / signal-architecture direction: warm porcelain canvas, graphite command surfaces, electric cobalt, aqua, citrus-lime and vivid coral.
+- Editorial typography and deliberate spacing; structured information hierarchy instead of repeated rounded card grids.
+- Graphite network command panel with custom signal-line artwork and horizontal service-health meter rather than a circular progress gauge.
+- Flat operational rows, fine separators, clear status markers and compact metric strips.
+- Custom geometric K&B mark, native Material 3 controls, responsive safe areas, animated navigation transitions and restrained interaction motion.
+- Coordinated light and dark appearances; no purple/violet visual identity.
+- Role-aware five-destination navigation with a grouped, searchable feature directory.
 
-### Safety and data integrity
-- This phase uses illustrative local data only. No Firebase initialization, Render requests, authentication, network reads or data writes are performed.
-- The login form is explicitly a design preview and does not authenticate a real K&B account.
-- Future live workflows must use the existing authenticated server API and role checks, not direct client-side Firestore access.
-- Preserve customer, payment, staff, attendance, finance and audit history. Use stable record IDs and validate relationships before any future write.
-- Financial/audit history must use controlled void, reversal or archive flows, not silent deletion.
-- Location features must be transparent, consent-based and limited to active shifts. A missed check-in remains pending for review, not automatically Absent.
+### Native preview scope
+- lib/main.dart launches NexusPrecisionApp.
+- Sign-in-first local preview with administrator and staff entry modes.
+- New command-style dashboard, priority queue, collection visualization, team pulse and Nexus Intelligence entry panel.
+- Existing module screens remain reachable through NexusModulePage: customers, staff, plans, payments, complaints, tasks, installations, attendance, invoices, expenses, subscriptions, visits, inventory, calendar, messages, announcements, notifications, audit and customer-portal controls.
+- Search, status filters, record details, feature directory, appearance toggle, sign-out and animated transitions.
+- Existing module presentation is aligned to the precision palette with a graphite module summary and editorial record rows.
 
-### Verification required
+### Data safety and scope
+- This phase is a visual preview only and uses illustrative local sample data. It does not initialize Firebase, call Render, authenticate real accounts, fetch live records or write business data.
+- Preview figures and record examples must not be interpreted as K&B production figures.
+- No production branch, production deployment, Firebase configuration, Render service or customer data is modified by this design phase.
+- The existing authenticated server API, server-side role checks and data model remain the required integration path for future functional parity.
+- Preserve customer, payment, staff, attendance, finance and audit history. Financial history must use controlled void/reversal/archive flows rather than silent deletion.
+- Location sharing must remain transparent, consent-based and limited to active shifts. A missed check-in stays pending review; it must not automatically mark staff Absent.
+
+### Verification before rollout
 - Flutter analyzer and widget tests must pass.
-- Debug APK build must pass before the first physical-device design review.
-- Real Android visual/performance QA and feature/data acceptance testing remain outstanding.
-- This branch must not be merged into production before explicit owner review.
+- Build a debug APK on this branch before physical-device review.
+- Check layout at the target phone size, text wrapping, safe areas, scrolling, dark mode, transitions and tap targets.
+- Test every module entry and role visibility. Real API integration and feature/data acceptance remain separate work.
+- Do not merge into production until the owner approves the visual direction and functional parity is verified.
