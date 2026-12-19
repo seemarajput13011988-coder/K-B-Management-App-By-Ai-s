@@ -1,4 +1,4 @@
 import 'package:flutter/material.dart';
-import 'nexus_app.dart';
+import 'nexus_precision_app.dart';
 
-void main() => runApp(const NexusApp());
+void main() => runApp(const NexusPrecisionApp());
