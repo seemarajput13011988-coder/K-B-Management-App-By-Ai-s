@@ -8,6 +8,7 @@ on:
     paths:
       - "src/**"
       - "functions/**"
+      - "scripts/**"
       - "package.json"
       - "vite.config.ts"
       - "tsconfig.json"
@@ -32,10 +33,12 @@ jobs:
       - name: Type-check
         env:
           VITE_API_BASE_URL: https://kandb-management-nexus-api-zv7f.onrender.com
+          VITE_ENABLE_OTA: "false"
         run: npx tsc --noEmit
       - name: Build production web bundle
         env:
           VITE_API_BASE_URL: https://kandb-management-nexus-api-zv7f.onrender.com
+          VITE_ENABLE_OTA: "false"
         run: |
           npm run build
           test -s dist/index.html
@@ -93,6 +96,7 @@ jobs:
       - name: Build production web app for Android
         env:
           VITE_API_BASE_URL: https://kandb-management-nexus-api-zv7f.onrender.com
+          VITE_ENABLE_OTA: "false"
         run: npm run build
 
       - name: Set up JDK 21
