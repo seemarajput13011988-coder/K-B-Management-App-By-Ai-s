@@ -16,7 +16,7 @@ function exportInstallations(items:Installation[]){
   const link=document.createElement('a');link.href=url;link.download='kb-installations-'+dateToday()+'.csv';link.click();URL.revokeObjectURL(url);
 }
 
-export default function InstallationsWorkspace({customers,staff,isAdmin,flash}:{customers:Customer[];staff:Staff[];isAdmin:boolean;flash:(message:string)=>void}) {
+export default function InstallationsWorkspace({customers,staff,isAdmin,flash,refreshTick=0}:{customers:Customer[];staff:Staff[];isAdmin:boolean;flash:(message:string)=>void;refreshTick?:number}) {
   const [items,setItems]=useState<Installation[]>([]);
   const [loading,setLoading]=useState(true);
   const [saving,setSaving]=useState(false);
@@ -31,7 +31,7 @@ export default function InstallationsWorkspace({customers,staff,isAdmin,flash}:{
   const [notes,setNotes]=useState('');
 
   async function load(){setLoading(true);try{const result=await api.get<{items:Installation[]}>('/api/installations');setItems(result.data.items||[]);}catch(error){flash(error instanceof Error?error.message:'Could not load installation jobs.');}finally{setLoading(false);}}
-  useEffect(()=>{void load();},[]);
+  useEffect(()=>{void load();},[refreshTick]);
   useEffect(()=>{if(!customerId&&customers.length)setCustomerId(customers[0].id);},[customers,customerId]);
   useEffect(()=>{if(selectedCustomer)setAddress(selectedCustomer.address||'');},[customerId]);
   useEffect(()=>{if(!assignedTo&&staff.some(item=>item.active))setAssignedTo(staff.find(item=>item.active)!.id);},[staff,assignedTo]);
