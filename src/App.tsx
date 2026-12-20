@@ -2009,7 +2009,7 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,rememberDevice:bool
      </div>
      <form className="approved-login-form" onSubmit={submit}>
        <label>Username or Login ID
-         <input value={id} onChange={event=>setId(event.target.value)} required autoComplete="username" placeholder="Enter your username or admin email"/>
+         <input value={id} onChange={event=>setId(event.target.value)} required autoComplete="username" placeholder="Enter your login ID or email"/>
        </label>
        <label>Password
          <span className="approved-login-password">
@@ -2027,13 +2027,13 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,rememberDevice:bool
      <div className="approved-login-request">
        <details open={registrationOpen} onToggle={event=>setRegistrationOpen((event.currentTarget as HTMLDetailsElement).open)}>
          <summary>Request staff access</summary>
-         <div className="form-grid">
+         <form className="form-grid" onSubmit={event=>{event.preventDefault();void submitRegistration();}}>
            <Field label="Preferred staff ID"><input required minLength={3} maxLength={32} pattern="[a-zA-Z0-9_-]{3,32}" value={registration.userId} onChange={event=>setRegistration({...registration,userId:event.target.value})}/></Field>
            <Field label="Full name"><input required maxLength={80} value={registration.displayName} onChange={event=>setRegistration({...registration,displayName:event.target.value})}/></Field>
            <Field label="Phone (optional)"><input maxLength={30} value={registration.phone} onChange={event=>setRegistration({...registration,phone:event.target.value})}/></Field>
            <Field label="Reason / note (optional)"><textarea rows={2} maxLength={300} value={registration.reason} onChange={event=>setRegistration({...registration,reason:event.target.value})}/></Field>
-           <div className="form-actions"><button type="button" className="btn primary" disabled={registrationBusy} onClick={()=>void submitRegistration()}>{registrationBusy?'Submitting…':'Submit request'}</button></div>
-         </div>
+           <div className="form-actions"><button type="submit" className="btn primary" disabled={registrationBusy}>{registrationBusy?'Submitting…':'Submit request'}</button></div>
+         </form>
        </details>
        {registrationStatus&&<div className="form-hint">Your staff access request is {registrationStatus.status}. Submitted {new Date(registrationStatus.createdAt).toLocaleString('en-IN')}{registrationStatus.reviewedAt?' · Reviewed '+new Date(registrationStatus.reviewedAt).toLocaleString('en-IN'):''}.</div>}
        {registrationMessage&&<div className={registrationError?'approved-login-error':'form-hint'}>{registrationMessage}</div>}
