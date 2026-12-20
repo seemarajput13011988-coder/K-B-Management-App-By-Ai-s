@@ -22,8 +22,8 @@ const addDays = (value: string, count: number) => {
 const labelDate = (value: string) => value ? new Date(value+'T12:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) : '—';
 const money = (value: number) => '₹'+Number(value||0).toLocaleString('en-IN');
 
-export default function SubscriptionWorkspace({ customers, plans, isAdmin, flash }: {
-  customers: Customer[]; plans: Plan[]; isAdmin: boolean; flash: (message: string) => void;
+export default function SubscriptionWorkspace({ customers, plans, isAdmin, flash, refreshTick = 0 }: {
+  customers: Customer[]; plans: Plan[]; isAdmin: boolean; flash: (message: string) => void; refreshTick?: number;
 }) {
   const [items,setItems] = useState<Subscription[]>([]);
   const [loading,setLoading] = useState(true);
@@ -46,7 +46,7 @@ export default function SubscriptionWorkspace({ customers, plans, isAdmin, flash
     catch(error) { flash(error instanceof Error?error.message:'Could not load renewals.'); }
     finally { setLoading(false); }
   }
-  useEffect(()=>{ void load(); },[]);
+  useEffect(()=>{ void load(); },[refreshTick]);
   useEffect(()=>{ if (!customerId && customers.length) setCustomerId(customers[0].id); },[customers,customerId]);
   useEffect(()=>{
     if (!selectedCustomer) return;
