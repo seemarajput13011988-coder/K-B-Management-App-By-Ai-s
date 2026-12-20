@@ -10,7 +10,7 @@ import InventoryWorkspace from './InventoryWorkspace';
 import InstallationsWorkspace from './InstallationsWorkspace';
 import CalendarWorkspace from './CalendarWorkspace';
 import { useAppPreferences } from './appPreferences';
-import { checkForOtaUpdate, reloadForOtaUpdate } from './lib/ota';
+import { acknowledgeOtaBundle, checkForOtaUpdate, reloadForOtaUpdate } from './lib/ota';
 import { api as client, changeAppPassword, changeAppUserId, signInAppUser, signOutAppUser, submitStaffRegistrationRequest, getStaffRegistrationStatus } from './lib/api';
 import {
   Activity,
@@ -1945,6 +1945,10 @@ function App(){
   const timer=window.setTimeout(()=>setShowWelcome(false),reduced?900:2400);
   return()=>window.clearTimeout(timer);
  },[]);
+
+ // Acknowledge only after React has committed the root component. This keeps
+ // Capgo's automatic rollback protection active if the app fails to mount.
+ useEffect(()=>{ void acknowledgeOtaBundle(); },[]);
 
  useEffect(()=>{
   let live=true;
