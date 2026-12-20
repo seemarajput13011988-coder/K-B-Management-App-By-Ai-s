@@ -1355,7 +1355,7 @@ function Empty({ icon, title, text, action, onClick }: any) {
 }
 function CustomerTable({ rows, onView, onEdit, onDelete }: any) {
   return (
-    <div className="table-wrap">
+    <div className="table-wrap customer-table-wrap">
       <table>
         <thead>
           <tr>
@@ -1414,7 +1414,7 @@ function CustomerTable({ rows, onView, onEdit, onDelete }: any) {
 }
 function PaymentTable({ rows }: any) {
   return (
-    <div className="table-wrap">
+    <div className="table-wrap payment-table-wrap">
       <table>
         <thead>
           <tr>
