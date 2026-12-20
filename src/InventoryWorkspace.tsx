@@ -21,7 +21,7 @@ function exportInventory(items:InventoryItem[],isAdmin:boolean){
   const link=document.createElement('a');link.href=url;link.download='kb-inventory-'+new Date().toISOString().slice(0,10)+'.csv';link.click();URL.revokeObjectURL(url);
 }
 
-export default function InventoryWorkspace({isAdmin,flash}:{isAdmin:boolean;flash:(message:string)=>void}) {
+export default function InventoryWorkspace({isAdmin,flash,refreshTick=0}:{isAdmin:boolean;flash:(message:string)=>void;refreshTick?:number}) {
   const [items,setItems]=useState<InventoryItem[]>([]);
   const [loading,setLoading]=useState(true);
   const [saving,setSaving]=useState(false);
@@ -41,7 +41,7 @@ export default function InventoryWorkspace({isAdmin,flash}:{isAdmin:boolean;flas
     catch(error) { flash(error instanceof Error?error.message:'Could not load inventory.'); }
     finally { setLoading(false); }
   }
-  useEffect(()=>{void load();},[]);
+  useEffect(()=>{void load();},[refreshTick]);
   function openCreate() {
     setEditing(null);setForm({name:'',sku:'',category:'',unit:'pcs',quantity:'0',minimumQuantity:'2',unitCost:'0',supplier:'',location:'',notes:'',active:true});setShowForm(true);
   }
