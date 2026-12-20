@@ -31,23 +31,11 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Type-check
         env:
-          VITE_FIREBASE_API_KEY: "AIzaSyAuJuFA1I06aSJ1AyHhVA86ws8c_cX1ZC8"
-          VITE_FIREBASE_AUTH_DOMAIN: kandb-net-sevice.firebaseapp.com
-          VITE_FIREBASE_PROJECT_ID: kandb-net-sevice
-          VITE_FIREBASE_STORAGE_BUCKET: kandb-net-sevice.firebasestorage.app
-          VITE_FIREBASE_MESSAGING_SENDER_ID: "847932976304"
-          VITE_FIREBASE_APP_ID: "1:847932976304:web:87148565df2a329a5f9f75"
-          VITE_FIREBASE_FUNCTIONS_URL: https://asia-south1-kandb-net-sevice.cloudfunctions.net/api
+          VITE_API_BASE_URL: https://kandb-management-nexus-api-zv7f.onrender.com
         run: npx tsc --noEmit
       - name: Build production web bundle
         env:
-          VITE_FIREBASE_API_KEY: "AIzaSyAuJuFA1I06aSJ1AyHhVA86ws8c_cX1ZC8"
-          VITE_FIREBASE_AUTH_DOMAIN: kandb-net-sevice.firebaseapp.com
-          VITE_FIREBASE_PROJECT_ID: kandb-net-sevice
-          VITE_FIREBASE_STORAGE_BUCKET: kandb-net-sevice.firebasestorage.app
-          VITE_FIREBASE_MESSAGING_SENDER_ID: "847932976304"
-          VITE_FIREBASE_APP_ID: "1:847932976304:web:87148565df2a329a5f9f75"
-          VITE_FIREBASE_FUNCTIONS_URL: https://asia-south1-kandb-net-sevice.cloudfunctions.net/api
+          VITE_API_BASE_URL: https://kandb-management-nexus-api-zv7f.onrender.com
         run: |
           npm run build
           test -s dist/index.html
@@ -71,17 +59,22 @@ jobs:
         run: npm test
 
   backend-health:
-    name: Check live Firebase and Render connections
+    name: Check Render API and Firebase-backed Firestore
     runs-on: ubuntu-latest
     steps:
-      - name: Check Firebase HTTPS API
+      - name: Check Render API health
         run: |
           curl --fail --show-error --silent --retry 5 --retry-all-errors --retry-delay 5 \
-            https://asia-south1-kandb-net-sevice.cloudfunctions.net/api/_healthcheck
-      - name: Check Render API and Firestore readiness
+            https://kandb-management-nexus-api-zv7f.onrender.com/api/_healthcheck
+      - name: Check Render service can read the Firebase Firestore database
         run: |
           curl --fail --show-error --silent --retry 5 --retry-all-errors --retry-delay 5 \
             https://kandb-management-nexus-api-zv7f.onrender.com/api/_readycheck
+      - name: Verify the login profile route is registered and protected
+        run: |
+          status=$(curl --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors -o /tmp/kb-auth-probe.json -w '%{http_code}' \
+            https://kandb-management-nexus-api-zv7f.onrender.com/api/auth/me)
+          test "$status" = "401" || { cat /tmp/kb-auth-probe.json; echo "Expected protected auth profile route to return 401, received $status"; exit 1; }
 
   android-apk:
     name: Build installable Management Nexus APK
@@ -99,13 +92,7 @@ jobs:
 
       - name: Build production web app for Android
         env:
-          VITE_FIREBASE_API_KEY: "AIzaSyAuJuFA1I06aSJ1AyHhVA86ws8c_cX1ZC8"
-          VITE_FIREBASE_AUTH_DOMAIN: kandb-net-sevice.firebaseapp.com
-          VITE_FIREBASE_PROJECT_ID: kandb-net-sevice
-          VITE_FIREBASE_STORAGE_BUCKET: kandb-net-sevice.firebasestorage.app
-          VITE_FIREBASE_MESSAGING_SENDER_ID: "847932976304"
-          VITE_FIREBASE_APP_ID: "1:847932976304:web:87148565df2a329a5f9f75"
-          VITE_FIREBASE_FUNCTIONS_URL: https://asia-south1-kandb-net-sevice.cloudfunctions.net/api
+          VITE_API_BASE_URL: https://kandb-management-nexus-api-zv7f.onrender.com
         run: npm run build
 
       - name: Set up JDK 21
