@@ -134,12 +134,14 @@ function firebaseSignInError(error: unknown): Error {
   return result;
 }
 
-export async function signInAppUser(userId: string, password: string, role: 'admin' | 'staff', rememberDevice = true) {
+export async function signInAppUser(userId: string, password: string, rememberDevice = true) {
   if (!firebaseAuth) throw new Error('Firebase is not configured in this APK. Rebuild it with the Web App settings for project kandb-net-sevice.');
-  // Admins enter their complete Firebase Authentication email. Do not alter it.
-  // Staff keep the existing username-to-email mapping for backward compatibility.
-  const email = role === 'admin' ? userId : userId.trim().toLowerCase() + '@' + ACCOUNT_DOMAIN;
-  if (!email) throw new Error(role === 'admin' ? 'Enter your admin email address.' : 'Enter your staff user ID.');
+  // Admin and staff accounts are both provisioned as <userId>@accounts.kandbnetservice.in.
+  // Accept a full email when supplied, otherwise resolve the login ID the same way as
+  // the account-creation API. The authenticated server profile determines the role.
+  const identifier = userId.trim();
+  const email = identifier.includes('@') ? identifier : identifier.toLowerCase() + '@' + ACCOUNT_DOMAIN;
+  if (!identifier) throw new Error('Enter your username or login ID.');
   try {
     // Keep the Firebase session available after Android closes and reopens the app.
     await setPersistence(firebaseAuth, rememberDevice ? browserLocalPersistence : browserSessionPersistence);
