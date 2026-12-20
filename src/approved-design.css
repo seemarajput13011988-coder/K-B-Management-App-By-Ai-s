@@ -479,3 +479,16 @@ body {
   background:rgba(13,39,101,.94); border-color:rgba(136,176,247,.19);
 }
 [data-theme="dark"] .approved-app .table-wrap td:before { color:#9fb8e7; }
+
+/* Touch-first Android: don't leave a blue focus rectangle after tapping controls.
+   Keep a restrained lime focus marker for keyboard and switch navigation. */
+.approved-app :is(button,a,input,select,textarea,[tabindex]):focus:not(:focus-visible),
+.approved-login-shell :is(button,a,input,select,textarea,[tabindex]):focus:not(:focus-visible) {
+  outline: none !important;
+}
+.approved-app :focus-visible,
+.approved-login-shell :focus-visible {
+  outline: 2px solid #a8d928 !important;
+  outline-offset: 3px;
+  box-shadow: none;
+}
