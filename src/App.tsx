@@ -10,6 +10,7 @@ import InventoryWorkspace from './InventoryWorkspace';
 import InstallationsWorkspace from './InstallationsWorkspace';
 import CalendarWorkspace from './CalendarWorkspace';
 import { useAppPreferences } from './appPreferences';
+import { checkForOtaUpdate, reloadForOtaUpdate } from './lib/ota';
 import { api as client, changeAppPassword, changeAppUserId, signInAppUser, signOutAppUser, submitStaffRegistrationRequest, getStaffRegistrationStatus } from './lib/api';
 import {
   Activity,
@@ -42,7 +43,7 @@ import {
 
 type Session={token:string;expiresAt:number;user:{id:string;userId:string;displayName:string;role:'admin'|'staff';active:boolean;canManageAdmins?:boolean}};
 type AppNotification={id:string;title:string;message:string;createdAt:string;read:boolean;type:string};
-const getToken=()=>{try{return (JSON.parse(localStorage.getItem('kb-customer-session')||'null') as Session|null)?.token||'';}catch{return '';}};
+const getToken=()=>{try{const raw=sessionStorage.getItem('kb-customer-session')||localStorage.getItem('kb-customer-session')||'null';return (JSON.parse(raw) as Session|null)?.token||'';}catch{return '';}};
 const api={get:(url:string)=>client.get(url+(url.includes('?')?'&':'?')+'sessionToken='+encodeURIComponent(getToken())),post:(url:string,data?:Record<string,unknown>)=>client.post(url,{...(data||{}),sessionToken:getToken()}),put:(url:string,data?:Record<string,unknown>)=>client.put(url,{...(data||{}),sessionToken:getToken()}),delete:(url:string)=>client.delete(url+'?sessionToken='+encodeURIComponent(getToken()))};
 type Customer = {
   id: string;
@@ -1913,38 +1914,98 @@ function Modal({ title, subtitle, onClose, children }: any) {
   );
 }
 
+function GanapatiWelcome({ onSkip }: { onSkip: () => void }) {
+ return <main className="shubh-ganesh-splash" role="status" aria-live="polite">
+  <div className="shubh-mandala" aria-hidden="true"/>
+  <div className="shubh-petal shubh-petal-one" aria-hidden="true"/>
+  <div className="shubh-petal shubh-petal-two" aria-hidden="true"/>
+  <div className="shubh-petal shubh-petal-three" aria-hidden="true"/>
+  <section className="shubh-ganesh-content">
+   <span className="shubh-ganesh-mantra">ॐ श्री गणेशाय नमः</span>
+   <div className="shubh-ganesh-art-wrap">
+    <img className="shubh-ganesh-art" src="/ganesh-welcome-original.jpg" alt="Shree Ganesh" />
+   </div>
+   <span className="shubh-ganesh-divider" aria-hidden="true"/>
+   <p className="shubh-ganesh-greeting">Welcome to K&amp;B Management Nexus</p>
+   <small>Starting your workspace securely</small>
+  </section>
+  <button type="button" className="shubh-ganesh-skip" onClick={onSkip}>Skip intro</button>
+ </main>;
+}
+
 function App(){
  const [session,setSession]=useState<Session|null>(null);
  const [checking,setChecking]=useState(true);
+ const [showWelcome,setShowWelcome]=useState(true);
+ const [otaVersion,setOtaVersion]=useState('');
+ const [otaRestartBusy,setOtaRestartBusy]=useState(false);
+
  useEffect(()=>{
-   let live=true;
-   async function restore(){
-     const raw=localStorage.getItem('kb-customer-session');
-     if(!raw){setChecking(false);return;}
-     try{
-       const old=JSON.parse(raw) as Session;
-       const result=await client.get('/api/auth/me');
-       if(live)setSession({...old,user:result.data.user});
-     }catch{
-       localStorage.removeItem('kb-customer-session');
-       if(live)setSession(null);
-     }finally{if(live)setChecking(false);}
-   }
-   void restore();
-   return()=>{live=false;};
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const timer=window.setTimeout(()=>setShowWelcome(false),reduced?900:2400);
+  return()=>window.clearTimeout(timer);
  },[]);
+
+ useEffect(()=>{
+  let live=true;
+  void checkForOtaUpdate().then(result=>{
+   if(live&&result.status==='downloaded')setOtaVersion(result.version);
+   if(live&&result.status==='failed')console.warn('K&B update check:',result.message);
+  });
+  return()=>{live=false;};
+ },[]);
+
+ useEffect(()=>{
+  let live=true;
+  async function restore(){
+   const raw=sessionStorage.getItem('kb-customer-session')||localStorage.getItem('kb-customer-session');
+   if(!raw){setChecking(false);return;}
+   try{
+    const old=JSON.parse(raw) as Session;
+    const result=await client.get('/api/auth/me');
+    if(live)setSession({...old,user:result.data.user});
+   }catch{
+    sessionStorage.removeItem('kb-customer-session');
+    localStorage.removeItem('kb-customer-session');
+    if(live)setSession(null);
+   }finally{if(live)setChecking(false);}
+  }
+  void restore();
+  return()=>{live=false;};
+ },[]);
+
  async function login(userId:string,password:string,rememberDevice:boolean){
-   const identifier=userId.trim();
-   // The API profile supplies the actual role; the login form never asks the user
-   // to choose Admin or Staff. User IDs and full Firebase emails are both accepted.
-   const next=await signInAppUser(identifier,password,rememberDevice) as Session;
+  const next=await signInAppUser(userId.trim(),password,rememberDevice) as Session;
+  if(rememberDevice){
+   sessionStorage.removeItem('kb-customer-session');
    localStorage.setItem('kb-customer-session',JSON.stringify(next));
-   setSession(next);
+  }else{
+   localStorage.removeItem('kb-customer-session');
+   sessionStorage.setItem('kb-customer-session',JSON.stringify(next));
+  }
+  setSession(next);
  }
- if(checking)return <div className="approved-login-shell"><div className="approved-login-card"><div className="approved-login-logo">K&amp;B</div><p className="approved-login-sub">Restoring your secure K&amp;B session…</p></div></div>;
- return session
-   ? <Workspace session={session} onLogout={()=>{signOutAppUser().catch(()=>undefined);localStorage.removeItem('kb-customer-session');setSession(null);}}/>
+
+ async function applyOtaUpdate(){
+  setOtaRestartBusy(true);
+  try{await reloadForOtaUpdate();}
+  catch(error){window.alert(error instanceof Error?error.message:'The update is ready, but the app could not restart. Close and reopen it to apply the update.');}
+  finally{setOtaRestartBusy(false);}
+ }
+
+ const content=checking
+  ? <div className="approved-login-shell"><div className="approved-login-card"><div className="approved-login-logo">K&amp;B</div><p className="approved-login-sub">Restoring your secure K&amp;B session…</p></div></div>
+  : session
+   ? <Workspace session={session} onLogout={()=>{void signOutAppUser().then(()=>{sessionStorage.removeItem('kb-customer-session');localStorage.removeItem('kb-customer-session');setSession(null);}).catch(error=>window.alert(error instanceof Error?error.message:'Sign out was blocked.'));}}/>
    : <LoginScreen onLogin={login}/>;
+
+ return <>
+  {showWelcome?<GanapatiWelcome onSkip={()=>setShowWelcome(false)}/>:content}
+  {otaVersion&&<aside className="ota-update-ready" role="status">
+   <div><strong>K&amp;B update ready</strong><span>Version {otaVersion} is downloaded and will install on restart.</span></div>
+   <button type="button" disabled={otaRestartBusy} onClick={()=>void applyOtaUpdate()}>{otaRestartBusy?'Restarting…':'Restart now'}</button>
+  </aside>}
+ </>;
 }
 function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,rememberDevice:boolean)=>Promise<void>}){
  const {language,setLanguage,theme,toggleTheme}=useAppPreferences();
