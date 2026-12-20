@@ -21,7 +21,7 @@ android {
         minSdk 23
         targetSdk 34
         versionCode 1
-        versionName '1.0.1'
+        versionName '1.0.2'
     }
 
     buildTypes {
@@ -40,10 +40,14 @@ dependencies {
     implementation 'androidx.webkit:webkit:1.11.0'
 }
 
-tasks.register('copyDesignHtml', Copy) {
-    from(rootProject.file('../index.html'))
+// Package the actual Vite production app, not the source-only index.html
+// placeholder. Sync also removes stale assets left by earlier builds.
+tasks.register('syncWebBuild', Sync) {
+    from(rootProject.file('../dist'))
     into(layout.projectDirectory.dir('src/main/assets'))
+    includeEmptyDirs = false
 }
+
 tasks.named('preBuild').configure {
-    dependsOn('copyDesignHtml')
+    dependsOn('syncWebBuild')
 }
