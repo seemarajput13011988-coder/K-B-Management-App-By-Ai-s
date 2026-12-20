@@ -100,6 +100,44 @@ jobs:
             esac
           done
           echo "All major management data APIs are registered and reject unauthenticated reads."
+      - name: Verify login lookup using a non-existent QA identity (read-only)
+        run: |
+          set -euo pipefail
+          base="https://kandb-management-nexus-api-zv7f.onrender.com"
+          status=$(curl --silent --show-error --retry 3 --retry-delay 3 --retry-all-errors --max-time 40 \
+            -o /tmp/kb-login-probe.json -w '%{http_code}' -X POST "$base/api/auth/login" \
+            -H 'Content-Type: application/json' \
+            --data '{"userId":"__kb_qa_missing_account_probe_20261221__","password":"not-a-real-account-password"}')
+          if [ "$status" != "404" ]; then
+            cat /tmp/kb-login-probe.json
+            echo "::error::Expected unknown QA identity to return 404 without creating an account, received HTTP $status."
+            exit 1
+          fi
+          echo "PASS: Render login lookup reached Firestore and safely rejected a non-existent QA identity."
+
+      - name: Verify live OTA manifest and immutable bundle proxy
+        run: |
+          set -euo pipefail
+          base="https://kandb-management-nexus-api-zv7f.onrender.com"
+          status=$(curl --silent --show-error --retry 3 --retry-delay 3 --retry-all-errors --max-time 60 \
+            -o /tmp/kb-ota-manifest.json -w '%{http_code}' -X POST "$base/api/app-updates/check" \
+            -H 'Content-Type: application/json' \
+            --data '{"app_id":"kandbnet.service2010","platform":"android","version_name":"0.0.0"}')
+          if [ "$status" != "200" ]; then
+            cat /tmp/kb-ota-manifest.json
+            echo "::error::OTA check returned HTTP $status."
+            exit 1
+          fi
+          version=$(node -e "const m=require('/tmp/kb-ota-manifest.json'); if(!/^1\\.0\\.\\d+$/.test(m.version||'')) process.exit(2); if(!/^https:\\/\\//.test(m.url||'')) process.exit(3); if(!/^[a-f0-9]{64}$/i.test(m.checksum||'')) process.exit(4); process.stdout.write(m.version)")
+          curl --fail --show-error --silent --retry 3 --retry-delay 3 --retry-all-errors --max-time 90 \
+            "$base/api/app-updates/bundle/$version" -o /tmp/kb-nexus-ota.zip
+          test -s /tmp/kb-nexus-ota.zip
+          unzip -tq /tmp/kb-nexus-ota.zip
+          expected=$(node -e "process.stdout.write(require('/tmp/kb-ota-manifest.json').checksum.toLowerCase())")
+          actual=$(sha256sum /tmp/kb-nexus-ota.zip | cut -d' ' -f1)
+          test "$expected" = "$actual" || { echo "::error::OTA bundle checksum did not match the published manifest."; exit 1; }
+          echo "PASS: OTA manifest, version $version, zip structure and SHA-256 proxy verification."
+
 
   render-backend-tests:
     name: Type-check and unit-test the deployed Render backend
