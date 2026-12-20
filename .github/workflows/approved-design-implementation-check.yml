@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - management-nexus-approved-design-implementation-2026-12-20
+      - fix/approved-design-login-native-api-focus-2026-12-20
     paths:
       - "src/**"
       - "functions/**"
@@ -68,6 +69,19 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Compile API and run route tests
         run: npm test
+
+  backend-health:
+    name: Check live Firebase and Render connections
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Firebase HTTPS API
+        run: |
+          curl --fail --show-error --silent --retry 5 --retry-all-errors --retry-delay 5 \
+            https://asia-south1-kandb-net-sevice.cloudfunctions.net/api/_healthcheck
+      - name: Check Render API and Firestore readiness
+        run: |
+          curl --fail --show-error --silent --retry 5 --retry-all-errors --retry-delay 5 \
+            https://kandb-management-nexus-api-zv7f.onrender.com/api/_readycheck
 
   android-apk:
     name: Build installable Management Nexus APK
