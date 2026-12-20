@@ -40,14 +40,12 @@ dependencies {
     implementation 'androidx.webkit:webkit:1.11.0'
 }
 
-// Package the actual Vite production app, not the source-only index.html
-// placeholder. Sync also removes stale assets left by earlier builds.
-tasks.register('syncWebBuild', Sync) {
-    from(rootProject.file('../dist'))
+// Package the user's supplied single-file design prototype unchanged.
+tasks.register('copyDesignHtml', Copy) {
+    from(rootProject.file('../index.html'))
     into(layout.projectDirectory.dir('src/main/assets'))
-    includeEmptyDirs = false
 }
 
 tasks.named('preBuild').configure {
-    dependsOn('syncWebBuild')
+    dependsOn('copyDesignHtml')
 }
