@@ -45,16 +45,18 @@ await assertBackendContains('server.ts', [
   "/api/_readycheck", "/api/app-updates/check", "/api/app-updates/bundle/:version", "apiHandler"
 ]);
 await assertBackendContains('api-handler.ts', [
-  "/api/auth/login", "/api/auth/me", "/api/customers", "/api/payments",
-  "/api/complaints", "/api/tasks", "/api/plans", "/api/attendance/gps-lost",
-  "/api/locations", "/api/holidays", "/api/messages", "/api/groups",
-  "/api/invoices/generate", "/api/payroll", "/api/expenses",
+  "/api/auth/login", "/api/auth/me", "/api/staff-registration-requests",
+  "/api/staff-registration-requests/status", "/api/customer-ledger",
+  "/api/invoices", "/api/invoices/generate", "/api/payroll",
   "/api/subscriptions", "/api/inventory", "/api/installations",
-  "/api/staff-registration-requests", "/api/push-tokens", "/api/notifications"
+  "/api/push-tokens", "/api/notifications", "/api/ai/assist"
 ]);
 await assertBackendContains('legacy-routes.ts', [
-  "'GET /api/attendance'", "'POST /api/attendance/gps-lost'", "'POST /api/staff/live-location'",
-  "'GET /api/holidays'", "'GET /api/locations/history'", "'GET /api/messages'",
-  "'GET /api/groups'", "'GET /api/visits'", "'GET /api/expenses'", "'GET /api/invoices'"
+  "'GET /api/customers'", "'GET /api/payments'", "'GET /api/complaints'",
+  "'GET /api/tasks'", "'GET /api/plans'", "'GET /api/attendance'",
+  "'POST /api/attendance/gps-lost'", "'POST /api/staff/live-location'",
+  "'GET /api/locations'", "'GET /api/locations/history'",
+  "'GET /api/holidays'", "'GET /api/messages'", "'GET /api/groups'",
+  "'GET /api/visits'", "'GET /api/expenses'", "'GET /api/invoices'"
 ]);
 console.log('PASS: critical app modules, UI/API feature contracts, OTA and Ganapati assets are present.');
