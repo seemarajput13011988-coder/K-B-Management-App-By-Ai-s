@@ -636,17 +636,25 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
         <div className="scrim" onClick={() => setMobileNav(false)} />
       )}
       <main className="main">
-        <header className="topbar">
-          <button className="hamburger" onClick={() => setMobileNav(true)}>
-            <Menu />
-          </button>
-          <div className="crumb">
-            Workspace <span>/</span> <strong>{page}</strong>
+        <header className="approved-topbar">
+          <div className="approved-brand">
+            <div className="approved-logo"><Signal size={20}/><b>K&amp;B</b></div>
+            <div className="approved-brand-copy">
+              <strong>K&amp;B MANAGEMENT NEXUS</strong>
+              <small>K&amp;B NET SERVICE</small>
+            </div>
           </div>
-          <div className="top-actions">
-            <span className="system-status">
-              <i /> All systems operational
-            </span>
+          <div className="approved-top-actions">
+            <button
+              type="button"
+              className={'approved-sync ' + (syncIssue ? 'has-error' : '')}
+              title={syncIssue || 'Refresh records from the K&B server'}
+              aria-label={syncIssue ? 'Sync issue. Retry now.' : 'Refresh records'}
+              onClick={() => void load(true)}
+            >
+              <i />
+              <span>{syncIssue ? 'Sync issue' : lastSyncedAt ? 'Synced ' + lastSyncedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : 'Syncing'}</span>
+            </button>
             <div className="preference-controls">
               <label className="language-control" title="App language"><span>🌐</span><select aria-label="App language" value={language} onChange={event => setLanguage(event.target.value as 'en' | 'hi' | 'gu')}><option value="en">English</option><option value="hi">हिन्दी</option><option value="gu">ગુજરાતી</option></select></label>
               <button className="theme-toggle" onClick={toggleTheme} title={theme === 'dark' ? 'Switch to day mode' : 'Switch to night mode'} aria-label={theme === 'dark' ? 'Switch to day mode' : 'Switch to night mode'}>{theme === 'dark' ? '☀️' : '🌙'}<span>{theme === 'dark' ? 'Day' : 'Night'}</span></button>
@@ -673,7 +681,9 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
               <h1>{page === 'Overview' ? (isAdmin ? greeting + ', ' + session.user.displayName : 'Your work at a glance') : page}</h1>
               <p>
                 {page === 'Overview'
-                  ? 'Here’s what is happening with your connections today.'
+                  ? 'Your business, clearly in view.'
+                  : page === 'More'
+                    ? 'Choose a workspace. Your access follows your K&B account.'
                   : page === 'Customers'
                     ? 'Manage customer details, connections and account status.'
                     : page === 'Plans & Pricing'                      ? 'Your available internet packages and monthly pricing.'
@@ -738,6 +748,29 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
             </div>
           </div>
 
+          {page === 'More' && (
+            <section className="approved-more-panel">
+              <div className="approved-section-heading">
+                <div><span className="approved-kicker">WORKSPACE DIRECTORY</span><h2>All workspaces</h2><p>Open the tools available to your account.</p></div>
+                <span className="approved-more-count">{nav.filter(item => item.label !== 'Overview').length} sections</span>
+              </div>
+              <div className="approved-more-grid">
+                {nav.filter(item => item.label !== 'Overview').map(item => (
+                  <button type="button" className="approved-more-tile" key={item.label} onClick={() => setPage(item.label)}>
+                    <span className="approved-more-icon"><item.icon size={20}/></span>
+                    <span className="approved-more-copy"><strong>{item.label}</strong><small>{item.label === 'Customers' ? 'Customer records and connections' : item.label === 'Finance & Billing' ? 'Collections, expenses and payroll' : item.label === 'Team Operations' || item.label === 'My Day' ? 'Attendance, location and team updates' : item.label === 'My Work' || item.label === 'Tasks' ? 'Assigned work and progress' : item.label === 'Subscriptions' ? 'Renewals and service periods' : item.label === 'Inventory' ? 'Equipment and stock movement' : item.label === 'Installations' ? 'Connection jobs and field visits' : item.label === 'Plans & Pricing' ? 'Service catalog and pricing' : item.label === 'Staff' ? 'Staff accounts and access' : item.label === 'Admin Accounts' ? 'Administrator access management' : item.label === 'Payments' ? 'Customer payment records' : item.label === 'Complaints' ? 'Customer service requests' : 'Schedules and attendance overview'}</small></span>
+                    {item.count ? <em>{item.count}</em> : null}
+                    <ChevronDown className="approved-more-arrow" size={16}/>
+                  </button>
+                ))}
+              </div>
+              <div className="approved-more-account">
+                <div><span className="approved-avatar">{session.user.displayName.slice(0, 2).toUpperCase()}</span><span><strong>{session.user.displayName}</strong><small>{isAdmin ? 'Administrator' : 'Staff member'} · {session.user.userId}</small></span></div>
+                <button type="button" className="btn secondary compact" onClick={() => setShowAccountSettings(true)}>Account settings</button>
+                <button type="button" className="btn ghost compact" onClick={() => void signOut()}><LogOut size={15}/> Sign out</button>
+              </div>
+            </section>
+          )}
           {page === 'Calendar' && <CalendarWorkspace tasks={tasks} attendance={attendanceRecords} isAdmin={isAdmin} />}
           {page === (isAdmin ? 'Team Operations' : 'My Day') && <StaffOperations session={session} customers={customers} flash={flash} />}
           {page === 'Finance & Billing' && isAdmin && <FinanceWorkspace session={session} customers={customers} payments={payments} flash={flash} />}
@@ -1121,6 +1154,26 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
           </footer>
         </div>
       </main>
+      <nav className="approved-bottom-nav" aria-label="Main navigation">
+        {(isAdmin ? [
+          { label: 'Overview', icon: LayoutDashboard },
+          { label: 'Customers', icon: Users, count: customers.length },
+          { label: 'Team Operations', icon: Activity },
+          { label: 'Finance & Billing', icon: IndianRupee },
+          { label: 'More', icon: Menu },
+        ] : [
+          { label: 'Overview', icon: LayoutDashboard },
+          { label: 'My Work', icon: ClipboardList, count: pendingTasks || undefined },
+          { label: 'Installations', icon: MapPin },
+          { label: 'My Day', icon: CalendarDays },
+          { label: 'More', icon: Menu },
+        ]).map(item => (
+          <button type="button" key={item.label} className={page === item.label ? 'active' : ''} onClick={() => { setPage(item.label); setMobileNav(false); }}>
+            <span className="approved-nav-icon"><item.icon size={19}/>{item.count ? <em>{item.count > 99 ? '99+' : item.count}</em> : null}</span>
+            <small>{item.label === 'Finance & Billing' ? 'Finance' : item.label}</small>
+          </button>
+        ))}
+      </nav>
 
       {showCustomer && (
         <CustomerModal
