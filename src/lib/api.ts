@@ -1,5 +1,5 @@
 import { CapacitorHttp } from '@capacitor/core';
-import { browserLocalPersistence, EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, setPersistence, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { browserLocalPersistence, browserSessionPersistence, EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, setPersistence, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { firebaseAuth } from './firebase';
 
 const API_BASE = import.meta.env.VITE_FIREBASE_FUNCTIONS_URL || 'https://asia-south1-kandb-net-sevice.cloudfunctions.net/api';
@@ -134,7 +134,7 @@ function firebaseSignInError(error: unknown): Error {
   return result;
 }
 
-export async function signInAppUser(userId: string, password: string, role: 'admin' | 'staff') {
+export async function signInAppUser(userId: string, password: string, role: 'admin' | 'staff', rememberDevice = true) {
   if (!firebaseAuth) throw new Error('Firebase is not configured in this APK. Rebuild it with the Web App settings for project kandb-net-sevice.');
   // Admins enter their complete Firebase Authentication email. Do not alter it.
   // Staff keep the existing username-to-email mapping for backward compatibility.
@@ -142,7 +142,7 @@ export async function signInAppUser(userId: string, password: string, role: 'adm
   if (!email) throw new Error(role === 'admin' ? 'Enter your admin email address.' : 'Enter your staff user ID.');
   try {
     // Keep the Firebase session available after Android closes and reopens the app.
-    await setPersistence(firebaseAuth, browserLocalPersistence);
+    await setPersistence(firebaseAuth, rememberDevice ? browserLocalPersistence : browserSessionPersistence);
     await signInWithEmailAndPassword(firebaseAuth, email, password);
   } catch (error) {
     throw firebaseSignInError(error);
