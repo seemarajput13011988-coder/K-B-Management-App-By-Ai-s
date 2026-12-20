@@ -439,3 +439,43 @@ body {
 [data-theme="dark"] .approved-login-request { border-color:rgba(145,184,247,.20); }
 [data-theme="dark"] .approved-login-request summary { color:#8fdcff; }
 [data-theme="dark"] .approved-login-request .form-hint { color:#b5c9f0; }
+
+/* Mobile table cards: all fields and actions remain visible without horizontal swipe. */
+@media (max-width: 520px) {
+  .approved-app .table-wrap { overflow:visible; }
+  .approved-app .table-wrap table { display:block; min-width:0; width:100%; }
+  .approved-app .table-wrap thead { display:none; }
+  .approved-app .table-wrap tbody { display:grid; gap:8px; width:100%; }
+  .approved-app .table-wrap tbody tr {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 10px;
+    min-width:0; padding:8px 10px; border:1px solid rgba(39,99,197,.13);
+    border-radius:14px; background:rgba(255,255,255,.96);
+  }
+  .approved-app .table-wrap td {
+    display:flex; flex-direction:column; justify-content:center;
+    min-width:0; padding:7px 2px; border-bottom:0;
+    font-size:10px; overflow-wrap:anywhere;
+  }
+  .approved-app .table-wrap td:first-child { grid-column:1/-1; padding-top:4px; padding-bottom:9px; }
+  .approved-app .table-wrap td:before {
+    display:block; margin:0 0 3px; color:#7a8cac;
+    font-size:8px; font-weight:900; letter-spacing:.75px;
+  }
+  .approved-app .customer-table-wrap td:nth-child(2):before { content:"PLAN"; }
+  .approved-app .customer-table-wrap td:nth-child(3):before { content:"MONTHLY FEE"; }
+  .approved-app .customer-table-wrap td:nth-child(4):before { content:"STATUS"; }
+  .approved-app .customer-table-wrap td:nth-child(5):before { content:"JOINED"; }
+  .approved-app .customer-table-wrap td:nth-child(6) { grid-column:1/-1; flex-direction:row; justify-content:flex-end; gap:7px; padding-top:5px; }
+  .approved-app .customer-table-wrap td:nth-child(6):before { content:"ACTIONS"; margin-right:auto; align-self:center; }
+  .approved-app .payment-table-wrap td:nth-child(2):before { content:"BILLING MONTH"; }
+  .approved-app .payment-table-wrap td:nth-child(3):before { content:"METHOD"; }
+  .approved-app .payment-table-wrap td:nth-child(4):before { content:"PAID ON"; }
+  .approved-app .payment-table-wrap td:nth-child(5):before { content:"AMOUNT"; }
+  .approved-app .payment-table-wrap td:nth-child(6):before { content:"STATUS"; }
+  .approved-app .approved-bottom-nav button { font-size:8px; }
+  .approved-app .approved-bottom-nav button small { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+}
+[data-theme="dark"] .approved-app .table-wrap tbody tr {
+  background:rgba(13,39,101,.94); border-color:rgba(136,176,247,.19);
+}
+[data-theme="dark"] .approved-app .table-wrap td:before { color:#9fb8e7; }
