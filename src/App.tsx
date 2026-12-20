@@ -1172,7 +1172,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
         ]).map(item => (
           <button type="button" key={item.label} className={page === item.label ? 'active' : ''} onClick={() => { setPage(item.label); setMobileNav(false); }}>
             <span className="approved-nav-icon"><item.icon size={19}/>{item.count ? <em>{item.count > 99 ? '99+' : item.count}</em> : null}</span>
-            <small>{item.label === 'Finance & Billing' ? 'Finance' : item.label}</small>
+            <small>{item.label === 'Finance & Billing' ? 'Finance' : item.label === 'Team Operations' ? 'Team' : item.label === 'Installations' ? 'Install' : item.label}</small>
           </button>
         ))}
       </nav>
