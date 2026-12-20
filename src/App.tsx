@@ -1912,37 +1912,133 @@ function Modal({ title, subtitle, onClose, children }: any) {
 }
 
 function App(){
- const [session,setSession]=useState<Session|null>(null);const [checking,setChecking]=useState(true);
- useEffect(()=>{let live=true;async function restore(){const raw=localStorage.getItem('kb-customer-session');if(!raw){setChecking(false);return;}try{const old=JSON.parse(raw) as Session;const r=await client.get('/api/auth/me?sessionToken='+encodeURIComponent(old.token));if(live)setSession({...old,user:r.data.user});}catch{localStorage.removeItem('kb-customer-session');}finally{if(live)setChecking(false);}}restore();return()=>{live=false;};},[]);
- async function login(userId:string,password:string,expectedRole:'admin'|'staff'){const next=await signInAppUser(userId,password,expectedRole) as Session;if(next.user.role!==expectedRole){await signOutAppUser();throw new Error(expectedRole==='admin'?'This account is not an admin account. Choose Staff Sign In instead.':'This account is not a staff account. Choose Admin Sign In instead.');}localStorage.setItem('kb-customer-session',JSON.stringify(next));setSession(next);}
- if(checking)return <div className="loading-cover"><div className="loader"/><span>Preparing secure sign-in…</span></div>;
- return session?<Workspace session={session} onLogout={()=>{signOutAppUser().catch(()=>undefined);localStorage.removeItem('kb-customer-session');setSession(null);}}/>:<LoginScreen onLogin={login}/>;
+ const [session,setSession]=useState<Session|null>(null);
+ const [checking,setChecking]=useState(true);
+ useEffect(()=>{
+   let live=true;
+   async function restore(){
+     const raw=localStorage.getItem('kb-customer-session');
+     if(!raw){setChecking(false);return;}
+     try{
+       const old=JSON.parse(raw) as Session;
+       const result=await client.get('/api/auth/me');
+       if(live)setSession({...old,user:result.data.user});
+     }catch{
+       localStorage.removeItem('kb-customer-session');
+       if(live)setSession(null);
+     }finally{if(live)setChecking(false);}
+   }
+   void restore();
+   return()=>{live=false;};
+ },[]);
+ async function login(userId:string,password:string,rememberDevice:boolean){
+   const identifier=userId.trim();
+   // The API profile supplies the actual role. A full email is the existing admin
+   // sign-in form; a plain user ID follows the existing staff username mapping.
+   const roleHint: 'admin'|'staff' = identifier.includes('@') ? 'admin' : 'staff';
+   const next=await signInAppUser(identifier,password,roleHint,rememberDevice) as Session;
+   localStorage.setItem('kb-customer-session',JSON.stringify(next));
+   setSession(next);
+ }
+ if(checking)return <div className="approved-login-shell"><div className="approved-login-card"><div className="approved-login-logo">K&amp;B</div><p className="approved-login-sub">Restoring your secure K&amp;B session…</p></div></div>;
+ return session
+   ? <Workspace session={session} onLogout={()=>{signOutAppUser().catch(()=>undefined);localStorage.removeItem('kb-customer-session');setSession(null);}}/>
+   : <LoginScreen onLogin={login}/>;
 }
-function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,role:'admin'|'staff')=>Promise<void>}){
- const [role,setRole]=useState<'admin'|'staff'|null>(null);
- const [id,setId]=useState(''),[pw,setPw]=useState(''),[msg,setMsg]=useState('');
+function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,rememberDevice:boolean)=>Promise<void>}){
+ const {language,setLanguage,theme,toggleTheme}=useAppPreferences();
+ const [id,setId]=useState('');
+ const [pw,setPw]=useState('');
+ const [showPassword,setShowPassword]=useState(false);
+ const [rememberDevice,setRememberDevice]=useState(true);
+ const [busy,setBusy]=useState(false);
+ const [msg,setMsg]=useState('');
  const [registrationOpen,setRegistrationOpen]=useState(false);
  const [registration,setRegistration]=useState({userId:'',displayName:'',phone:'',reason:''});
  const [registrationBusy,setRegistrationBusy]=useState(false);
  const [registrationMessage,setRegistrationMessage]=useState('');
  const [registrationError,setRegistrationError]=useState(false);
  const [registrationStatus,setRegistrationStatus]=useState<{status:'pending'|'approved'|'rejected';createdAt:string;reviewedAt?:string|null;reviewedByName?:string|null}|null>(null);
- useEffect(()=>{let stopped=false;let saved:{id:string;trackingCode:string}|null=null;try{const raw=localStorage.getItem('kandb-staff-registration');if(raw)saved=JSON.parse(raw) as {id:string;trackingCode:string};}catch{localStorage.removeItem('kandb-staff-registration');}if(!saved)return;const poll=()=>getStaffRegistrationStatus(saved!.id,saved!.trackingCode).then(result=>{if(!stopped)setRegistrationStatus(result);}).catch(()=>{if(!stopped){localStorage.removeItem('kandb-staff-registration');setRegistrationStatus(null);}});void poll();const timer=window.setInterval(poll,20000);return()=>{stopped=true;window.clearInterval(timer);};},[]);
- function choose(nextRole:'admin'|'staff'){setRole(nextRole);setId('');setPw('');setMsg('');}
- async function submit(e:FormEvent){e.preventDefault();setMsg('');try{if(role)await onLogin(id,pw,role);}catch(err){setMsg(err instanceof Error?err.message:'Sign-in failed.');}}
- async function submitRegistration(){setRegistrationBusy(true);setRegistrationMessage('');setRegistrationError(false);try{const result=await submitStaffRegistrationRequest(registration);localStorage.setItem('kandb-staff-registration',JSON.stringify({id:result.id,trackingCode:result.trackingCode}));setRegistrationStatus({status:'pending',createdAt:new Date().toISOString()});setRegistrationMessage(result.message);setRegistrationOpen(false);setRegistration({userId:'',displayName:'',phone:'',reason:''});}catch(err){setRegistrationMessage(err instanceof Error?err.message:'Could not submit your request.');setRegistrationError(true);}finally{setRegistrationBusy(false);}}
- return <div className="auth-shell"><div className="auth-side"><div className="auth-brand"><div className="brand-mark"><Signal/></div><strong>K&B NET SERVICE</strong></div><div className="auth-promo"><span className="auth-kicker">K&B OPERATIONS</span><h1>Every customer connection, in view.</h1><p>Customer records, staff assignments, collections and service requests in one shared workspace.</p></div></div><div className="auth-main"><form className="auth-card" onSubmit={submit}><div className="auth-icon">{role==='staff'?<UserRound/>:<ShieldCheck/>}</div><span className="eyebrow">SECURE SIGN IN</span><h2>{role?(role==='admin'?'Admin sign in':'Staff sign in'):'Welcome to K&B'}</h2><p>{role?'Enter your '+role+' account details to continue.':'Choose how you want to sign in.'}</p>
- {!role?<><div className="login-role-options"><button type="button" className="login-role-card admin-choice" onClick={()=>choose('admin')}><span className="login-role-icon"><ShieldCheck size={22}/></span><strong>Admin Sign In</strong><small>Manage customers, staff, plans and reports</small><span className="login-role-arrow">Continue →</span></button><button type="button" className="login-role-card staff-choice" onClick={()=>choose('staff')}><span className="login-role-icon"><UserRound size={22}/></span><strong>Staff Sign In</strong><small>View assigned customers and manage daily work</small><span className="login-role-arrow">Continue →</span></button></div>
- {registrationStatus ? <div className="registration-status">
-  <div className="registration-status-steps"><span className="done">Submitted</span><span className={registrationStatus.status==='pending'?'current':'done'}>Admin review</span><span className={registrationStatus.status==='approved'?'done':registrationStatus.status==='rejected'?'rejected':''}>{registrationStatus.status==='rejected'?'Rejected':'Approved'}</span></div>
-  <strong>{registrationStatus.status==='pending'?'Your request is awaiting admin approval.':registrationStatus.status==='approved'?'Your staff access is approved.':'Your staff access request was rejected.'}</strong>
-  <small>Request submitted {new Date(registrationStatus.createdAt).toLocaleString('en-IN')}{registrationStatus.reviewedAt?' · Reviewed '+new Date(registrationStatus.reviewedAt).toLocaleString('en-IN'):''}</small>
-  {registrationStatus.status==='rejected' && <button type="button" className="auth-link" onClick={()=>{localStorage.removeItem('kandb-staff-registration');setRegistrationStatus(null);setRegistrationOpen(true);}}>Submit a new request</button>}
- </div> : !registrationOpen?<button type="button" className="auth-link" onClick={()=>{setRegistrationOpen(true);setRegistrationMessage('');}}>Request staff access</button>:<div className="staff-registration-form"><strong>Staff registration request</strong><Field label="Preferred staff ID"><input required minLength={3} maxLength={32} pattern="[a-zA-Z0-9_-]{3,32}" value={registration.userId} onChange={e=>setRegistration({...registration,userId:e.target.value})}/></Field><Field label="Full name"><input required maxLength={80} value={registration.displayName} onChange={e=>setRegistration({...registration,displayName:e.target.value})}/></Field><Field label="Phone (optional)"><input maxLength={30} value={registration.phone} onChange={e=>setRegistration({...registration,phone:e.target.value})}/></Field><Field label="Reason / note (optional)"><textarea rows={2} maxLength={300} value={registration.reason} onChange={e=>setRegistration({...registration,reason:e.target.value})}/></Field><div className="form-actions"><button type="button" className="btn secondary" onClick={()=>setRegistrationOpen(false)}>Cancel</button><button type="button" className="btn primary" disabled={registrationBusy} onClick={e=>{const form=e.currentTarget.closest('.staff-registration-form');const fields=form?.querySelectorAll('input');if(fields && Array.from(fields).every(field=>field.reportValidity()))void submitRegistration();}}>{registrationBusy?'Submitting…':'Submit request'}</button></div></div>}
- {registrationMessage&&<div className={registrationError?'auth-message':'form-hint'}>{registrationMessage}</div>}</>:<>
- <label className="auth-field"><span>{role==='admin'?'Admin email address':'Staff user ID'}</span><input value={id} onChange={e=>setId(e.target.value)} required autoComplete="username" placeholder={role==='admin'?'Enter the complete Firebase email address':'Enter your staff ID'}/></label><label className="auth-field"><span>Password</span><input type="password" value={pw} onChange={e=>setPw(e.target.value)} required autoComplete="current-password"/></label>
- {msg&&<div className="auth-message">{msg}</div>}<button className="btn primary auth-submit">Sign in securely</button><button type="button" className="auth-link" onClick={()=>{setRole(null);setId('');setPw('');setMsg('');}}>← Choose another sign-in</button>
- </>}
- <div className="auth-security"><KeyRound size={14}/> Keep your password private. Access is based on your account role.</div></form></div></div>;
+ useEffect(()=>{
+   let stopped=false;
+   let saved:{id:string;trackingCode:string}|null=null;
+   try{const raw=localStorage.getItem('kandb-staff-registration');if(raw)saved=JSON.parse(raw) as {id:string;trackingCode:string};}
+   catch{localStorage.removeItem('kandb-staff-registration');}
+   if(!saved)return;
+   const poll=()=>getStaffRegistrationStatus(saved!.id,saved!.trackingCode)
+     .then(result=>{if(!stopped)setRegistrationStatus(result);})
+     .catch(()=>{if(!stopped){setRegistrationStatus(null);}});
+   void poll();
+   const timer=window.setInterval(poll,20000);
+   return()=>{stopped=true;window.clearInterval(timer);};
+ },[]);
+ async function submit(event:FormEvent){
+   event.preventDefault();setMsg('');
+   if(!id.trim()||!pw){setMsg('Enter your login ID and password.');return;}
+   setBusy(true);
+   try{await onLogin(id,pw,rememberDevice);}
+   catch(error){setMsg(error instanceof Error?error.message:'Sign-in failed. Check your details and try again.');}
+   finally{setBusy(false);}
+ }
+ async function submitRegistration(){
+   setRegistrationBusy(true);setRegistrationMessage('');setRegistrationError(false);
+   try{
+     const result=await submitStaffRegistrationRequest(registration);
+     localStorage.setItem('kandb-staff-registration',JSON.stringify({id:result.id,trackingCode:result.trackingCode}));
+     setRegistrationStatus({status:'pending',createdAt:new Date().toISOString()});
+     setRegistrationMessage(result.message);
+     setRegistrationOpen(false);
+     setRegistration({userId:'',displayName:'',phone:'',reason:''});
+   }catch(error){
+     setRegistrationMessage(error instanceof Error?error.message:'Could not submit your request.');
+     setRegistrationError(true);
+   }finally{setRegistrationBusy(false);}
+ }
+ return <div className="shell approved-login-shell">
+   <div className="approved-login-card">
+     <button type="button" className="approved-login-theme" onClick={toggleTheme} aria-label={theme==='dark'?'Switch to day mode':'Switch to night mode'}>{theme==='dark'?'☀️':'🌙'}</button>
+     <div className="approved-login-logo"><Signal size={23}/><b>K&amp;B</b></div>
+     <span className="approved-login-kicker">K&amp;B NET SERVICE</span>
+     <h1>K&amp;B Management Nexus</h1>
+     <p className="approved-login-sub">Your business, clearly in view. Secure access to customer, staff and service operations.</p>
+     <div className="approved-login-langs" aria-label="Choose language">
+       <button type="button" className={language==='en'?'active':''} onClick={()=>setLanguage('en')}>English</button>
+       <button type="button" className={language==='hi'?'active':''} onClick={()=>setLanguage('hi')}>हिन्दी</button>
+       <button type="button" className={language==='gu'?'active':''} onClick={()=>setLanguage('gu')}>ગુજરાતી</button>
+     </div>
+     <form className="approved-login-form" onSubmit={submit}>
+       <label>Username or Login ID
+         <input value={id} onChange={event=>setId(event.target.value)} required autoComplete="username" placeholder="Enter your username or admin email"/>
+       </label>
+       <label>Password
+         <span className="approved-login-password">
+           <input type={showPassword?'text':'password'} value={pw} onChange={event=>setPw(event.target.value)} required autoComplete="current-password" placeholder="Enter your password"/>
+           <button type="button" onClick={()=>setShowPassword(value=>!value)} aria-label={showPassword?'Hide password':'Show password'}>{showPassword?'🙈':'👁️'}</button>
+         </span>
+       </label>
+       <label className="approved-remember"><input type="checkbox" checked={rememberDevice} onChange={event=>setRememberDevice(event.target.checked)}/><span>Remember this device<br/><small>Keep this account signed in on this phone.</small></span></label>
+       {msg&&<div className="approved-login-error" role="alert">{msg}</div>}
+       <button className="approved-login-submit" disabled={busy}>{busy?'Signing in…':'Sign in securely'}</button>
+     </form>
+     <div className="approved-login-links">
+       <button type="button" onClick={()=>setMsg('For a password reset, contact your K&B administrator. No demo or shared passwords are used.')}>Forgot password?</button>
+     </div>
+     <div className="approved-login-request">
+       <details open={registrationOpen} onToggle={event=>setRegistrationOpen((event.currentTarget as HTMLDetailsElement).open)}>
+         <summary>Request staff access</summary>
+         <div className="form-grid">
+           <Field label="Preferred staff ID"><input required minLength={3} maxLength={32} pattern="[a-zA-Z0-9_-]{3,32}" value={registration.userId} onChange={event=>setRegistration({...registration,userId:event.target.value})}/></Field>
+           <Field label="Full name"><input required maxLength={80} value={registration.displayName} onChange={event=>setRegistration({...registration,displayName:event.target.value})}/></Field>
+           <Field label="Phone (optional)"><input maxLength={30} value={registration.phone} onChange={event=>setRegistration({...registration,phone:event.target.value})}/></Field>
+           <Field label="Reason / note (optional)"><textarea rows={2} maxLength={300} value={registration.reason} onChange={event=>setRegistration({...registration,reason:event.target.value})}/></Field>
+           <div className="form-actions"><button type="button" className="btn primary" disabled={registrationBusy} onClick={()=>void submitRegistration()}>{registrationBusy?'Submitting…':'Submit request'}</button></div>
+         </div>
+       </details>
+       {registrationStatus&&<div className="form-hint">Your staff access request is {registrationStatus.status}. Submitted {new Date(registrationStatus.createdAt).toLocaleString('en-IN')}{registrationStatus.reviewedAt?' · Reviewed '+new Date(registrationStatus.reviewedAt).toLocaleString('en-IN'):''}.</div>}
+       {registrationMessage&&<div className={registrationError?'approved-login-error':'form-hint'}>{registrationMessage}</div>}
+     </div>
+     <div className="approved-login-footer">Role and permissions are loaded from your K&amp;B account.<br/>© 2026 K&amp;B NET SERVICE</div>
+   </div>
+ </div>;
 }
 export default App;
