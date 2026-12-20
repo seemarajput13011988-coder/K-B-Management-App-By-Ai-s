@@ -94,11 +94,11 @@ jobs:
           VITE_FIREBASE_FUNCTIONS_URL: https://asia-south1-kandb-net-sevice.cloudfunctions.net/api
         run: npm run build
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Install Android SDK packages
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
@@ -107,6 +107,26 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+
+      - name: Keep the test app separate from the installed production app
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          gradle_file = Path("android/app/build.gradle")
+          text = gradle_file.read_text()
+          updated, count = re.subn(
+              r"applicationId\\s+['\"]kandbnet\\.service2010['\"]",
+              'applicationId "kandbnet.service2010.preview"',
+              text,
+              count=1,
+          )
+          if count != 1:
+              raise SystemExit("Could not safely set the preview-only Android application ID.")
+          gradle_file.write_text(updated)
+          print("Preview package ID set to kandbnet.service2010.preview")
+          PY
+          grep -F 'kandbnet.service2010.preview' android/app/build.gradle
 
       - name: Build Android debug APK
         working-directory: android
