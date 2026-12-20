@@ -43,11 +43,12 @@ function printReport(title: string, rows: unknown[][]) {
   popup.print();
 }
 
-export default function FinanceWorkspace({ session, customers, payments, flash }: {
+export default function FinanceWorkspace({ session, customers, payments, flash, refreshTick = 0 }: {
   session: Session;
   customers: Customer[];
   payments: Payment[];
   flash: (message: string) => void;
+  refreshTick?: number;
 }) {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -85,7 +86,7 @@ export default function FinanceWorkspace({ session, customers, payments, flash }
     setStaff((st.data.items || []).filter((item: StaffMember) => item.active));
     setPayroll(pr.data.items || []);
   };
-  useEffect(() => { load().catch(() => flash('Could not load finance records.')); }, [period]);
+  useEffect(() => { load().catch(() => flash('Could not load finance records.')); }, [period, refreshTick]);
   useEffect(() => { if (!ledgerCustomerId && customers.length) setLedgerCustomerId(customers[0].id); }, [customers, ledgerCustomerId]);
   useEffect(() => {
     if (!ledgerCustomerId) { setLedger(null); return; }
