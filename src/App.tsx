@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -158,6 +158,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   const syncLock = useRef(false);
   const [syncIssue, setSyncIssue] = useState('');
   const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
+  const [syncTick, setSyncTick] = useState(0);
 
   useEffect(() => {
     if (!mobileNav) return;
@@ -201,6 +202,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       }
       setSyncIssue('');
       setLastSyncedAt(new Date());
+      setSyncTick(value => value + 1);
     } catch (error) {
       const detail = error instanceof Error ? error.message : 'The server could not be reached.';
       setSyncIssue(detail);
@@ -356,10 +358,10 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     return matchesStatus && matchesSearch;
   });
 
-  function flash(message: string) {
+  const flash = useCallback((message: string) => {
     setNotice(message);
     window.setTimeout(() => setNotice(''), 3200);
-  }
+  }, []);
   async function markNotificationsRead() {
     const unread = notifications.filter(item => !item.read);
     await Promise.all(unread.map(item => api.put('/api/notifications/' + item.id, { read: true }).catch(() => undefined)));
@@ -772,12 +774,12 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
             </section>
           )}
           {page === 'Calendar' && <CalendarWorkspace tasks={tasks} attendance={attendanceRecords} isAdmin={isAdmin} />}
-          {page === (isAdmin ? 'Team Operations' : 'My Day') && <StaffOperations session={session} customers={customers} flash={flash} />}
-          {page === 'Finance & Billing' && isAdmin && <FinanceWorkspace session={session} customers={customers} payments={payments} flash={flash} />}
-          {page === 'Subscriptions' && <SubscriptionWorkspace customers={customers} plans={plans} isAdmin={isAdmin} flash={flash} />}
-          {page === 'Inventory' && <InventoryWorkspace isAdmin={isAdmin} flash={flash} />}
-          {page === 'Installations' && <InstallationsWorkspace customers={customers} staff={staff} isAdmin={isAdmin} flash={flash} />}
-          {page === 'Overview' && !isAdmin && <StaffOperations session={session} customers={customers} flash={flash} compact />}
+          {page === (isAdmin ? 'Team Operations' : 'My Day') && <StaffOperations session={session} customers={customers} flash={flash} refreshTick={syncTick} />}
+          {page === 'Finance & Billing' && isAdmin && <FinanceWorkspace session={session} customers={customers} payments={payments} flash={flash} refreshTick={syncTick} />}
+          {page === 'Subscriptions' && <SubscriptionWorkspace customers={customers} plans={plans} isAdmin={isAdmin} flash={flash} refreshTick={syncTick} />}
+          {page === 'Inventory' && <InventoryWorkspace isAdmin={isAdmin} flash={flash} refreshTick={syncTick} />}
+          {page === 'Installations' && <InstallationsWorkspace customers={customers} staff={staff} isAdmin={isAdmin} flash={flash} refreshTick={syncTick} />}
+          {page === 'Overview' && !isAdmin && <StaffOperations session={session} customers={customers} flash={flash} compact refreshTick={syncTick} />}
 
           {page === 'Overview' && (
             <>
