@@ -116,7 +116,7 @@ jobs:
           gradle_file = Path("android/app/build.gradle")
           text = gradle_file.read_text()
           updated, count = re.subn(
-              r"applicationId\\s+['\"]kandbnet\\.service2010['\"]",
+              r"applicationId\s+['\"]kandbnet\.service2010['\"]",
               'applicationId "kandbnet.service2010.preview"',
               text,
               count=1,
@@ -138,8 +138,9 @@ jobs:
         run: |
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
-          aapt dump badging "$APK" | grep -F "package: name='kandbnet.service2010'"
-          unzip -l "$APK" | grep -E 'assets/public/(index.html|assets/.*\\.(js|css))'
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='kandbnet.service2010.preview'"
+          unzip -l "$APK" | grep -F 'assets/public/index.html'
+          unzip -l "$APK" | grep -E 'assets/public/assets/.*\.(js|css)$'
           unzip -p "$APK" assets/public/index.html | grep -F 'id="root"'
 
       - name: Upload Management Nexus test APK
