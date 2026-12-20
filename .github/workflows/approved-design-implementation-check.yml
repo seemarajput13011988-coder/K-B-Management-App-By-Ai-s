@@ -78,6 +78,28 @@ jobs:
           status=$(curl --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors -o /tmp/kb-auth-probe.json -w '%{http_code}' \
             https://kandb-management-nexus-api-zv7f.onrender.com/api/auth/me)
           test "$status" = "401" || { cat /tmp/kb-auth-probe.json; echo "Expected protected auth profile route to return 401, received $status"; exit 1; }
+      - name: Smoke-test major UI data APIs without modifying production data
+        run: |
+          set -euo pipefail
+          base="https://kandb-management-nexus-api-zv7f.onrender.com"
+          for path in \
+            "/api/customers" "/api/payments" "/api/complaints" "/api/tasks" \
+            "/api/plans" "/api/attendance" "/api/attendance/active" \
+            "/api/locations" "/api/locations/history" "/api/holidays" \
+            "/api/messages" "/api/groups" "/api/announcements" "/api/visits" \
+            "/api/staff" "/api/admins" "/api/staff-registration-requests" \
+            "/api/notifications" "/api/expenses" "/api/invoices" \
+            "/api/payroll" "/api/customer-ledger?customerId=__kb_qa_probe__" \
+            "/api/subscriptions" "/api/inventory" "/api/installations" \
+            "/api/personal-notes" "/api/workforce-settings"; do
+            status=$(curl --silent --show-error --retry 3 --retry-delay 3 --retry-all-errors --max-time 40 \
+              -o /tmp/kb-route-probe.json -w '%{http_code}' "$base$path")
+            case "$status" in
+              401|403) echo "PASS protected API route: $path ($status)" ;;
+              *) cat /tmp/kb-route-probe.json; echo "::error::Expected $path to be a registered, protected route (401/403), received HTTP $status."; exit 1 ;;
+            esac
+          done
+          echo "All major management data APIs are registered and reject unauthenticated reads."
 
   render-backend-tests:
     name: Type-check and unit-test the deployed Render backend
