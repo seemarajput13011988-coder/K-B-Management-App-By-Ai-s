@@ -1933,10 +1933,9 @@ function App(){
  },[]);
  async function login(userId:string,password:string,rememberDevice:boolean){
    const identifier=userId.trim();
-   // The API profile supplies the actual role. A full email is the existing admin
-   // sign-in form; a plain user ID follows the existing staff username mapping.
-   const roleHint: 'admin'|'staff' = identifier.includes('@') ? 'admin' : 'staff';
-   const next=await signInAppUser(identifier,password,roleHint,rememberDevice) as Session;
+   // The API profile supplies the actual role; the login form never asks the user
+   // to choose Admin or Staff. User IDs and full Firebase emails are both accepted.
+   const next=await signInAppUser(identifier,password,rememberDevice) as Session;
    localStorage.setItem('kb-customer-session',JSON.stringify(next));
    setSession(next);
  }
