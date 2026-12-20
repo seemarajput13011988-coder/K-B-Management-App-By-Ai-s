@@ -1,0 +1,59 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+const root = process.cwd();
+const backendRoot = process.env.KB_RENDER_BACKEND_ROOT || join(root, 'backend-source', 'render-backend');
+async function read(path) {
+  try { return await readFile(join(root, path), 'utf8'); }
+  catch { throw new Error('Required feature source is missing: ' + path); }
+}
+async function assertContains(path, markers) {
+  const source = await read(path);
+  const missing = markers.filter(marker => !source.includes(marker));
+  if (missing.length) throw new Error(path + ' is missing required feature markers: ' + missing.join(', '));
+  console.log('PASS feature source: ' + path);
+}
+async function assertBackendContains(path, markers) {
+  const source = await readFile(join(backendRoot, path), 'utf8');
+  const missing = markers.filter(marker => !source.includes(marker));
+  if (missing.length) throw new Error('Render backend ' + path + ' is missing UI API contract markers: ' + missing.join(', '));
+  console.log('PASS Render API contract: ' + path);
+}
+await assertContains('src/App.tsx', [
+  'Overview','Customers','Plans & Pricing','Payments','Complaints','Tasks',
+  'Finance & Billing','Subscriptions','Installations','Inventory','Calendar',
+  'Admin Accounts','/api/notifications','/api/push-tokens'
+]);
+await assertContains('src/StaffOperations.tsx', [
+  '/api/attendance','/api/attendance/gps-lost','/api/locations','/api/holidays',
+  '/api/messages','/api/groups','/api/visits','/api/staff-registration-requests'
+]);
+await assertContains('src/FinanceWorkspace.tsx', [
+  '/api/invoices','/api/invoices/generate','/api/payroll','/api/expenses','/api/customer-ledger'
+]);
+await assertContains('src/InventoryWorkspace.tsx', ['/api/inventory','/movements']);
+await assertContains('src/InstallationsWorkspace.tsx', ['/api/installations']);
+await assertContains('src/SubscriptionWorkspace.tsx', ['/api/subscriptions']);
+await assertContains('src/CalendarWorkspace.tsx', ['CalendarWorkspace']);
+await assertContains('src/LiveStaffMap.tsx', ['LiveStaffMap']);
+await assertContains('src/appPreferences.ts', ["'light' | 'dark'", "'en' | 'hi' | 'gu'", 'Switch to day mode', 'Switch to night mode']);
+await assertContains('src/lib/ota.ts', ['CapacitorUpdater.notifyAppReady','CapacitorUpdater.download','CapacitorUpdater.next','CapacitorUpdater.reload']);
+await assertContains('src/App.tsx', ['GanapatiWelcome','shubh-ganesh-splash','/ganesh-welcome-original.jpg']);
+await assertContains('scripts/verify-ganesh-build.mjs', ['ganesh-welcome-original.jpg','shubhGaneshArrive','shubhMandala','shubhPetalFloat']);
+await assertContains('src/lib/api.ts', ['/api/auth/login','/api/auth/me','/api/auth/logout','CapacitorHttp.request']);
+await assertBackendContains('server.ts', [
+  "/api/_readycheck", "/api/app-updates/check", "/api/app-updates/bundle/:version", "apiHandler"
+]);
+await assertBackendContains('api-handler.ts', [
+  "/api/auth/login", "/api/auth/me", "/api/customers", "/api/payments",
+  "/api/complaints", "/api/tasks", "/api/plans", "/api/attendance/gps-lost",
+  "/api/locations", "/api/holidays", "/api/messages", "/api/groups",
+  "/api/invoices/generate", "/api/payroll", "/api/expenses",
+  "/api/subscriptions", "/api/inventory", "/api/installations",
+  "/api/staff-registration-requests", "/api/push-tokens", "/api/notifications"
+]);
+await assertBackendContains('legacy-routes.ts', [
+  "'GET /api/attendance'", "'POST /api/attendance/gps-lost'", "'POST /api/staff/live-location'",
+  "'GET /api/holidays'", "'GET /api/locations/history'", "'GET /api/messages'",
+  "'GET /api/groups'", "'GET /api/visits'", "'GET /api/expenses'", "'GET /api/invoices'"
+]);
+console.log('PASS: critical app modules, UI/API feature contracts, OTA and Ganapati assets are present.');
