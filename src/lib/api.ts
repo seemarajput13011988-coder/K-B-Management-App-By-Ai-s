@@ -161,7 +161,7 @@ export async function signInAppUser(userId: string, password: string, rememberDe
       // A manually created Firebase owner account may not yet have its matching
       // Firestore profile. Only the fixed primary-owner email can claim that profile,
       // and the server refuses the claim if another admin profile already exists.
-      if (role !== 'admin' || currentUser.email?.toLowerCase() !== 'brajraj@accounts.kandbnetservice.in') {
+      if (currentUser.email?.toLowerCase() !== 'brajraj@accounts.kandbnetservice.in') {
         throw profileError;
       }
       await api.post('/api/auth/claim-owner-profile');
