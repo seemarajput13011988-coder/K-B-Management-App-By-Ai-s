@@ -1,0 +1,70 @@
+name: Approved Management Nexus implementation checks
+
+on:
+  push:
+    branches:
+      - management-nexus-approved-design-implementation-2026-12-20
+    paths:
+      - "src/**"
+      - "functions/**"
+      - "package.json"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - "firebase.json"
+      - ".github/workflows/approved-design-implementation-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web-build:
+    name: Type-check and build approved app UI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install web dependencies
+        run: npm install --no-audit --no-fund
+      - name: Type-check
+        env:
+          VITE_FIREBASE_API_KEY: "AIzaSyAuJuFA1I06aSJ1AyHhVA86ws8c_cX1ZC8"
+          VITE_FIREBASE_AUTH_DOMAIN: kandb-net-sevice.firebaseapp.com
+          VITE_FIREBASE_PROJECT_ID: kandb-net-sevice
+          VITE_FIREBASE_STORAGE_BUCKET: kandb-net-sevice.firebasestorage.app
+          VITE_FIREBASE_MESSAGING_SENDER_ID: "847932976304"
+          VITE_FIREBASE_APP_ID: "1:847932976304:web:87148565df2a329a5f9f75"
+          VITE_FIREBASE_FUNCTIONS_URL: https://asia-south1-kandb-net-sevice.cloudfunctions.net/api
+        run: npx tsc --noEmit
+      - name: Build production web bundle
+        env:
+          VITE_FIREBASE_API_KEY: "AIzaSyAuJuFA1I06aSJ1AyHhVA86ws8c_cX1ZC8"
+          VITE_FIREBASE_AUTH_DOMAIN: kandb-net-sevice.firebaseapp.com
+          VITE_FIREBASE_PROJECT_ID: kandb-net-sevice
+          VITE_FIREBASE_STORAGE_BUCKET: kandb-net-sevice.firebasestorage.app
+          VITE_FIREBASE_MESSAGING_SENDER_ID: "847932976304"
+          VITE_FIREBASE_APP_ID: "1:847932976304:web:87148565df2a329a5f9f75"
+          VITE_FIREBASE_FUNCTIONS_URL: https://asia-south1-kandb-net-sevice.cloudfunctions.net/api
+        run: |
+          npm run build
+          test -s dist/index.html
+          test -n "$(find dist/assets -maxdepth 1 -type f -name '*.js' -print -quit)"
+          test -n "$(find dist/assets -maxdepth 1 -type f -name '*.css' -print -quit)"
+
+  functions-check:
+    name: Verify Firebase API and route tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: functions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Firebase Functions dependencies
+        run: npm install --no-audit --no-fund
+      - name: Compile API and run route tests
+        run: npm test
