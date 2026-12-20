@@ -1,5 +1,5 @@
-import { CapacitorHttp } from '@capacitor/core';
-import { browserLocalPersistence, browserSessionPersistence, EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, setPersistence, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
+import { browserLocalPersistence, browserSessionPersistence, indexedDBLocalPersistence, EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, setPersistence, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { firebaseAuth } from './firebase';
 
 const API_BASE = import.meta.env.VITE_FIREBASE_FUNCTIONS_URL || 'https://asia-south1-kandb-net-sevice.cloudfunctions.net/api';
@@ -26,14 +26,34 @@ async function request<T = any>(path: string, method: string, payload?: Record<s
     headers['Content-Type'] = 'application/json';
     body = JSON.stringify(safePayload);
   }
-  const response = await fetch(url.toString(), { method, headers, body, cache: 'no-store' });
-  const responseText = await response.text();
+  let status: number;
+  let responseText: string;
+  let contentType = 'unknown content type';
+  if (Capacitor.isNativePlatform()) {
+    // Capacitor's native HTTP bridge avoids Android WebView CORS/preflight
+    // differences when the app calls the Firebase HTTPS function.
+    const response = await CapacitorHttp.request({
+      url: url.toString(),
+      method,
+      headers,
+      ...(body ? { data: JSON.parse(body) } : {}),
+      connectTimeout: 15000,
+      readTimeout: 20000,
+    });
+    status = response.status;
+    contentType = 'application/json';
+    responseText = typeof response.data === 'string' ? response.data : JSON.stringify(response.data ?? {});
+  } else {
+    const response = await fetch(url.toString(), { method, headers, body, cache: 'no-store' });
+    status = response.status;
+    contentType = response.headers.get('content-type') || contentType;
+    responseText = await response.text();
+  }
   let data: any = {};
   try { data = responseText ? JSON.parse(responseText) : {}; } catch { data = {}; }
-  if (!response.ok) {
+  if (status < 200 || status >= 300) {
     if (typeof data.error === 'string' && data.error.trim()) throw new Error(data.error);
-    const contentType = response.headers.get('content-type') || 'unknown content type';
-    throw new Error(`K&B server returned HTTP ${response.status} (${contentType}). The Firebase API may not be deployed at the configured URL.`);
+    throw new Error(`K&B server returned HTTP ${status} (${contentType}). Check the Firebase API deployment and connection.`);
   }
   if (responseText && (!data || typeof data !== 'object')) {
     throw new Error('K&B server returned an unexpected response. Check the Firebase Functions deployment.');
@@ -143,8 +163,17 @@ export async function signInAppUser(userId: string, password: string, rememberDe
   const email = identifier.includes('@') ? identifier : identifier.toLowerCase() + '@' + ACCOUNT_DOMAIN;
   if (!identifier) throw new Error('Enter your username or login ID.');
   try {
-    // Keep the Firebase session available after Android closes and reopens the app.
-    await setPersistence(firebaseAuth, rememberDevice ? browserLocalPersistence : browserSessionPersistence);
+    // Prefer IndexedDB persistence in the Android WebView. Some WebView
+    // versions cannot initialize it, so safely fall back to localStorage.
+    if (rememberDevice && Capacitor.isNativePlatform()) {
+      try {
+        await setPersistence(firebaseAuth, indexedDBLocalPersistence);
+      } catch {
+        await setPersistence(firebaseAuth, browserLocalPersistence);
+      }
+    } else {
+      await setPersistence(firebaseAuth, rememberDevice ? browserLocalPersistence : browserSessionPersistence);
+    }
     await signInWithEmailAndPassword(firebaseAuth, email, password);
   } catch (error) {
     throw firebaseSignInError(error);
