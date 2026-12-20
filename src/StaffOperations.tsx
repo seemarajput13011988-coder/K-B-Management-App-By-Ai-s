@@ -55,7 +55,7 @@ function AttendanceCalendar({ staffId, staffName, records, holidays }: { staffId
   </div>;
 }
 
-export default function StaffOperations({ session, customers, flash, compact = false }: { session: Session; customers: Array<{ id: string; name: string }>; flash: (message: string) => void; compact?: boolean }) {
+export default function StaffOperations({ session, customers, flash, compact = false, refreshTick = 0 }: { session: Session; customers: Array<{ id: string; name: string }>; flash: (message: string) => void; compact?: boolean; refreshTick?: number }) {
   const admin = session.user.role === 'admin';
   const superAdmin = admin && session.user.isSuperAdmin === true;
   const [attendance, setAttendance] = useState<Attendance[]>([]);
@@ -161,7 +161,7 @@ export default function StaffOperations({ session, customers, flash, compact = f
     }
   }, [admin, superAdmin, request, flash]);
 
-  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => { void refresh(); }, [refresh, refreshTick]);
 
   useEffect(() => {
     if (!admin) return;
