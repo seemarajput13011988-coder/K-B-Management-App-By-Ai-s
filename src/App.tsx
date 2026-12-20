@@ -566,7 +566,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   ];
 
   return (
-    <div className="shell">
+    <div className="approved-app shell">
       <aside className={'sidebar ' + (mobileNav ? 'mobile-open' : '')}>
         <div className="brand">
           <div className="brand-mark">
