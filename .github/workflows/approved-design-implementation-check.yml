@@ -79,6 +79,31 @@ jobs:
             https://kandb-management-nexus-api-zv7f.onrender.com/api/auth/me)
           test "$status" = "401" || { cat /tmp/kb-auth-probe.json; echo "Expected protected auth profile route to return 401, received $status"; exit 1; }
 
+  render-backend-tests:
+    name: Type-check and unit-test the deployed Render backend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the app QA branch
+        uses: actions/checkout@v4
+      - name: Check out the exact Render deployment branch for contract auditing
+        uses: actions/checkout@v4
+        with:
+          ref: render-backend-migration
+          path: backend-source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Render backend dependencies
+        run: npm install --prefix backend-source/render-backend --no-audit --no-fund
+      - name: Type-check the deployed Render backend
+        run: npm run typecheck --prefix backend-source/render-backend
+      - name: Run Render backend unit and OTA contract tests
+        run: npm test --prefix backend-source/render-backend
+      - name: Audit app feature modules against the deployed API contracts
+        env:
+          KB_RENDER_BACKEND_ROOT: backend-source/render-backend
+        run: node scripts/audit-feature-coverage.mjs
+
   android-apk:
     name: Build installable Management Nexus APK
     needs: web-build
