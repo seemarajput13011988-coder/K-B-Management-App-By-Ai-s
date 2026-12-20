@@ -155,6 +155,9 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const seenNotifications = useRef<Set<string> | null>(null);
   const pushToken = useRef<string | null>(null);
+  const syncLock = useRef(false);
+  const [syncIssue, setSyncIssue] = useState('');
+  const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
 
   useEffect(() => {
     if (!mobileNav) return;
@@ -168,10 +171,13 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     };
   }, [mobileNav]);
 
-  async function load() {
-    setLoading(true);
+  async function load(silent = false) {
+    // One request batch at a time prevents timer, focus and manual refresh from racing.
+    if (syncLock.current) return;
+    syncLock.current = true;
+    if (!silent) setLoading(true);
     try {
-      const [c, p, t, w, a, planResult] = await Promise.all([
+      const [c, p, complaintResult, taskResult, attendanceResult, planResult] = await Promise.all([
         api.get('/api/customers'),
         api.get('/api/payments'),
         api.get('/api/complaints'),
@@ -182,9 +188,9 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       setCustomers(c.data.items || []);
       setPlans(planResult.data.items || []);
       setPayments(p.data.items || []);
-      setAttendanceRecords(a.data.items || []);
-      setComplaints(t.data.items || []);
-      setTasks(w.data.items || []);
+      setAttendanceRecords(attendanceResult.data.items || []);
+      setComplaints(complaintResult.data.items || []);
+      setTasks(taskResult.data.items || []);
       if (isAdmin) {
         const s = await api.get('/api/staff');
         setStaff(s.data.items || []);
@@ -193,14 +199,34 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
         const adminsResult = await api.get('/api/admins');
         setAdminAccounts(adminsResult.data.items || []);
       }
-    } catch (e) {
-      setNotice('Could not load records. Please refresh and try again.');
+      setSyncIssue('');
+      setLastSyncedAt(new Date());
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : 'The server could not be reached.';
+      setSyncIssue(detail);
+      if (!silent) setNotice('Could not sync K&B records: ' + detail);
     } finally {
-      setLoading(false);
+      syncLock.current = false;
+      if (!silent) setLoading(false);
     }
   }
   useEffect(() => {
-    load();
+    void load();
+    let stopped = false;
+    const refreshIfVisible = () => {
+      if (!stopped && document.visibilityState === 'visible') void load(true);
+    };
+    const timer = window.setInterval(refreshIfVisible, 30000);
+    window.addEventListener('focus', refreshIfVisible);
+    window.addEventListener('online', refreshIfVisible);
+    document.addEventListener('visibilitychange', refreshIfVisible);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refreshIfVisible);
+      window.removeEventListener('online', refreshIfVisible);
+      document.removeEventListener('visibilitychange', refreshIfVisible);
+    };
   }, []);
 
   useEffect(() => {
