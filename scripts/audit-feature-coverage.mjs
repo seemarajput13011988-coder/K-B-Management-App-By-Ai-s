@@ -39,7 +39,8 @@ await assertContains('src/appPreferences.ts', ["'light' | 'dark'", "'en' | 'hi' 
 await assertContains('src/lib/ota.ts', ['CapacitorUpdater.notifyAppReady','CapacitorUpdater.download','CapacitorUpdater.next','CapacitorUpdater.reload']);
 await assertContains('src/App.tsx', ['GanapatiWelcome','shubh-ganesh-splash','/ganesh-welcome-original.jpg']);
 await assertContains('scripts/verify-ganesh-build.mjs', ['ganesh-welcome-original.jpg','shubhGaneshArrive','shubhMandala','shubhPetalFloat']);
-await assertContains('src/lib/api.ts', ['/api/auth/login','/api/auth/me','/api/auth/logout','CapacitorHttp.request']);
+await assertContains('src/lib/api.ts', ['/api/auth/login','/api/auth/logout','CapacitorHttp.request']);
+await assertContains('src/App.tsx', ["client.get('/api/auth/me')"]);
 await assertBackendContains('server.ts', [
   "/api/_readycheck", "/api/app-updates/check", "/api/app-updates/bundle/:version", "apiHandler"
 ]);
