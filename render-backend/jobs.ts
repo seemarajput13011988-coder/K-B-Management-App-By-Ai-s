@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { getMessaging } from 'firebase-admin/messaging';
 import { FieldValue, firestore } from './firestore-adapter.js';
-import { isGpsGraceExemptHolidayStatus, subscriptionExpiryKind, taskReminderKind } from './route-path.js';
+import { isGpsGraceExemptHolidayStatus, requestDataNamespace, subscriptionExpiryKind, taskReminderKind } from './route-path.js';
 
 type Item = Record<string, any>;
 const now = () => new Date().toISOString();
@@ -333,7 +333,7 @@ export async function autoCheckoutAtSevenPm() {
 
 let running = false;
 let autoCheckoutRunning = false;
-let lastDailyRun = '';
+const lastDailyRunByNamespace = new Map<string, string>();
 
 async function runAutoCheckoutJob() {
   if (autoCheckoutRunning) return { skipped: true };
@@ -355,13 +355,23 @@ export async function runScheduledTick() {
     const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date());
     const hour = Number(parts.find(part => part.type === 'hour')?.value || 0);
     const { date } = indiaDateParts();
-    if (hour >= 9 && lastDailyRun !== date) {
+    const namespace = requestDataNamespace.getStore() || 'production';
+    if (hour >= 9 && lastDailyRunByNamespace.get(namespace) !== date) {
       await sendTaskDueReminders();
       await sendSubscriptionExpiryReminders();
-      lastDailyRun = date;
+      lastDailyRunByNamespace.set(namespace, date);
     }
     return { skipped: false, ...attendance };
   } finally { running = false; }
+}
+
+/** Run scheduled attendance, GPS and reminders independently in each enabled data namespace. */
+export async function runScheduledTickForAllNamespaces() {
+  const production = await requestDataNamespace.run('production', () => runScheduledTick());
+  const preview = process.env.ENABLE_QA_NAMESPACE === 'true'
+    ? await requestDataNamespace.run('preview', () => runScheduledTick())
+    : null;
+  return { production, preview };
 }
 
 export function startBackgroundJobs() {
@@ -371,10 +381,10 @@ export function startBackgroundJobs() {
   // A five-minute cadence keeps the service within a modest read budget while
   // still checking the 15-minute GPS grace window and scheduled shift end.
   const timer = setInterval(() => {
-    void runScheduledTick().catch(error => console.error('K&B scheduled task failed:', error instanceof Error ? error.message : String(error)));
+    void runScheduledTickForAllNamespaces().catch(error => console.error('K&B scheduled task failed:', error instanceof Error ? error.message : String(error)));
   }, 5 * 60_000);
   (timer as any).unref?.();
   setTimeout(() => {
-    void runScheduledTick().catch(error => console.error('K&B startup job failed:', error instanceof Error ? error.message : String(error)));
+    void runScheduledTickForAllNamespaces().catch(error => console.error('K&B startup job failed:', error instanceof Error ? error.message : String(error)));
   }, 5_000).unref?.();
 }
