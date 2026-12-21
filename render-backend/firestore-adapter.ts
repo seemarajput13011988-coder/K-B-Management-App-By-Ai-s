@@ -2,6 +2,7 @@ import { cert, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getStorage } from 'firebase-admin/storage';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
+import { firestoreCollectionName } from './route-path.js';
 import type { Request, Response, NextFunction } from 'express';
 
 const credentialJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '';
@@ -15,7 +16,21 @@ initializeApp({
 });
 export const firebaseAuth = getAuth();
 export const firebaseStorage = getStorage();
-const firestore = getFirestore();
+const rawFirestore = getFirestore();
+// Route every collection read/write through the current request namespace.
+// Production requests remain byte-for-byte on the original collection names.
+export const firestore = new Proxy(rawFirestore, {
+  get(target, property) {
+    if (property === 'collection') {
+      return (name: string) => target.collection(firestoreCollectionName(name));
+    }
+    if (property === 'collectionGroup') {
+      return (name: string) => target.collectionGroup(firestoreCollectionName(name));
+    }
+    const value = Reflect.get(target, property, target);
+    return typeof value === 'function' ? value.bind(target) : value;
+  },
+}) as typeof rawFirestore;
 
 export type RouterContext = {
   body: Record<string, any>;
