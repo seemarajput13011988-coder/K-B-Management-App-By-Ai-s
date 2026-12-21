@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api } from './lib/api';
-import { Download } from 'lucide-react';
+import { Archive, Download, RotateCcw } from 'lucide-react';
 
 type InventoryItem = {
   id: string; name: string; sku: string; category: string; unit: string; quantity: number;
-  minimumQuantity: number; unitCost?: number; supplier?: string; location?: string; notes?: string; active: boolean;
+  minimumQuantity: number; unitCost?: number; supplier?: string; location?: string; notes?: string; active: boolean; assignedTo?: string; assignedToName?: string;
 };
 type Movement = {
   id: string; itemName: string; type: 'IN'|'OUT'; quantity: number; quantityBefore: number;
@@ -71,6 +71,25 @@ export default function InventoryWorkspace({isAdmin,flash,refreshTick=0}:{isAdmi
     try { const result=await api.get<{items:Movement[]}>('/api/inventory/'+item.id+'/movements');setHistory(result.data.items||[]); }
     catch(error) { flash(error instanceof Error?error.message:'Could not load stock history.'); }
   }
+  async function setItemActive(item:InventoryItem,active:boolean) {
+    if (!isAdmin) return;
+    const action = active ? 'restore' : 'archive';
+    if (!window.confirm((active ? 'Restore' : 'Archive') + ' "' + item.name + '"? ' + (active ? 'It will become available again.' : 'Its stock movement history will be preserved.'))) return;
+    setSaving(true);
+    try {
+      await api.put('/api/inventory/'+item.id,{
+        name:item.name,sku:item.sku,category:item.category,unit:item.unit,
+        quantity:Number(item.quantity),minimumQuantity:Number(item.minimumQuantity),
+        unitCost:Number(item.unitCost||0),supplier:item.supplier||'',
+        location:item.location||'',notes:item.notes||'',active
+      });
+      await load();
+      flash(active?'Inventory item restored.':'Inventory item archived. Stock history was preserved.');
+    } catch(error) {
+      flash(error instanceof Error?error.message:'Could not '+action+' inventory item.');
+    } finally { setSaving(false); }
+  }
+
   const lowStock=items.filter(item=>item.active&&item.quantity<=item.minimumQuantity).length;
 
   return <section className="panel table-panel">
@@ -108,7 +127,7 @@ export default function InventoryWorkspace({isAdmin,flash,refreshTick=0}:{isAdmi
         <td><strong>{item.name}</strong><small>{item.sku} · {item.unit}</small></td><td>{item.category}</td>
         <td><span className={'inventory-quantity '+(item.quantity<=item.minimumQuantity?'low':'')}>{item.quantity} {item.unit}</span></td>
         <td>{item.minimumQuantity} {item.unit}</td>{isAdmin&&<td>{money(item.unitCost||0)}</td>}<td>{item.location||'—'}</td>
-        <td><div className="inventory-actions"><button className="btn secondary compact" disabled={!item.active} onClick={()=>{setMovementItem(item);setMovementType('OUT');setMovementQuantity('1');}}>Issue</button>{isAdmin&&<><button className="btn secondary compact" disabled={!item.active} onClick={()=>{setMovementItem(item);setMovementType('IN');setMovementQuantity('1');}}>Receive</button><button className="btn secondary compact" onClick={()=>openEdit(item)}>Edit</button></>}<button className="btn secondary compact" onClick={()=>void showHistory(item)}>History</button></div></td>
+        <td><div className="inventory-actions"><button className="btn secondary compact" disabled={!item.active} onClick={()=>{setMovementItem(item);setMovementType('OUT');setMovementQuantity('1');}}>Issue</button>{isAdmin&&<><button className="btn secondary compact" disabled={!item.active} onClick={()=>{setMovementItem(item);setMovementType('IN');setMovementQuantity('1');}}>Receive</button><button className="btn secondary compact" onClick={()=>openEdit(item)}>Edit</button><button className={item.active?'btn danger compact':'btn secondary compact'} disabled={saving} onClick={()=>void setItemActive(item,!item.active)}>{item.active?<><Archive size={12}/> Archive</>:<><RotateCcw size={12}/> Restore</>}</button></>}<button className="btn secondary compact" onClick={()=>void showHistory(item)}>History</button></div></td>
       </tr>)}</tbody>
     </table>{!items.length&&<p className="ops-empty">No inventory items yet. {isAdmin?'Add routers, ONTs, cables and tools to begin stock tracking.':'Ask an administrator to add inventory items.'}</p>}</div>}
     {historyItem&&<div className="inventory-history"><div className="inventory-form-title"><strong>Stock history · {historyItem.name}</strong><button className="btn secondary compact" onClick={()=>setHistoryItem(null)}>Close</button></div>{history.length?<div className="inventory-history-list">{history.map(entry=><div key={entry.id}><span className={'inventory-movement-badge '+entry.type.toLowerCase()}>{entry.type}</span><div><b>{entry.quantity} {historyItem.unit} · {entry.reason}</b><small>{entry.quantityBefore} → {entry.quantityAfter} · {entry.createdByName} · {stamp(entry.createdAt)}</small></div></div>)}</div>:<p className="ops-empty">No stock movements recorded yet.</p>}</div>}
