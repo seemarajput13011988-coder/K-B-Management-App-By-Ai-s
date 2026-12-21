@@ -111,11 +111,12 @@ export default function SubscriptionWorkspace({ customers, plans, isAdmin, flash
         <td>{item.plan}</td><td>{labelDate(item.startDate)} – {labelDate(item.endDate)}</td><td>{money(item.amount)}</td>
         <td><span className={'subscription-payment '+(item.paymentStatus==='Paid'?'paid':'unpaid')}>{item.paymentStatus}</span>{item.paymentStatus==='Paid'&&<small>{item.paymentMethod} · {labelDate(item.paidAt||'')}</small>}</td>
         <td><span className={'subscription-status '+item.status.toLowerCase()}>{item.status}</span></td>
-        {isAdmin&&<td><select aria-label={'Change status for '+item.customerName} value={item.status} onChange={event=>void changeStatus(item,event.target.value as Subscription['status'])}><option>Active</option><option>Pending</option><option>Expired</option><option>Cancelled</option></select></td>}
+        {isAdmin&&<td><div className="subscription-manage"><select aria-label={'Change status for '+item.customerName} value={item.status} onChange={event=>void changeStatus(item,event.target.value as Subscription['status'])}><option>Active</option><option>Pending</option><option>Expired</option><option>Cancelled</option></select>{!['Cancelled','Expired'].includes(item.status)&&<button type="button" className="btn danger compact" title="Cancel this renewal while preserving its financial audit history" onClick={()=>{if(window.confirm('Cancel this renewal? The renewal and any linked payment record will be preserved in the audit history.'))void changeStatus(item,'Cancelled');}}>Cancel renewal</button>}</div></td>}
       </tr>)}</tbody>
     </table>{!visible.length&&<p className="ops-empty">{items.length?'No renewals match this filter.':'No renewal records yet. Create the first renewal above.'}</p>}</div>}
     <style>{`
       .subscription-toolbar-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+      .subscription-manage{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
       .subscription-toolbar-actions select,.subscription-table select,.subscription-form input,.subscription-form select{min-height:40px;padding:8px 10px;border:1px solid var(--border,#dbe2ec);border-radius:9px;background:var(--surface,#fff);color:var(--text,#172033);font:inherit}
       .subscription-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;padding:16px;margin:12px 0 18px;border:1px solid var(--border,#dbe2ec);border-radius:14px;background:var(--surface-soft,#f7f9fc)}
       .subscription-form label{display:grid;gap:6px;font-size:12px;font-weight:700;color:var(--muted,#526176)}
