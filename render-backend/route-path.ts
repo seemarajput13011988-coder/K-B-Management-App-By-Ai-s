@@ -1,3 +1,23 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+
+export type DataNamespace = 'production' | 'preview';
+export const requestDataNamespace = new AsyncLocalStorage<DataNamespace>();
+
+/** Return the physical Firestore collection selected by the active HTTP request. */
+export function firestoreCollectionName(name: string, namespace = requestDataNamespace.getStore() || 'production'): string {
+  if (namespace === 'production') return name;
+  if (!/^[A-Za-z0-9_-]{1,150}$/.test(name)) throw new Error('Invalid Firestore collection name.');
+  return name.startsWith('qa__') ? name : 'qa__' + name;
+}
+
+/** Keep temporary QA media isolated from public production Firebase Storage paths. */
+export function storageObjectPath(path: string, namespace = requestDataNamespace.getStore() || 'production'): string {
+  const normalized = path.replace(/^\\/+/, '');
+  if (namespace === 'production') return normalized;
+  if (!normalized || normalized.split('/').some(part => part === '..')) throw new Error('Invalid storage object path.');
+  return normalized.startsWith('qa-preview/') ? normalized : 'qa-preview/' + normalized;
+}
+
 export function routePath(path: string): string {
   const normalized = path.replace(/\/+$/, '') || '/';
   // Direct Cloud Functions URLs remove the exported function name from req.path,
