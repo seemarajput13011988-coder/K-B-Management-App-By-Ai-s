@@ -82,6 +82,10 @@ jobs:
         run: |
           set -euo pipefail
           base="https://kandb-management-nexus-api-zv7f.onrender.com"
+          unknown_status=$(curl --silent --show-error --retry 3 --retry-delay 3 --retry-all-errors --max-time 40 \
+            -o /tmp/kb-unknown-route-probe.json -w '%{http_code}' "$base/api/__kb_qa_unknown_route_probe_20261221__")
+          test "$unknown_status" = "404" || { cat /tmp/kb-unknown-route-probe.json; echo "::error::Unknown API path should return 404, received HTTP $unknown_status."; exit 1; }
+          echo "PASS negative control: an unregistered API path returns 404."
           for path in \
             "/api/customers" "/api/payments" "/api/complaints" "/api/tasks" \
             "/api/plans" "/api/attendance" "/api/attendance/active" \
