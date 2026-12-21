@@ -7,6 +7,7 @@ on:
       - fix/approved-design-login-native-api-focus-2026-12-20
     paths:
       - "src/**"
+      - "capacitor.config.ts"
       - "functions/**"
       - "scripts/**"
       - "package.json"
@@ -220,6 +221,7 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+          node -e "const c=require('./android/app/src/main/assets/capacitor.config.json'); if(c.appId!=='kandbnet.service2010.preview'||c.plugins?.CapacitorUpdater?.appId!=='kandbnet.service2010.preview') { console.error(c); process.exit(1); } console.log('Capacitor and updater IDs both use the QA package namespace.');"
 
       - name: Keep the test app separate from the installed production app
         run: |
