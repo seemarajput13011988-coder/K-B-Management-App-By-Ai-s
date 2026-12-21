@@ -6,7 +6,7 @@ const namespaceHeaders = (): Record<string,string> =>
   import.meta.env.VITE_QA_MODE === 'true' ? { 'X-KB-Data-Namespace': 'preview' } : {};
 
 type ApiResult<T = any> = { data: T };
-type LocalSession = { token: string; expiresAt: number; user: { id: string; userId: string; displayName: string; role: 'admin'|'staff'; active: boolean; canManageAdmins?: boolean } };
+type LocalSession = { token: string; expiresAt: number; user: { id: string; userId: string; displayName: string; role: 'admin'|'staff'; active: boolean; canManageAdmins?: boolean; isSuperAdmin?: boolean } };
 
 function storedToken(): string {
   try {
