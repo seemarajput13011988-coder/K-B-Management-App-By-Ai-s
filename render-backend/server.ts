@@ -3,7 +3,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import cors from 'cors';
 import { apiHandler } from './api-handler.js';
 import { handler as legacyHandler } from './legacy-routes.js';
-import { runScheduledTick, startBackgroundJobs } from './jobs.js';
+import { runScheduledTickForAllNamespaces, startBackgroundJobs } from './jobs.js';
 import { buildOtaDecision, isValidOtaManifest } from './ota.js';
 import { firestore } from './firestore-adapter.js';
 import { requestDataNamespace } from './route-path.js';
@@ -172,7 +172,7 @@ app.post('/internal/jobs/tick', async (req,res) => {
   const received=String(req.header('x-kb-job-secret')||'');
   const a=Buffer.from(expected), b=Buffer.from(received);
   if (!expected || a.length!==b.length || !timingSafeEqual(a,b)) { res.status(401).json({error:'Unauthorized job trigger.'}); return; }
-  try { const result=await runScheduledTick(); res.status(200).json({ok:true,...result,checkedAt:new Date().toISOString()}); }
+  try { const result=await runScheduledTickForAllNamespaces(); res.status(200).json({ok:true,...result,checkedAt:new Date().toISOString()}); }
   catch (error) { console.error('Scheduled tick failed:',error instanceof Error?error.message:String(error)); res.status(500).json({error:'Scheduled check failed.'}); }
 });
 app.use(legacyHandler);
