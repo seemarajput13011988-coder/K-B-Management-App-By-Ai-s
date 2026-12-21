@@ -374,7 +374,8 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       try { await api.post('/api/push-tokens', { token: pushToken.current, action: 'unregister' }); } catch { /* Server cleanup can be retried on the next sign-in. */ }
       pushToken.current = null;
     }
-    try { await api.post('/api/auth/logout'); } catch { /* local sign-out still proceeds */ }
+    // The app-level logout handler owns the single server sign-out request.
+    // Keeping it here too sent duplicate logout calls and could hide an active-shift 409.
     onLogout();
   }
   async function savePlan(form: Omit<Plan, 'id'>) {
