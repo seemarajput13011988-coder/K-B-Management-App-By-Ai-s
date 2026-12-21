@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api } from './lib/api';
-import { Download } from 'lucide-react';
+import { Download, Trash2 } from 'lucide-react';
 
 type Customer={id:string;name:string;phone?:string;address:string};
 type Staff={id:string;displayName:string;active:boolean};
@@ -20,6 +20,7 @@ export default function InstallationsWorkspace({customers,staff,isAdmin,flash,re
   const [items,setItems]=useState<Installation[]>([]);
   const [loading,setLoading]=useState(true);
   const [saving,setSaving]=useState(false);
+  const [deletingId,setDeletingId]=useState('');
   const [showForm,setShowForm]=useState(false);
   const [editingJob,setEditingJob]=useState<Installation|null>(null);
   const [customerId,setCustomerId]=useState(customers[0]?.id||'');
@@ -39,6 +40,18 @@ export default function InstallationsWorkspace({customers,staff,isAdmin,flash,re
   function openEdit(item:Installation){setEditingJob(item);setCustomerId(item.customerId);setAssignedTo(item.assignedTo);setType(item.type);setScheduledDate(item.scheduledDate);setAddress(item.address);setNotes(item.notes||'');setShowForm(true);}
   async function createJob(event:FormEvent){event.preventDefault();if(!customerId||!assignedTo){flash('Choose a customer and staff member.');return;}setSaving(true);try{if(editingJob){await api.put('/api/installations/'+editingJob.id,{status:editingJob.status,assignedTo,scheduledDate,address,notes});}else{await api.post('/api/installations',{customerId,assignedTo,type,scheduledDate,address,notes});}setShowForm(false);setEditingJob(null);setNotes('');await load();flash(editingJob?'Installation job updated.':'Installation job assigned.');}catch(error){flash(error instanceof Error?error.message:'Could not save installation job.');}finally{setSaving(false);}}
   async function updateJob(item:Installation,status:Installation['status']){try{await api.put('/api/installations/'+item.id,{status,notes:item.notes||''});await load();flash('Installation status updated.');}catch(error){flash(error instanceof Error?error.message:'Could not update installation.');}}
+  async function deleteJob(item:Installation){
+    if(!isAdmin||deletingId)return;
+    const confirmed=window.confirm('Permanently delete the installation job for '+item.customerName+'? This removes the job record. The audit log will record the deletion.');
+    if(!confirmed)return;
+    setDeletingId(item.id);
+    try{
+      await api.delete('/api/installations/'+encodeURIComponent(item.id));
+      await load();
+      flash('Installation job deleted.');
+    }catch(error){flash(error instanceof Error?error.message:'Could not delete installation job.');}
+    finally{setDeletingId('');}
+  }
 
   return <section className="panel table-panel">
     <div className="toolbar"><div><h2>Installation jobs</h2><p className="subtle">Schedule new connections, upgrades, repairs and relocations.</p></div><div className="installation-toolbar-actions"><button className="btn secondary" disabled={!items.length} onClick={()=>exportInstallations(items)}><Download size={14}/> Export CSV</button>{isAdmin&&<button className="btn primary" onClick={()=>{setEditingJob(null);setShowForm(value=>!value);}}>+ Schedule installation</button>}</div></div>
@@ -56,7 +69,7 @@ export default function InstallationsWorkspace({customers,staff,isAdmin,flash,re
         <div className="installation-main"><div><span className="installation-type">{item.type}</span><h3>{item.customerName}</h3><p>{item.address}</p><small>{item.phone||''}</small></div><div className="installation-date"><b>{prettyDate(item.scheduledDate)}</b><small>Scheduled date</small></div></div>
         <div className="installation-meta"><span>Assigned to: <b>{item.assignedToName||'Unassigned'}</b></span><span>Created: {prettyDate(String(item.createdAt||'').slice(0,10))}</span></div>
         {item.notes&&<p className="installation-notes">{item.notes}</p>}
-        <div className="installation-footer"><span className={'installation-status '+item.status.toLowerCase().replace(' ','-')}>{item.status}</span>{isAdmin&&<button className="btn secondary compact" onClick={()=>openEdit(item)}>Edit job</button>}<label>Update status<select aria-label={'Update status for '+item.customerName} value={item.status} onChange={e=>void updateJob(item,e.target.value as Installation['status'])}><option>Scheduled</option><option>In progress</option><option>Completed</option>{isAdmin&&<option>Cancelled</option>}</select></label></div>
+        <div className="installation-footer"><span className={'installation-status '+item.status.toLowerCase().replace(' ','-')}>{item.status}</span>{isAdmin&&<><button className="btn secondary compact" onClick={()=>openEdit(item)}>Edit job</button><button className="btn danger compact" disabled={deletingId===item.id||Boolean(deletingId)} onClick={()=>void deleteJob(item)}><Trash2 size={12}/>{deletingId===item.id?'Deleting…':'Delete job'}</button></>}<label>Update status<select aria-label={'Update status for '+item.customerName} value={item.status} onChange={e=>void updateJob(item,e.target.value as Installation['status'])}><option>Scheduled</option><option>In progress</option><option>Completed</option>{isAdmin&&<option>Cancelled</option>}</select></label></div>
       </article>)}
       {!items.length&&<p className="ops-empty">{isAdmin?'No installation jobs yet. Schedule a new connection, upgrade or repair.':'No installation jobs are assigned to you yet.'}</p>}
     </div>}
