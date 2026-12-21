@@ -59,4 +59,17 @@ await assertBackendContains('legacy-routes.ts', [
   "'GET /api/holidays'", "'GET /api/messages'", "'GET /api/groups'",
   "'GET /api/visits'", "'GET /api/expenses'", "'GET /api/invoices'"
 ]);
+await assertContains('src/InventoryWorkspace.tsx', ['setItemActive','Archive','Restore','api.put(\'/api/inventory/','Stock history was preserved']);
+await assertContains('src/InstallationsWorkspace.tsx', ['deleteJob','api.delete(\'/api/installations/','Delete job']);
+await assertContains('src/SubscriptionWorkspace.tsx', ['Cancel renewal','changeStatus(item,\'Cancelled\')','financial audit history']);
+await assertBackendContains('api-handler.ts', [
+  "path === '/api/inventory' && method === 'GET'",
+  "path.startsWith('/api/inventory/') && method==='DELETE'",
+  "Object.prototype.hasOwnProperty.call(body,'assignedTo')",
+  "path === '/api/installations' && method === 'POST'",
+  "path.startsWith('/api/installations/') && method==='DELETE'",
+  "if (user.role!=='admin') { send(res,403,{error:'Only administrators can delete installation jobs.'}); return; }",
+  "path.startsWith('/api/subscriptions/')",
+  "Renewal history is preserved. Change the status to Cancelled instead."
+]);
 console.log('PASS: critical app modules, UI/API feature contracts, OTA and Ganapati assets are present.');
