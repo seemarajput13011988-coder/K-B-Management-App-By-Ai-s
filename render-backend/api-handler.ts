@@ -524,21 +524,21 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
       let matches = (await list('users')).filter(item => String(item.userId || '').toLowerCase() === userId.toLowerCase());
 
       // A preview login begins with an empty QA database. Mirror only the
-      // authenticated administrator identity from production after the same
-      // password is proven against its existing salted hash. Customer, payment,
-      // attendance, staff and other business records are never copied.
+      // authenticated account identity from production after its existing salted
+      // password hash is verified. This supports admin AND staff sign-in without
+      // copying customers, payments, attendance, inventory or other business data.
       if (matches.length === 0 && requestDataNamespace.getStore() === 'preview') {
         const productionUsers = await requestDataNamespace.run('production', () => list('users'));
         const sourceMatches = productionUsers.filter(item =>
           String(item.userId || '').toLowerCase() === userId.toLowerCase() &&
-          item.active === true && item.role === 'admin'
+          item.active === true && ['admin', 'staff'].includes(String(item.role))
         );
         if (sourceMatches.length === 1) {
           const source = sourceMatches[0];
           const sourcePasswordMatches = Boolean(source.salt && source.passwordHash &&
             equalSecret(hashPassword(password, String(source.salt)), String(source.passwordHash)));
           const ownerBootstrapMatches = userId.toLowerCase() === 'brajraj' &&
-            hasAdminManagementAccess(source) && !source.bootstrapPasswordUsedAt &&
+            source.role === 'admin' && hasAdminManagementAccess(source) && !source.bootstrapPasswordUsedAt &&
             (process.env.ADMIN_INITIAL_PASSWORD || '').length >= 10 &&
             equalSecret(password, process.env.ADMIN_INITIAL_PASSWORD || '');
           if (sourcePasswordMatches || ownerBootstrapMatches) {
@@ -546,14 +546,15 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
             await db.runTransaction(async transaction => {
               const existingPreviewUser = await transaction.get(previewRef);
               if (existingPreviewUser.exists) return;
+              const isPrimaryAdmin = source.role === 'admin' && hasAdminManagementAccess(source);
               transaction.create(previewRef, {
                 userId: clean(source.userId, 40),
                 userIdLower: clean(source.userId, 40).toLowerCase(),
                 displayName: clean(source.displayName, 80),
-                role: 'admin',
+                role: source.role === 'staff' ? 'staff' : 'admin',
                 active: true,
-                canManageAdmins: hasAdminManagementAccess(source),
-                isSuperAdmin: hasAdminManagementAccess(source),
+                canManageAdmins: isPrimaryAdmin,
+                isSuperAdmin: isPrimaryAdmin,
                 salt: clean(source.salt, 128),
                 passwordHash: clean(source.passwordHash, 256),
                 ...(source.bootstrapPasswordUsedAt ? { bootstrapPasswordUsedAt: source.bootstrapPasswordUsedAt } : {}),
