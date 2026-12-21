@@ -243,4 +243,4 @@ export function router(routes: Record<string, RouterMiddleware[]>) {
   };
 }
 
-export { firestore, FieldValue };
+export { FieldValue };
