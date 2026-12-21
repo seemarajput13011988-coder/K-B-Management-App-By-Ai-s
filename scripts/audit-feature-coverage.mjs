@@ -23,6 +23,8 @@ await assertContains('src/App.tsx', [
   'Finance & Billing','Subscriptions','Installations','Inventory','Calendar',
   'Admin Accounts','/api/notifications','/api/push-tokens'
 ]);
+await assertContains('src/App.tsx', ['isSuperAdmin?:boolean','canManageAdmins?:boolean']);
+await assertContains('src/StaffOperations.tsx', ['session.user.isSuperAdmin === true', '{superAdmin && <section className="panel ops-panel">']);
 await assertContains('src/StaffOperations.tsx', [
   '/api/attendance','/api/attendance/gps-lost','/api/locations','/api/holidays',
   '/api/messages','/api/groups','/api/visits','/api/staff-registration-requests'
