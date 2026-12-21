@@ -41,7 +41,7 @@ import {
   ShieldCheck, BarChart3, LogOut, UserPlus, UserRound, LockKeyhole,
 } from 'lucide-react';
 
-type Session={token:string;expiresAt:number;user:{id:string;userId:string;displayName:string;role:'admin'|'staff';active:boolean;canManageAdmins?:boolean}};
+type Session={token:string;expiresAt:number;user:{id:string;userId:string;displayName:string;role:'admin'|'staff';active:boolean;canManageAdmins?:boolean;isSuperAdmin?:boolean}};
 type AppNotification={id:string;title:string;message:string;createdAt:string;read:boolean;type:string};
 const isQaBuild = import.meta.env.VITE_QA_MODE === 'true';
 const getToken=()=>{try{const raw=sessionStorage.getItem('kb-customer-session')||localStorage.getItem('kb-customer-session')||'null';return (JSON.parse(raw) as Session|null)?.token||'';}catch{return '';}};
