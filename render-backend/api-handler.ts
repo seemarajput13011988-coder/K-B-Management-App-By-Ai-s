@@ -655,7 +655,7 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
       authTrace('success');
       const user = { id: userDoc.id, ...record };
       const session = await createSession(user);
-      send(res, 200, { ...session, user: { id: userDoc.id, userId: clean(record.userId, 40), displayName: clean(record.displayName, 80), role: record.role, active: true, canManageAdmins: hasAdminManagementAccess(record) } }); return;
+      send(res, 200, { ...session, user: { id: userDoc.id, userId: clean(record.userId, 40), displayName: clean(record.displayName, 80), role: record.role, active: true, canManageAdmins: hasAdminManagementAccess(record), isSuperAdmin: hasAdminManagementAccess(record) } }); return;
     }
 
     if (method === 'POST' && path === '/api/auth/recover-admin') {
@@ -893,7 +893,7 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
         send(res, 200, { changed: true, userId }); return;
       }
       if (method === 'GET' && path === '/api/auth/me') {
-        send(res, 200, { user: { id: user.uid, userId: user.userId, displayName: user.displayName, role: user.role, active: true, canManageAdmins: user.canManageAdmins === true } }); return;
+        send(res, 200, { user: { id: user.uid, userId: user.userId, displayName: user.displayName, role: user.role, active: true, canManageAdmins: user.canManageAdmins === true, isSuperAdmin: user.canManageAdmins === true } }); return;
       }
       if (method === 'POST' && path === '/api/auth/logout') {
         if (user.role === 'staff' && await staffHasActiveShift(user.uid)) {
