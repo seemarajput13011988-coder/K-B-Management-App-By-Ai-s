@@ -12,7 +12,7 @@ export function firestoreCollectionName(name: string, namespace = requestDataNam
 
 /** Keep temporary QA media isolated from public production Firebase Storage paths. */
 export function storageObjectPath(path: string, namespace = requestDataNamespace.getStore() || 'production'): string {
-  const normalized = path.replace(/^\\/+/, '');
+  const normalized = path.replace(/^\/+/, '');
   if (namespace === 'production') return normalized;
   if (!normalized || normalized.split('/').some(part => part === '..')) throw new Error('Invalid storage object path.');
   return normalized.startsWith('qa-preview/') ? normalized : 'qa-preview/' + normalized;
