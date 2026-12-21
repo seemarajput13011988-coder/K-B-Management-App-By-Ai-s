@@ -127,6 +127,7 @@ jobs:
           status=$(curl --silent --show-error --retry 3 --retry-delay 3 --retry-all-errors --max-time 40 \
             -o /tmp/kb-login-probe.json -w '%{http_code}' -X POST "$base/api/auth/login" \
             -H 'Content-Type: application/json' \
+            -H 'X-KB-Data-Namespace: preview' \
             --data '{"userId":"__kb_qa_missing_account_probe_20261221__","password":"not-a-real-account-password"}')
           if [ "$status" != "404" ]; then
             cat /tmp/kb-login-probe.json
