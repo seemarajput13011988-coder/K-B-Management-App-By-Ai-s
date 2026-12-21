@@ -1391,13 +1391,15 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
         if (!allow(user,['admin'],res)) return;
         const id=routeId(path,'/api/inventory'), existing=await getDoc('inventory',id);
         if (!existing) { send(res,404,{error:'Inventory item not found.'}); return; }
-        const body=req.body||{}, quantity=Number(body.quantity), minimumQuantity=Number(body.minimumQuantity), unitCost=Number(body.unitCost ?? 0), assignedTo=clean(body.assignedTo,128);
-        const assignedStaff=assignedTo?await getDoc('users',assignedTo):null;
-        if (assignedTo&&(!assignedStaff||assignedStaff.role!=='staff'||assignedStaff.active!==true)) { send(res,400,{error:'Choose an active staff member for this inventory assignment.'}); return; }
+        const body=req.body||{}, quantity=Number(body.quantity), minimumQuantity=Number(body.minimumQuantity), unitCost=Number(body.unitCost ?? 0);
+        const assignmentProvided=Object.prototype.hasOwnProperty.call(body,'assignedTo');
+        const assignedTo=assignmentProvided?clean(body.assignedTo,128):String(existing.assignedTo||'');
+        const assignedStaff=assignmentProvided&&assignedTo?await getDoc('users',assignedTo):null;
+        if (assignmentProvided&&assignedTo&&(!assignedStaff||assignedStaff.role!=='staff'||assignedStaff.active!==true)) { send(res,400,{error:'Choose an active staff member for this inventory assignment.'}); return; }
         if (!clean(body.name,120)||!clean(body.sku,60)||!clean(body.category,80)||!Number.isInteger(quantity)||quantity<0||!Number.isInteger(minimumQuantity)||minimumQuantity<0||!Number.isFinite(unitCost)||unitCost<0||unitCost>1000000) { send(res,400,{error:'Enter valid inventory details and a non-negative unit cost up to ₹10,00,000.'}); return; }
         const nextSku=clean(body.sku,60);
         if ((await list('inventory')).some(item => item.id !== id && String(item.sku || '').toLowerCase() === nextSku.toLowerCase())) { send(res,409,{error:'Another inventory item already uses that SKU.'}); return; }
-        const patch={name:clean(body.name,120),sku:nextSku,category:clean(body.category,80),unit:clean(body.unit,30)||'pcs',quantity,minimumQuantity,unitCost,supplier:clean(body.supplier,120),location:clean(body.location,120),notes:clean(body.notes,500),assignedTo:assignedTo||'',assignedToName:assignedStaff?clean(assignedStaff.displayName,80):'',active:body.active!==false,updatedAt:now()};
+        const patch={name:clean(body.name,120),sku:nextSku,category:clean(body.category,80),unit:clean(body.unit,30)||'pcs',quantity,minimumQuantity,unitCost,supplier:clean(body.supplier,120),location:clean(body.location,120),notes:clean(body.notes,500),assignedTo:assignmentProvided?(assignedTo||''):String(existing.assignedTo||''),assignedToName:assignmentProvided?(assignedStaff?clean(assignedStaff.displayName,80):''):String(existing.assignedToName||''),active:body.active!==false,updatedAt:now()};
         await db.collection('inventory').doc(id).update(patch);
         await audit(user,'UPDATE','inventory',id,'Updated inventory item '+patch.name);
         send(res,200,{updated:true}); return;
@@ -1449,7 +1451,7 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
         if (!user) { send(res,401,{error:'Your session has expired. Please sign in again.'}); return; }
         const id=routeId(path,'/api/installations'), existing=await getDoc('installations',id);
         if (!existing) { send(res,404,{error:'Installation job not found.'}); return; }
-        if (user.role!=='admin' && existing.assignedTo!==user.uid) { send(res,403,{error:'You can delete only installation jobs assigned to your account.'}); return; }
+        if (user.role!=='admin') { send(res,403,{error:'Only administrators can delete installation jobs.'}); return; }
         await db.collection('installations').doc(id).delete();
         await audit(user,'DELETE','installation',id,'Deleted installation job for '+String(existing.customerName||'customer'));
         send(res,200,{deleted:true}); return;
