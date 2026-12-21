@@ -72,4 +72,13 @@ await assertBackendContains('api-handler.ts', [
   "path.startsWith('/api/subscriptions/')",
   "Renewal history is preserved. Change the status to Cancelled instead."
 ]);
+await assertContains('src/App.tsx', ['isQaBuild', 'qa-sandbox-banner', 'isolated test data']);
+await assertContains('src/lib/api.ts', ["VITE_QA_MODE === 'true'", "'X-KB-Data-Namespace': 'preview'"]);
+await assertContains('.github/workflows/approved-design-implementation-check.yml', ['VITE_QA_MODE: "true"', 'VITE_ENABLE_OTA: "false"']);
+await assertBackendContains('route-path.ts', ['requestDataNamespace', 'firestoreCollectionName', "'qa__' + name", 'storageObjectPath', "'qa-preview/' + normalized"]);
+await assertBackendContains('firestore-adapter.ts', ['new Proxy(rawFirestore', 'firestoreCollectionName(name)', "property === 'collectionGroup'"]);
+await assertBackendContains('server.ts', ["req.get('x-kb-data-namespace')", "process.env.ENABLE_QA_NAMESPACE !== 'true'", "requestDataNamespace.run('preview'"]);
+await assertBackendContains('api-handler.ts', ['requestDataNamespace.getStore() === \'preview\'', 'productionUsers', 'sourcePasswordMatches', 'qaMirroredAt']);
+await assertBackendContains('legacy-routes.ts', ['storageObjectPath(\'portal-media/video/', 'storageObjectPath(\'portal-media/']);
+await assertBackendContains('jobs.ts', ['runScheduledTickForAllNamespaces', "requestDataNamespace.run('production'", "requestDataNamespace.run('preview'"]);
 console.log('PASS: critical app modules, UI/API feature contracts, OTA and Ganapati assets are present.');
