@@ -1,51 +1,54 @@
-name: Publish K&B Nexus OTA bundle
+name: Build K&B Nexus OTA release candidate
 
 on:
-  push:
-    branches:
-      - production-reconciliation-2026-11-18
-      - render-backend-migration
-    paths:
-      - "src/**"
-      - "public/**"
-      - "index.html"
-      - "package.json"
-      - "vite.config.ts"
-      - "capacitor.config.ts"
-      - ".github/workflows/ota-release.yml"
-  pull_request:
-    branches:
-      - render-backend-migration
-    paths:
-      - "src/**"
-      - "public/**"
-      - "index.html"
-      - "package.json"
-      - "vite.config.ts"
-      - "capacitor.config.ts"
-      - ".github/workflows/ota-release.yml"
+  workflow_dispatch:
+    inputs:
+      source_branch:
+        description: Approved frontend branch to bundle
+        required: true
+        type: string
+        default: fix/approved-design-login-native-api-focus-2026-12-20
+      publish_release:
+        description: Publish this bundle to production OTA clients
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 concurrency:
-  group: nexus-ota-${{ github.ref }}
+  group: nexus-ota-candidate
   cancel-in-progress: false
 
 jobs:
   build:
+    name: Build and verify production OTA candidate
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out the approved frontend branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_branch }}
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Type-check and build production web bundle
+
+      - name: Type-check and build production OTA bundle
+        env:
+          VITE_API_BASE_URL: https://kandb-management-nexus-api-zv7f.onrender.com
+          VITE_ENABLE_OTA: "true"
+          VITE_QA_MODE: "false"
         run: |
-          npm install
+          npm install --no-audit --no-fund
           npx tsc --noEmit
           npm run build
+          test -s dist/index.html
+
       - name: Package and verify OTA bundle
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
         run: |
           npx --yes @capgo/cli@latest bundle zip kandbnet.service2010 --path dist --json > ota-bundle-info.json
           ZIP_FILE="$(find . -type f -name '*.zip' -not -path './node_modules/*' -not -path './.git/*' -print -quit)"
@@ -62,23 +65,30 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import crypto from 'node:crypto';
-          const version = `1.0.${process.env.GITHUB_RUN_NUMBER}`;
+          const version = '1.0.' + process.env.GITHUB_RUN_NUMBER;
           const checksum = crypto.createHash('sha256').update(fs.readFileSync('nexus-update.zip')).digest('hex');
-          const manifest = {
-            appId: 'kandbnet.service2010',
-            version,
-            checksum
-          };
+          const manifest = { appId: 'kandbnet.service2010', version, checksum };
           fs.writeFileSync('ota-manifest.json', JSON.stringify(manifest, null, 2) + String.fromCharCode(10));
-          console.log('Prepared K&B Nexus OTA release', version, 'SHA-256', checksum);
+          console.log('Prepared K&B Nexus OTA candidate', version, 'SHA-256', checksum);
           NODE
-      - name: Publish immutable OTA release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/render-backend-migration'
+
+      - name: Upload non-published OTA candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-ota-candidate-${{ github.run_number }}
+          path: |
+            nexus-update.zip
+            ota-manifest.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish immutable production OTA release
+        if: ${{ inputs.publish_release == true }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: nexus-ota-1.0.${{ github.run_number }}
           name: K&B Nexus OTA 1.0.${{ github.run_number }}
-          body: Automated web-bundle release. Native Android changes are not included.
+          body: Approved production web bundle. Native Android changes are not included.
           files: |
             nexus-update.zip
             ota-manifest.json
