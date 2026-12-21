@@ -1,6 +1,10 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://kandb-management-nexus-api-zv7f.onrender.com';
+
+const namespaceHeaders = (): Record<string,string> =>
+  import.meta.env.VITE_QA_MODE === 'true' ? { 'X-KB-Data-Namespace': 'preview' } : {};
+
 type ApiResult<T = any> = { data: T };
 type LocalSession = { token: string; expiresAt: number; user: { id: string; userId: string; displayName: string; role: 'admin'|'staff'; active: boolean; canManageAdmins?: boolean } };
 
@@ -15,7 +19,7 @@ async function sendRequest<T = any>(path: string, method: string, payload?: Reco
   const url = new URL(path, API_BASE);
   url.searchParams.delete('sessionToken');
   const token = storedToken();
-  const headers: Record<string,string> = {};
+  const headers: Record<string,string> = { ...namespaceHeaders() };
   const safePayload = payload ? { ...payload } : undefined;
   if (safePayload) {
     delete safePayload.sessionToken;
@@ -78,10 +82,10 @@ export async function submitStaffRegistrationRequest(input: { userId: string; di
   let responseData: any = {};
   let status = 0;
   if (Capacitor.isNativePlatform()) {
-    const response = await CapacitorHttp.post({ url: url.toString(), headers: { 'Content-Type': 'application/json' }, data: input, connectTimeout: 15000, readTimeout: 20000 });
+    const response = await CapacitorHttp.post({ url: url.toString(), headers: { ...namespaceHeaders(), 'Content-Type': 'application/json' }, data: input, connectTimeout: 15000, readTimeout: 20000 });
     status = response.status; responseData = response.data || {};
   } else {
-    const response = await fetch(url.toString(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input), cache: 'no-store' });
+    const response = await fetch(url.toString(), { method: 'POST', headers: { ...namespaceHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(input), cache: 'no-store' });
     status = response.status; try { responseData = await response.json(); } catch { responseData = {}; }
   }
   if (status < 200 || status >= 300) throw new Error(typeof responseData.error === 'string' ? responseData.error : 'Could not submit your staff registration request.');
@@ -94,10 +98,10 @@ export async function getStaffRegistrationStatus(requestId: string, trackingCode
   url.searchParams.set('trackingCode', trackingCode);
   let status = 0, data: any = {};
   if (Capacitor.isNativePlatform()) {
-    const response = await CapacitorHttp.get({ url: url.toString(), connectTimeout: 15000, readTimeout: 20000 });
+    const response = await CapacitorHttp.get({ url: url.toString(), headers: namespaceHeaders(), connectTimeout: 15000, readTimeout: 20000 });
     status = response.status; data = response.data || {};
   } else {
-    const response = await fetch(url.toString(), { method: 'GET', cache: 'no-store' });
+    const response = await fetch(url.toString(), { method: 'GET', headers: namespaceHeaders(), cache: 'no-store' });
     status = response.status; try { data = await response.json(); } catch { data = {}; }
   }
   if (status < 200 || status >= 300) throw new Error(typeof data.error === 'string' ? data.error : 'Could not check registration status.');
