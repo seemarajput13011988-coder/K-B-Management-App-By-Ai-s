@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { attendanceAbsenceDecision, calculateInventoryBalance, computeShiftDeadline, gpsGracePeriodExpired, hasAdminManagementAccess, hasOverlappingSubscription, isConfirmedGpsLossReason, isFreshLocationTimestamp, isGpsGraceExemptHolidayStatus, isValidDateRange, isValidPayrollInput, subscriptionExpiryKind, taskReminderKind } from '../render-backend/route-path.js';
+import { attendanceAbsenceDecision, calculateInventoryBalance, computeShiftDeadline, firestoreCollectionName, gpsGracePeriodExpired, hasAdminManagementAccess, hasOverlappingSubscription, isConfirmedGpsLossReason, isFreshLocationTimestamp, isGpsGraceExemptHolidayStatus, isValidDateRange, isValidPayrollInput, requestDataNamespace, storageObjectPath, subscriptionExpiryKind, taskReminderKind } from '../render-backend/route-path.js';
 
 const valid = {
   staffUserId: 'staff-record-123',
@@ -147,4 +147,43 @@ test('task and subscription reminders classify date boundaries correctly', () =>
   assert.equal(subscriptionExpiryKind('2026-11-10', '2026-11-07', '2026-11-10'), 'due-soon');
   assert.equal(subscriptionExpiryKind('2026-11-07', '2026-11-07', '2026-11-10'), 'due-today');
   assert.equal(subscriptionExpiryKind('2026-11-06', '2026-11-07', '2026-11-10'), 'overdue');
+});
+
+
+test('preview namespace uses isolated Firestore collections and Storage object paths', async () => {
+  assert.equal(firestoreCollectionName('users'), 'users');
+  assert.equal(firestoreCollectionName('customers'), 'customers');
+  assert.equal(storageObjectPath('portal-media/image.jpg'), 'portal-media/image.jpg');
+
+  await requestDataNamespace.run('preview', async () => {
+    assert.equal(firestoreCollectionName('users'), 'qa__users');
+    assert.equal(firestoreCollectionName('customers'), 'qa__customers');
+    assert.equal(firestoreCollectionName('qa__users'), 'qa__users');
+    assert.equal(storageObjectPath('portal-media/image.jpg'), 'qa-preview/portal-media/image.jpg');
+    await Promise.resolve();
+    assert.equal(firestoreCollectionName('inventory'), 'qa__inventory');
+  });
+});
+
+test('production and preview request namespaces stay isolated across concurrent async work', async () => {
+  const [preview, production] = await Promise.all([
+    requestDataNamespace.run('preview', async () => {
+      await new Promise(resolve => setTimeout(resolve, 5));
+      return { collection: firestoreCollectionName('payments'), media: storageObjectPath('portal-media/test.jpg') };
+    }),
+    requestDataNamespace.run('production', async () => {
+      await Promise.resolve();
+      return { collection: firestoreCollectionName('payments'), media: storageObjectPath('portal-media/test.jpg') };
+    }),
+  ]);
+  assert.deepEqual(preview, { collection: 'qa__payments', media: 'qa-preview/portal-media/test.jpg' });
+  assert.deepEqual(production, { collection: 'payments', media: 'portal-media/test.jpg' });
+  assert.equal(firestoreCollectionName('payments'), 'payments');
+});
+
+test('preview namespace rejects unsafe collection and media object paths', async () => {
+  await requestDataNamespace.run('preview', async () => {
+    assert.throws(() => firestoreCollectionName('../users'), /Invalid Firestore collection name/);
+    assert.throws(() => storageObjectPath('../private'), /Invalid storage object path/);
+  });
 });
