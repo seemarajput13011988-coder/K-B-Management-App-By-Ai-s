@@ -1,7 +1,7 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { getSelfHostedAiConfig } from './ai-provider.js';
 import { firestore as db, FieldValue } from './firestore-adapter.js';
-import { buildCustomerLedger, hasOverlappingSubscription, hasAdminManagementAccess, isValidDateKey, isValidDateRange, routePath, subscriptionExpiryKind, taskReminderKind, isSixMonthReviewDue, isValidPayrollInput } from './route-path.js';
+import { buildCustomerLedger, hasOverlappingSubscription, hasAdminManagementAccess, isValidDateKey, isValidDateRange, requestDataNamespace, routePath, subscriptionExpiryKind, taskReminderKind, isSixMonthReviewDue, isValidPayrollInput } from './route-path.js';
 
 
 type Role = 'admin' | 'staff';
@@ -522,6 +522,49 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
       const password = typeof input.password === 'string' ? input.password : '';
       if (!userId || !password) { send(res, 400, { error: 'Enter your user ID and password.' }); return; }
       let matches = (await list('users')).filter(item => String(item.userId || '').toLowerCase() === userId.toLowerCase());
+
+      // A preview login begins with an empty QA database. Mirror only the
+      // authenticated administrator identity from production after the same
+      // password is proven against its existing salted hash. Customer, payment,
+      // attendance, staff and other business records are never copied.
+      if (matches.length === 0 && requestDataNamespace.getStore() === 'preview') {
+        const productionUsers = await requestDataNamespace.run('production', () => list('users'));
+        const sourceMatches = productionUsers.filter(item =>
+          String(item.userId || '').toLowerCase() === userId.toLowerCase() &&
+          item.active === true && item.role === 'admin'
+        );
+        if (sourceMatches.length === 1) {
+          const source = sourceMatches[0];
+          const sourcePasswordMatches = Boolean(source.salt && source.passwordHash &&
+            equalSecret(hashPassword(password, String(source.salt)), String(source.passwordHash)));
+          const ownerBootstrapMatches = userId.toLowerCase() === 'brajraj' &&
+            hasAdminManagementAccess(source) && !source.bootstrapPasswordUsedAt &&
+            (process.env.ADMIN_INITIAL_PASSWORD || '').length >= 10 &&
+            equalSecret(password, process.env.ADMIN_INITIAL_PASSWORD || '');
+          if (sourcePasswordMatches || ownerBootstrapMatches) {
+            const previewRef = db.collection('users').doc(String(source.id));
+            await db.runTransaction(async transaction => {
+              const existingPreviewUser = await transaction.get(previewRef);
+              if (existingPreviewUser.exists) return;
+              transaction.create(previewRef, {
+                userId: clean(source.userId, 40),
+                userIdLower: clean(source.userId, 40).toLowerCase(),
+                displayName: clean(source.displayName, 80),
+                role: 'admin',
+                active: true,
+                canManageAdmins: hasAdminManagementAccess(source),
+                isSuperAdmin: hasAdminManagementAccess(source),
+                salt: clean(source.salt, 128),
+                passwordHash: clean(source.passwordHash, 256),
+                ...(source.bootstrapPasswordUsedAt ? { bootstrapPasswordUsedAt: source.bootstrapPasswordUsedAt } : {}),
+                createdAt: now(),
+                qaMirroredAt: now(),
+              });
+            });
+            matches = (await list('users')).filter(item => String(item.userId || '').toLowerCase() === userId.toLowerCase());
+          }
+        }
+      }
       const authPrincipal = userId.toLowerCase() === 'brajraj' ? 'primary-admin' : 'staff-or-secondary-admin';
       const authTrace = (result: string, matchedAccounts = matches.length, bootstrapConfigured = Boolean((process.env.ADMIN_INITIAL_PASSWORD || '').length >= 10), existingAdminPresent?: boolean) => {
         // Never log usernames, passwords, hashes, salts, or request bodies.
