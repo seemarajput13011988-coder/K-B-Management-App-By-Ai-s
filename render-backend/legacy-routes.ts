@@ -1,6 +1,6 @@
 import { router, json, error, db, secrets, firestore, FieldValue, firebaseAuth, firebaseStorage } from './firestore-adapter.js';
 import type { RouterMiddleware } from './firestore-adapter.js';
-import { attendanceAbsenceDecision, computeShiftDeadline, isConfirmedGpsLossReason, isFreshLocationTimestamp, isGpsGraceExemptHolidayStatus, isValidDateRange } from './route-path.js';
+import { attendanceAbsenceDecision, computeShiftDeadline, isConfirmedGpsLossReason, isFreshLocationTimestamp, isGpsGraceExemptHolidayStatus, isValidDateRange, storageObjectPath } from './route-path.js';
 import { isValidPortalConnectionRequest, isValidPortalPlanChangeRequest, isValidPortalComplaintInput, isValidPortalImageSignature, isValidPortalRequestReference, normalizeVerifiedIndianPhone } from './portal-validation.js';
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 const notifySubscribers = async (..._args: unknown[]) => undefined; // Live updates are refreshed through the authenticated API.
@@ -550,7 +550,7 @@ export const handler = router({
       return error('The selected file is not a valid MP4 video under 30 MB.', 400);
     }
     const bucket = firebaseStorage.bucket();
-    const objectPath = 'portal-media/video/' + randomBytes(16).toString('hex') + '.mp4';
+    const objectPath = storageObjectPath('portal-media/video/' + randomBytes(16).toString('hex') + '.mp4');
     const downloadToken = randomBytes(32).toString('hex');
     try {
       await bucket.file(objectPath).save(bytes, {
@@ -596,7 +596,7 @@ export const handler = router({
       return error('The selected file does not match its image type. Choose a genuine JPG, PNG or WebP image.', 400);
     }
     const bucket = firebaseStorage.bucket();
-    const objectPath = 'portal-media/' + randomBytes(16).toString('hex') + '.' + extension;
+    const objectPath = storageObjectPath('portal-media/' + randomBytes(16).toString('hex') + '.' + extension);
     const downloadToken = randomBytes(32).toString('hex');
     try {
       await bucket.file(objectPath).save(bytes, {
