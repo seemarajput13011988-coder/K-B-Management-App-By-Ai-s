@@ -218,6 +218,8 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Generate Capacitor Android project
+        env:
+          VITE_QA_MODE: "true"
         run: |
           npx cap add android
           npx cap sync android
