@@ -234,7 +234,7 @@ jobs:
           gradle_file = Path("android/app/build.gradle")
           text = gradle_file.read_text()
           updated, count = re.subn(
-              r"applicationId\s+['\"]kandbnet\.service2010['\"]",
+              r"applicationId\s+['\"]kandbnet\.service2010(?:\.preview)?['\"]",
               'applicationId "kandbnet.service2010.preview"',
               text,
               count=1,
