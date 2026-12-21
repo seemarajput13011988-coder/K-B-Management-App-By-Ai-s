@@ -43,6 +43,7 @@ import {
 
 type Session={token:string;expiresAt:number;user:{id:string;userId:string;displayName:string;role:'admin'|'staff';active:boolean;canManageAdmins?:boolean}};
 type AppNotification={id:string;title:string;message:string;createdAt:string;read:boolean;type:string};
+const isQaBuild = import.meta.env.VITE_QA_MODE === 'true';
 const getToken=()=>{try{const raw=sessionStorage.getItem('kb-customer-session')||localStorage.getItem('kb-customer-session')||'null';return (JSON.parse(raw) as Session|null)?.token||'';}catch{return '';}};
 const api={get:(url:string)=>client.get(url+(url.includes('?')?'&':'?')+'sessionToken='+encodeURIComponent(getToken())),post:(url:string,data?:Record<string,unknown>)=>client.post(url,{...(data||{}),sessionToken:getToken()}),put:(url:string,data?:Record<string,unknown>)=>client.put(url,{...(data||{}),sessionToken:getToken()}),delete:(url:string)=>client.delete(url+'?sessionToken='+encodeURIComponent(getToken()))};
 type Customer = {
@@ -639,6 +640,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
         <div className="scrim" onClick={() => setMobileNav(false)} />
       )}
       <main className="main">
+        {isQaBuild && <div className="qa-sandbox-banner" role="status"><ShieldCheck size={14}/><span><strong>QA SANDBOX</strong> · Saved changes stay in isolated test data.</span></div>}
         <header className="approved-topbar">
           <div className="approved-brand">
             <div className="approved-logo"><Signal size={20}/><b>K&amp;B</b></div>
