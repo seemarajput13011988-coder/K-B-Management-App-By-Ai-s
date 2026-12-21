@@ -6,6 +6,7 @@ import { handler as legacyHandler } from './legacy-routes.js';
 import { runScheduledTick, startBackgroundJobs } from './jobs.js';
 import { buildOtaDecision, isValidOtaManifest } from './ota.js';
 import { firestore } from './firestore-adapter.js';
+import { requestDataNamespace } from './route-path.js';
 const app=express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
@@ -40,11 +41,27 @@ app.use(cors({
     callback(null, !origin || allowedOrigins.has(origin));
   },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-KB-Data-Namespace'],
 }));
 // The admin-only media upload endpoint accepts a bounded MP4 payload; all other API JSON remains capped at 8 MB.
 app.use('/api/admin/video', express.json({ limit: '42mb' }));
 app.use(express.json({ limit: '8mb' }));
+
+// The QA app explicitly opts into a separate qa__ Firestore namespace.
+// No header (all existing production clients) always uses production collections.
+app.use((req, res, next) => {
+  const requested = String(req.get('x-kb-data-namespace') || '').trim().toLowerCase();
+  if (!requested) return requestDataNamespace.run('production', () => next());
+  if (requested !== 'preview') {
+    res.status(400).json({ error: 'Unsupported K&B data namespace.' });
+    return;
+  }
+  if (process.env.ENABLE_QA_NAMESPACE !== 'true') {
+    res.status(503).json({ error: 'The isolated K&B preview environment is not enabled yet.' });
+    return;
+  }
+  return requestDataNamespace.run('preview', () => next());
+});
 
 app.get('/api/_readycheck', async (_req, res) => {
   try {
