@@ -486,11 +486,28 @@ body {
 .approved-login-shell :is(button,a,input,select,textarea,[tabindex]):focus:not(:focus-visible) {
   outline: none !important;
 }
-.approved-app :focus-visible,
-.approved-login-shell :focus-visible {
-  outline: 2px solid #a8d928 !important;
-  outline-offset: 3px;
-  box-shadow: none;
+/* Android WebView may classify a touch tap as :focus-visible. Suppress
+   the browser's blue focus ring on touch-first devices and remove tap flash. */
+.approved-app :is(button,a,input,select,textarea,[tabindex]),
+.approved-login-shell :is(button,a,input,select,textarea,[tabindex]) {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (pointer: coarse) {
+  .approved-app :is(button,a,input,select,textarea,[tabindex]):focus,
+  .approved-app :is(button,a,input,select,textarea,[tabindex]):focus-visible,
+  .approved-login-shell :is(button,a,input,select,textarea,[tabindex]):focus,
+  .approved-login-shell :is(button,a,input,select,textarea,[tabindex]):focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+}
+@media (pointer: fine) {
+  .approved-app :focus-visible,
+  .approved-login-shell :focus-visible {
+    outline: 2px solid #a8d928 !important;
+    outline-offset: 3px;
+    box-shadow: none !important;
+  }
 }
 
 
