@@ -31,6 +31,15 @@ jobs:
         with:
           ref: ${{ inputs.source_branch }}
 
+      - name: Enforce approved source branch
+        env:
+          SOURCE_BRANCH: ${{ inputs.source_branch }}
+        run: |
+          test "$SOURCE_BRANCH" = "fix/approved-design-login-native-api-focus-2026-12-20" || {
+            echo "::error::OTA release candidates must be built from the audited approved-design branch."
+            exit 1
+          }
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -42,6 +51,7 @@ jobs:
           VITE_QA_MODE: "false"
         run: |
           npm install --no-audit --no-fund
+          npm audit --audit-level=high
           npx tsc --noEmit
           npm run build
           test -s dist/index.html
