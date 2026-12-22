@@ -53,6 +53,14 @@ jobs:
           test -s dist/index.html
           test -n "$(find dist/assets -maxdepth 1 -type f -name '*.js' -print -quit)"
           test -n "$(find dist/assets -maxdepth 1 -type f -name '*.css' -print -quit)"
+      - name: Install Chromium for mobile login regression tests
+        run: npx playwright install --with-deps chromium
+      - name: Test mobile login click, API request and rejected-login feedback
+        env:
+          VITE_API_BASE_URL: http://127.0.0.1:9999
+          VITE_ENABLE_OTA: "false"
+          VITE_QA_MODE: "true"
+        run: npm run test:login
 
   functions-check:
     name: Verify Firebase API and route tests
