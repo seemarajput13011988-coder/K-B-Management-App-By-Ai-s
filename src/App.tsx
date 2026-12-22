@@ -2087,7 +2087,7 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,rememberDevice:bool
        </label>
        <label className="approved-remember"><input type="checkbox" checked={rememberDevice} onChange={event=>setRememberDevice(event.target.checked)}/><span>Remember this device<br/><small>Keep this account signed in on this phone.</small></span></label>
        {msg&&<div className="approved-login-error" role="alert">{msg}</div>}
-       <button className="approved-login-submit" disabled={busy}>{busy?'Signing in…':'Sign in securely'}</button>
+       <button type="submit" className="approved-login-submit" disabled={busy} aria-disabled={busy}>{busy?'Connecting to K&amp;B…':'Sign in securely'}</button>
      </form>
      <div className="approved-login-links">
        <button type="button" onClick={()=>setMsg('For a password reset, contact your K&B administrator. No demo or shared passwords are used.')}>Forgot password?</button>
