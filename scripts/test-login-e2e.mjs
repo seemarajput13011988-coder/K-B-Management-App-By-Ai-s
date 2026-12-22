@@ -43,7 +43,7 @@ try {
   if (loginCalls !== 1) throw new Error(`Expected exactly one login request, observed ${loginCalls}.`);
   console.log('PASS: mobile touch tap submits the login form, sends one API request and opens the authenticated workspace.');
   await page.getByRole('button', { name: 'Customers' }).tap();
-  await page.getByText('Add customer', { exact: true }).waitFor({ timeout: 10000 });
+  await page.getByText('Add customer', { exact: true }).first().waitFor({ timeout: 10000 });
   await page.getByRole('button', { name: 'More' }).tap();
   await page.getByText('All workspaces', { exact: true }).waitFor({ timeout: 10000 });
   console.log('PASS: mobile touch navigation opens Customers and the More workspace directory.');
