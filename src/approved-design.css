@@ -332,8 +332,26 @@ body {
 .approved-login-request .field { margin-top:9px; }
 .approved-login-footer { margin-top:16px; text-align:center; color:#8796b1; font-size:9px; line-height:1.5; }
 .approved-app [hidden] { display:none !important; }
-.approved-app :focus-visible,
-.approved-login-shell :focus-visible { outline:3px solid rgba(31,107,255,.38); outline-offset:2px; }
+/* Final touch-device override: no blue focus box or tap highlight. */
+.approved-login-shell :is(button,a,input,select,textarea,[tabindex]):focus,
+.approved-login-shell :is(button,a,input,select,textarea,[tabindex]):focus-visible,
+.approved-app :is(button,a,input,select,textarea,[tabindex]):focus,
+.approved-app :is(button,a,input,select,textarea,[tabindex]):focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+.approved-login-shell :is(button,a,input,select,textarea,[tabindex]),
+.approved-app :is(button,a,input,select,textarea,[tabindex]) {
+  -webkit-tap-highlight-color: transparent !important;
+}
+.approved-login-submit {
+  position: relative;
+  z-index: 5;
+  display: block;
+  pointer-events: auto !important;
+  touch-action: manipulation;
+  cursor: pointer;
+}
 @media (min-width:520px) {
   .approved-app.shell { min-height:100svh; }
   .approved-app .main { max-width:480px; margin:0 auto !important; }
