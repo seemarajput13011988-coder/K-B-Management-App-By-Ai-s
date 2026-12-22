@@ -38,10 +38,15 @@ try {
   await page.locator('input[autocomplete="username"]').fill('qa-admin');
   await page.locator('input[autocomplete="current-password"]').fill('qa-password-for-browser-test');
   const signIn = page.getByRole('button', { name: 'Sign in securely' });
-  await signIn.click();
+  await signIn.tap();
   await page.waitForFunction(() => document.body.innerText.includes('Overview'), null, { timeout: 10000 });
   if (loginCalls !== 1) throw new Error(`Expected exactly one login request, observed ${loginCalls}.`);
-  console.log('PASS: mobile-sized touch click submits the login form, sends one API request and opens the authenticated workspace.');
+  console.log('PASS: mobile touch tap submits the login form, sends one API request and opens the authenticated workspace.');
+  await page.getByRole('button', { name: 'Customers' }).tap();
+  await page.getByText('Add customer', { exact: true }).waitFor({ timeout: 10000 });
+  await page.getByRole('button', { name: 'More' }).tap();
+  await page.getByText('All workspaces', { exact: true }).waitFor({ timeout: 10000 });
+  console.log('PASS: mobile touch navigation opens Customers and the More workspace directory.');
 
   await context.clearCookies();
   const failurePage = await context.newPage();
@@ -52,7 +57,7 @@ try {
   await failurePage.waitForTimeout(2600);
   await failurePage.locator('input[autocomplete="username"]').fill('qa-admin');
   await failurePage.locator('input[autocomplete="current-password"]').fill('wrong-password');
-  await failurePage.getByRole('button', { name: 'Sign in securely' }).click();
+  await failurePage.getByRole('button', { name: 'Sign in securely' }).tap();
   await failurePage.getByRole('alert').getByText('Invalid test credentials.').waitFor({ timeout: 10000 });
   console.log('PASS: rejected login displays a visible error and does not silently fail.');
   await context.close();
