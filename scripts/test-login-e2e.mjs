@@ -35,8 +35,8 @@ try {
   });
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(2600);
-  await page.getByLabel('Username or Login ID').locator('input').fill('qa-admin');
-  await page.getByLabel('Password').locator('input').fill('qa-password-for-browser-test');
+  await page.locator('input[autocomplete="username"]').fill('qa-admin');
+  await page.locator('input[autocomplete="current-password"]').fill('qa-password-for-browser-test');
   const signIn = page.getByRole('button', { name: 'Sign in securely' });
   await signIn.click();
   await page.waitForFunction(() => document.body.innerText.includes('Overview'), null, { timeout: 10000 });
@@ -50,8 +50,8 @@ try {
   }));
   await failurePage.goto(base, { waitUntil: 'domcontentloaded' });
   await failurePage.waitForTimeout(2600);
-  await failurePage.getByLabel('Username or Login ID').locator('input').fill('qa-admin');
-  await failurePage.getByLabel('Password').locator('input').fill('wrong-password');
+  await failurePage.locator('input[autocomplete="username"]').fill('qa-admin');
+  await failurePage.locator('input[autocomplete="current-password"]').fill('wrong-password');
   await failurePage.getByRole('button', { name: 'Sign in securely' }).click();
   await failurePage.getByRole('alert').getByText('Invalid test credentials.').waitFor({ timeout: 10000 });
   console.log('PASS: rejected login displays a visible error and does not silently fail.');
