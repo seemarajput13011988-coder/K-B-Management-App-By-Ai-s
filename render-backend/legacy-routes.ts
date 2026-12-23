@@ -1,6 +1,6 @@
 import { router, json, error, db, secrets, firestore, FieldValue, firebaseAuth, firebaseStorage } from './firestore-adapter.js';
 import type { RouterMiddleware } from './firestore-adapter.js';
-import { attendanceAbsenceDecision, computeShiftDeadline, isConfirmedGpsLossReason, isFreshLocationTimestamp, isGpsGraceExemptHolidayStatus, isValidDateRange, storageObjectPath } from './route-path.js';
+import { attendanceAbsenceDecision, canStaffAccessComplaint, computeShiftDeadline, isConfirmedGpsLossReason, isFreshLocationTimestamp, isGpsGraceExemptHolidayStatus, isValidDateRange, staffComplaintSummary, storageObjectPath } from './route-path.js';
 import { isValidPortalConnectionRequest, isValidPortalPlanChangeRequest, isValidPortalComplaintInput, isValidPortalImageSignature, isValidPortalRequestReference, normalizeVerifiedIndianPhone } from './portal-validation.js';
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 const notifySubscribers = async (..._args: unknown[]) => undefined; // Live updates are refreshed through the authenticated API.
@@ -1503,14 +1503,13 @@ export const handler = router({
     return json({ reset: true });
   }),
 
-  'GET /api/plans': protectedRoute(['admin', 'staff'], async (_ctx, user) => {
+  'GET /api/plans': protectedRoute(['admin'], async () => {
     let result = await db.list<PlanRecord>('plans', { limit: 200 });
     if (!result.items.length) {
       await db.tx.add('plans', defaultPlans.map((plan, index) => ({ id: 'default-plan-' + (index + 1), ...plan })));
       result = await db.list<PlanRecord>('plans', { limit: 200 });
     }
-    const items = user.role === 'admin' ? result.items : result.items.filter(plan => plan.active);
-    return json({ items });
+    return json({ items: result.items });
   }),
 
   'POST /api/plans': protectedRoute(['admin'], async ({ body }) => {
@@ -1558,12 +1557,9 @@ export const handler = router({
     return deleted ? json({ deleted: true }) : error('Could not delete this plan.', 500);
   }),
 
-  'GET /api/customers': protectedRoute(['admin', 'staff'], async (_ctx, user) => {
+  'GET /api/customers': protectedRoute(['admin'], async () => {
     const result = await db.list<Customer>('customers', { limit: 200 });
-    const items = user.role === 'admin'
-      ? result.items
-      : result.items.filter(customer => customer.assignedTo === user.id);
-    return json({ items });
+    return json({ items: result.items });
   }),
 
   'POST /api/customers': protectedRoute(['admin'], async ({ body }) => {
@@ -1651,9 +1647,9 @@ export const handler = router({
     return json({ deleted: true });
   }),
 
-  'GET /api/payments': protectedRoute(['admin', 'staff'], async (_ctx, user) => {
+  'GET /api/payments': protectedRoute(['admin'], async () => {
     const result = await db.list<Payment>('payments', { limit: 200 });
-    return json({ items: user.role === 'admin' ? result.items : result.items.filter(item => item.recordedBy === user.id) });
+    return json({ items: result.items });
   }),
 
   'PUT /api/payments/:id': protectedRoute(['admin'], async ({ body, params }, user) => {
@@ -1677,7 +1673,7 @@ export const handler = router({
     return json({ updated: true });
   }),
 
-  'POST /api/payments': protectedRoute(['admin', 'staff'], async ({ body }, user) => {
+  'POST /api/payments': protectedRoute(['admin'], async ({ body }, user) => {
     const input = (body || {}) as Payment;
     const [customer] = await db.get<Customer>('customers', [cleanText(input.customerId, 128)], { consistent: true });
     if (!customer) return error('Customer not found.', 404);
@@ -1708,14 +1704,13 @@ export const handler = router({
     mediaSnapshot.docs.forEach(doc => {
       const item = doc.data();
       const list = mediaByComplaint.get(String(item.complaintId)) || [];
-      list.push({ mediaId: item.mediaId, fileName: item.fileName, mimeType: item.mimeType, size: item.size, createdAt: item.createdAt });
+      list.push({ mediaId: item.mediaId, mimeType: item.mimeType, size: item.size, createdAt: item.createdAt });
       mediaByComplaint.set(String(item.complaintId), list);
     });
     const withMedia = result.items.map(item => ({ ...item, attachments: mediaByComplaint.get(String(item.id)) || [] }));
     if (user.role === 'admin') return json({ items: withMedia });
-    const customers = await db.list<Customer>('customers', { limit: 1000 });
-    const assignedIds = new Set(customers.items.filter(item => item.assignedTo === user.id).map(item => item.id));
-    return json({ items: withMedia.filter(item => assignedIds.has(item.customerId) || item.assignedTo === user.id || item.staffId === user.id || item.createdBy === user.id) });
+    const assigned = withMedia.filter(item => canStaffAccessComplaint(item as unknown as Record<string, unknown>, user.id));
+    return json({ items: assigned.map(item => staffComplaintSummary(item as unknown as Record<string, unknown>)) });
   }),
 
   'POST /api/complaints': protectedRoute(['admin', 'staff'], async ({ body }, user) => {
@@ -1724,8 +1719,9 @@ export const handler = router({
     const evidenceFiles = Array.isArray(rawInput.attachments) ? rawInput.attachments : [];
     if (user.role === 'staff' && evidenceFiles.length === 0) return error('Attach at least one photo or video before submitting a complaint.', 400);
     const complaintFor = input.complaintFor === 'Staff' ? 'Staff' : 'Customer';
-    const customerId = cleanText(input.customerId, 128);
-    const staffId = cleanText(input.staffId, 128);
+    if (user.role === 'staff' && complaintFor !== 'Staff') return error('Customer complaints are created and assigned by an administrator. You can work on cases assigned to you.', 403);
+    const customerId = user.role === 'admin' ? cleanText(input.customerId, 128) : '';
+    const staffId = user.role === 'staff' ? user.id : cleanText(input.staffId, 128);
     let customer: Customer | undefined;
     let subjectStaff: UserRecord | undefined;
     if (complaintFor === 'Customer') {
@@ -1741,7 +1737,7 @@ export const handler = router({
       if (!subjectStaff || subjectStaff.role !== 'staff' || !subjectStaff.active) return error('Choose an active staff member.', 400);
       if (user.role === 'staff' && staffId !== user.id) return error('You can only submit a staff complaint for yourself.', 403);
     }
-    const assignedTo = cleanText(input.assignedTo, 128);
+    const assignedTo = user.role === 'staff' ? user.id : cleanText(input.assignedTo, 128);
     let assignedToName = '';
     if (assignedTo) {
       const [member] = await db.get<UserRecord>('users', [assignedTo], { consistent: true });
@@ -1763,9 +1759,11 @@ export const handler = router({
       createdByName: user.displayName,
       assignedTo,
       assignedToName,
-      locationText: cleanText(input.locationText, 250),
-      ...(Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 ? { latitude } : {}),
-      ...(Number.isFinite(longitude) && longitude >= -180 && longitude <= 180 ? { longitude } : {}),
+      ...(user.role === 'admin' ? {
+        locationText: cleanText(input.locationText, 250),
+        ...(Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 ? { latitude } : {}),
+        ...(Number.isFinite(longitude) && longitude >= -180 && longitude <= 180 ? { longitude } : {}),
+      } : {}),
     };
     if (!record.subject) return error('A complaint subject is required.', 400);
     const [id] = await db.add('complaints', [record as unknown as Record<string, unknown>]);
@@ -1779,11 +1777,11 @@ export const handler = router({
     }
   }),
 
-  'PUT /api/complaints/:id': protectedRoute(['admin'], async ({ params, body }, user) => {
+  'PUT /api/complaints/:id': protectedRoute(['admin', 'staff'], async ({ params, body }, user) => {
     const input = (body || {}) as Complaint;
     const [existing] = await db.get<Complaint>('complaints', [params.id], { consistent: true });
     if (!existing) return error('Complaint not found.', 404);
-    if (user.role === 'staff' && existing.assignedTo !== user.id) return error('Only the assigned staff member or an administrator can update this complaint.', 403);
+    if (user.role === 'staff' && existing.assignedTo !== user.id) return error('Only the staff member assigned to this complaint can update it.', 403);
     const allowedStatuses = ['Pending', 'Assigned', 'In Progress', 'Solved', 'Not Solved'];
     const status = allowedStatuses.includes(input.status) ? input.status : existing.status;
     const patch: Record<string, unknown> = { status };
@@ -1814,14 +1812,10 @@ export const handler = router({
     return updated ? json({ updated: true }) : error('Could not update complaint.', 500);
   }),
 
-  'POST /api/complaints/:id/media': protectedRoute(['admin'], async ({ params, body }, user) => {
+  'POST /api/complaints/:id/media': protectedRoute(['admin', 'staff'], async ({ params, body }, user) => {
     const [ticket] = await db.get<Complaint>('complaints', [params.id], { consistent: true });
     if (!ticket) return error('Complaint not found.', 404);
-    if (user.role === 'staff' && ticket.createdBy !== user.id && ticket.assignedTo !== user.id && ticket.staffId !== user.id) {
-      if (!ticket.customerId) return error('You do not have access to this complaint.', 403);
-      const [customer] = await db.get<Customer>('customers', [ticket.customerId], { consistent: true });
-      if (customer?.assignedTo !== user.id) return error('You do not have access to this complaint.', 403);
-    }
+    if (user.role === 'staff' && !canStaffAccessComplaint(ticket as unknown as Record<string, unknown>, user.id)) return error('You do not have access to this complaint.', 403);
     const fileName = cleanText(body?.fileName, 120) || 'complaint-attachment';
     const mimeType = cleanText(body?.mimeType, 100).toLowerCase();
     const dataBase64 = typeof body?.dataBase64 === 'string' ? body.dataBase64 : '';
@@ -1850,18 +1844,14 @@ export const handler = router({
   'GET /api/complaints/:id/media/:mediaId': protectedRoute(['admin', 'staff'], async ({ params }, user) => {
     const [ticket] = await db.get<Complaint>('complaints', [params.id], { consistent: true });
     if (!ticket) return error('Complaint not found.', 404);
-    if (user.role === 'staff' && ticket.createdBy !== user.id && ticket.assignedTo !== user.id && ticket.staffId !== user.id) {
-      if (!ticket.customerId) return error('You do not have access to this complaint.', 403);
-      const [customer] = await db.get<Customer>('customers', [ticket.customerId], { consistent: true });
-      if (customer?.assignedTo !== user.id) return error('You do not have access to this complaint.', 403);
-    }
+    if (user.role === 'staff' && !canStaffAccessComplaint(ticket as unknown as Record<string, unknown>, user.id)) return error('You do not have access to this complaint.', 403);
     const snapshot = await firestore.collection('complaint_media').where('complaintId', '==', params.id).where('mediaId', '==', params.mediaId).get();
     if (snapshot.empty) return error('Attachment not found.', 404);
     const docs = snapshot.docs.map(doc => doc.data()).sort((a, b) => Number(a.chunkIndex) - Number(b.chunkIndex));
     const metadata = docs.find(doc => Number(doc.chunkIndex) === -1);
     if (!metadata) return error('Attachment metadata is missing.', 404);
     const dataBase64 = docs.filter(doc => Number(doc.chunkIndex) >= 0).map(doc => String(doc.data || '')).join('');
-    return json({ fileName: metadata.fileName, mimeType: metadata.mimeType, dataBase64 });
+    return json({ fileName: user.role === 'admin' ? metadata.fileName : 'complaint-attachment', mimeType: metadata.mimeType, dataBase64 });
   }),
 
   'DELETE /api/complaints/:id': protectedRoute(['admin'], async ({ params }, user) => {
