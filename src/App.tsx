@@ -301,20 +301,20 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
   async function load(silent = false) {
     if (!silent) setLoading(true);
     try {
-      const [c, p, t, w, a, planResult] = await Promise.all([
-        api.get('/api/customers'),
-        api.get('/api/payments'),
-        api.get('/api/complaints'),
-        api.get('/api/tasks'),
-        api.get('/api/attendance'),
-        api.get('/api/plans'),
+      const [t, w, a] = await Promise.all([
+        api.get('/api/complaints'), api.get('/api/tasks'), api.get('/api/attendance'),
       ]);
-      setCustomers((c.data.items || []).map((item: Customer) => ({ ...item, status: customerStatusLabel(item.status) })));
-      setPlans(planResult.data.items || []);
-      setPayments(p.data.items || []);
       setAttendanceRecords(a.data.items || []);
       setComplaints((t.data.items || []).map((item: Complaint) => ({ ...item, status: item.status === 'Open' ? 'Pending' : item.status === 'In progress' ? 'In Progress' : item.status === 'Resolved' ? 'Solved' : item.status })));
       setTasks(w.data.items || []);
+      if (isAdmin) {
+        const [c, p, planResult] = await Promise.all([api.get('/api/customers'), api.get('/api/payments'), api.get('/api/plans')]);
+        setCustomers((c.data.items || []).map((item: Customer) => ({ ...item, status: customerStatusLabel(item.status) })));
+        setPlans(planResult.data.items || []);
+        setPayments(p.data.items || []);
+      } else {
+        setCustomers([]); setPlans([]); setPayments([]);
+      }
       if (isAdmin) {
         const [s, requests, inventoryResult, installationResult, payrollResult, holidayResult, portalResult, portalPlanResult] = await Promise.all([api.get('/api/staff'),api.get('/api/staff-registration-requests'),api.get('/api/inventory'),api.get('/api/installations'),api.get('/api/payroll'),api.get('/api/holidays'),api.get('/api/portal/connection-requests'),api.get('/api/portal/plan-change-requests')]);
         setStaff(s.data.items || []);
@@ -841,36 +841,27 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     }
   }
 
-  const nav = [
-    { label: 'Overview', icon: LayoutDashboard },
-    { label: 'Calendar', icon: CalendarDays },
-    { label: taskPage, icon: ClipboardList, count: pendingTasks || undefined },
-    ...(isAdmin ? [{ label: 'Salary', icon: IndianRupee }] : [{ label: 'My Day', icon: CalendarDays }]),
+  const nav = isAdmin ? [
+    { label: 'Overview', icon: LayoutDashboard }, { label: 'Calendar', icon: CalendarDays },
+    { label: taskPage, icon: ClipboardList, count: pendingTasks || undefined }, { label: 'Salary', icon: IndianRupee },
     { label: 'Customers', icon: Users, count: customers.length },
-    ...(isAdmin ? [{ label: 'Portal Control', icon: Globe, count: portalRequests.filter(request => String(request.status || '').toLowerCase() === 'pending').length || undefined }] : []),
-    { label: 'Subscriptions', icon: CalendarDays },
-    { label: 'Inventory', icon: ClipboardList },
-    { label: 'Installations', icon: MapPin },
-    ...(isAdmin ? [{ label: 'Plans & Pricing', icon: Wifi }] : []),
-    ...(isAdmin ? [{ label: 'GPS Tracking', icon: MapPin }] : []),
-    ...(isAdmin ? [{ label: 'Staff', icon: UserRound, count: staff.length }] : []),
+    { label: 'Portal Control', icon: Globe, count: portalRequests.filter(request => String(request.status || '').toLowerCase() === 'pending').length || undefined },
+    { label: 'Subscriptions', icon: CalendarDays }, { label: 'Inventory', icon: ClipboardList }, { label: 'Installations', icon: MapPin },
+    { label: 'Plans & Pricing', icon: Wifi }, { label: 'GPS Tracking', icon: MapPin }, { label: 'Staff', icon: UserRound, count: staff.length },
     ...(canManageAdmins ? [{ label: 'Admin Accounts', icon: ShieldCheck, count: adminAccounts.length || undefined }] : []),
-    ...(isAdmin ? [{ label: 'Invoices', icon: ReceiptText }] : []),
-    ...(isAdmin ? [{ label: 'Finance & Billing', icon: IndianRupee }] : []),
-    { label: 'Payments', icon: CreditCard },
-    {
-      label: 'Complaints',
-      icon: MessageSquare,
-      count: openComplaints || undefined,
-    },
+    { label: 'Invoices', icon: ReceiptText }, { label: 'Finance & Billing', icon: IndianRupee },
+    { label: 'Payments', icon: CreditCard }, { label: 'Complaints', icon: MessageSquare, count: openComplaints || undefined },
+  ] : [
+    { label: 'Overview', icon: LayoutDashboard }, { label: 'Calendar', icon: CalendarDays },
+    { label: 'My Work', icon: ClipboardList, count: pendingTasks || undefined },
+    { label: 'My Day', icon: CalendarDays }, { label: 'Complaints', icon: MessageSquare, count: openComplaints || undefined },
   ];
-  const mobileTabs = [
-    { label: 'Overview', icon: Home },
-    ...(isAdmin
-      ? [{ label: 'Customers', icon: Users }, { label: 'Finance & Billing', icon: IndianRupee }]
-      : [{ label: 'My Day', icon: CalendarDays }, { label: 'Customers', icon: Users }]),
-    { label: 'Complaints', icon: MessageSquare },
-    { label: 'More', icon: MoreHorizontal },
+  const mobileTabs = isAdmin ? [
+    { label: 'Overview', icon: Home }, { label: 'Customers', icon: Users },
+    { label: 'Finance & Billing', icon: IndianRupee }, { label: 'Complaints', icon: MessageSquare }, { label: 'More', icon: MoreHorizontal },
+  ] : [
+    { label: 'Overview', icon: Home }, { label: 'My Day', icon: CalendarDays },
+    { label: 'Complaints', icon: MessageSquare }, { label: 'More', icon: MoreHorizontal },
   ];
 
   return (
@@ -1033,7 +1024,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                   <Plus size={17} /> Add customer
                 </button>
               )}
-              {page === 'Payments' && (
+              {page === 'Payments' && isAdmin && (
                 <button
                   className="btn primary"
                   onClick={() => setShowPayment(true)}
@@ -1066,10 +1057,10 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
             {page === 'My Day' && !isAdmin && <StaffOperations session={session} customers={customers} flash={flash} onDataChanged={() => { void load(true); }} />}
             {page === 'Invoices' && isAdmin && <InvoiceWorkspace customers={customers} plans={plans} flash={flash} />}
             {page === 'Finance & Billing' && isAdmin && <FinanceWorkspace session={session} customers={customers} payments={payments} flash={flash} />}
-            {page === 'Subscriptions' && <SubscriptionWorkspace customers={customers} plans={plans} isAdmin={isAdmin} flash={flash} />}
-            {page === 'Inventory' && <InventoryWorkspace isAdmin={isAdmin} flash={flash} />}
+            {page === 'Subscriptions' && isAdmin && <SubscriptionWorkspace customers={customers} plans={plans} isAdmin={isAdmin} flash={flash} />}
+            {page === 'Inventory' && isAdmin && <InventoryWorkspace isAdmin={isAdmin} flash={flash} />}
             {page === 'GPS Tracking' && isAdmin && <GpsTrackingWorkspace flash={flash} />}
-            {page === 'Installations' && <InstallationsWorkspace customers={customers} staff={staff} isAdmin={isAdmin} flash={flash} />}
+            {page === 'Installations' && isAdmin && <InstallationsWorkspace customers={customers} staff={staff} isAdmin={isAdmin} flash={flash} />}
             {page === 'Overview' && !isAdmin && <StaffOperations session={session} customers={customers} flash={flash} compact onDataChanged={() => { void load(true); }} />}
           </Suspense>
 
@@ -1116,7 +1107,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
           {page === 'Overview' && (
             <section className="kb-overview" aria-label="Operations overview">
               <nav className="kb-overview-actions" aria-label="Overview shortcuts">
-                <button type="button" onClick={() => setPage('Customers')}><Users size={18}/><span>Customers</span><small>Browse records</small></button>
+                {isAdmin && <button type="button" onClick={() => setPage('Customers')}><Users size={18}/><span>Customers</span><small>Browse records</small></button>}
                 <button type="button" onClick={() => setPage('Complaints')}><MessageSquare size={18}/><span>Complaints</span><small>Resolve issues</small></button>
                 {isAdmin && <button type="button" onClick={() => { setEditing(null); setShowCustomer(true); }}><Plus size={18}/><span>Add customer</span><small>Create connection</small></button>}
                 {isAdmin && <button type="button" onClick={() => setPage('Salary')}><IndianRupee size={18}/><span>Salary</span><small>Team payments</small></button>}
@@ -1135,25 +1126,24 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                 </aside>
               )}
 
-              <section className="kb-overview-metrics" aria-label="Business snapshot">
-                <article className="kb-overview-metric">
-                  <span className="kb-overview-metric-icon"><Users size={18}/></span>
-                  <div><small>{isAdmin ? 'Total customers' : 'My assigned customers'}</small><strong>{customers.length.toLocaleString('en-IN')}</strong><span>{isAdmin ? 'Registered connections' : 'Currently assigned to you'}</span></div>
-                </article>
-                <article className="kb-overview-metric">
-                  <span className="kb-overview-metric-icon"><Activity size={18}/></span>
-                  <div><small>{isAdmin ? 'Active connections' : 'Pending tasks'}</small><strong>{(isAdmin ? active : pendingTasks).toLocaleString('en-IN')}</strong><span>{isAdmin ? (customers.length ? Math.round(active/customers.length*100)+'% of customer base' : 'No customers yet') : 'Assigned work to complete'}</span></div>
-                </article>
-                <article className="kb-overview-metric">
-                  <span className="kb-overview-metric-icon"><IndianRupee size={18}/></span>
-                  <div><small>{isAdmin ? 'Payments recorded' : 'My collections'}</small><strong>{money(collected)}</strong><span>{isAdmin ? 'Total recorded collections' : 'Payments recorded by you'}</span></div>
-                </article>
-                <article className="kb-overview-metric">
-                  <span className="kb-overview-metric-icon"><MessageSquare size={18}/></span>
-                  <div><small>Open complaints</small><strong>{openComplaints.toLocaleString('en-IN')}</strong><span>Awaiting resolution</span></div>
-                </article>
-              </section>
+              {isAdmin ? (
+                <section className="kb-overview-metrics" aria-label="Business snapshot">
+                  <article className="kb-overview-metric"><span className="kb-overview-metric-icon"><Users size={18}/></span><div><small>Total customers</small><strong>{customers.length.toLocaleString('en-IN')}</strong><span>Registered connections</span></div></article>
+                  <article className="kb-overview-metric"><span className="kb-overview-metric-icon"><Activity size={18}/></span><div><small>Active connections</small><strong>{active.toLocaleString('en-IN')}</strong><span>{customers.length ? Math.round(active/customers.length*100)+'% of customer base' : 'No customers yet'}</span></div></article>
+                  <article className="kb-overview-metric"><span className="kb-overview-metric-icon"><IndianRupee size={18}/></span><div><small>Payments recorded</small><strong>{money(collected)}</strong><span>Total recorded collections</span></div></article>
+                  <article className="kb-overview-metric"><span className="kb-overview-metric-icon"><MessageSquare size={18}/></span><div><small>Open complaints</small><strong>{openComplaints.toLocaleString('en-IN')}</strong><span>Awaiting resolution</span></div></article>
+                </section>
+              ) : (
+                <section className="kb-overview-metrics" aria-label="My work snapshot">
+                  <article className="kb-overview-metric"><span className="kb-overview-metric-icon"><ClipboardList size={18}/></span><div><small>Assigned tasks</small><strong>{tasks.length.toLocaleString('en-IN')}</strong><span>Your work list</span></div></article>
+                  <article className="kb-overview-metric"><span className="kb-overview-metric-icon"><Activity size={18}/></span><div><small>Pending tasks</small><strong>{pendingTasks.toLocaleString('en-IN')}</strong><span>Work still to complete</span></div></article>
+                  <article className="kb-overview-metric"><span className="kb-overview-metric-icon"><MessageSquare size={18}/></span><div><small>Open complaints</small><strong>{openComplaints.toLocaleString('en-IN')}</strong><span>Support cases assigned to you</span></div></article>
+                  <article className="kb-overview-metric"><span className="kb-overview-metric-icon"><CheckCircle2 size={18}/></span><div><small>Completed tasks</small><strong>{(tasks.length-pendingTasks).toLocaleString('en-IN')}</strong><span>Finished work</span></div></article>
+                </section>
+              )}
 
+              {isAdmin && (
+                <>
               <div className="kb-overview-main">
                 <section className="kb-overview-section kb-overview-customers">
                   <header className="kb-overview-section-head">
@@ -1191,6 +1181,9 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                 </header>
                 <PaymentTable rows={payments.slice(0,4)}/>
               </section>
+                </>
+              )}
+
             </section>
           )}
 
@@ -1449,7 +1442,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
               </div>
             </section>
           )}
-          {page === 'Customers' && (
+          {page === 'Customers' && isAdmin && (
             <section className="panel table-panel">
               <div className="toolbar">
                 <div className="searchbox">
@@ -1491,7 +1484,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
             </section>
           )}
 
-          {page === 'Plans & Pricing' && (
+          {page === 'Plans & Pricing' && isAdmin && (
             <section className="plan-manager">
               <div className="plan-toolbar">
                 <div>
@@ -1533,7 +1526,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
             </section>
           )}
 
-          {page === 'Payments' && (
+          {page === 'Payments' && isAdmin && (
             <section className="panel table-panel">
               <div className="toolbar">
                 <div>
@@ -1561,20 +1554,20 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
           {page === 'Complaints' && (
             <section className="panel table-panel complaints-workspace">
               <div className="toolbar">
-                <div><h2>Staff & customer complaints</h2><p className="subtle">Create a complaint, assign an owner and track it until it is solved.</p></div>
+                <div><h2>{isAdmin ? 'Staff & customer complaints' : 'Assigned complaints'}</h2><p className="subtle">{isAdmin ? 'Create a complaint, assign an owner and track it until it is solved.' : 'Review and resolve the support cases assigned to your account.'}</p></div>
                 <div className="complaint-counts"><span><b>{complaints.filter(item => !['Solved','Resolved'].includes(item.status)).length}</b> Pending / active</span><span><b>{complaints.filter(item => item.status === 'Solved' || item.status === 'Resolved').length}</b> Solved</span><span><b>{complaints.filter(item => item.status === 'Not Solved').length}</b> Not solved</span></div>
                 <span className="result-count">{complaints.length} records</span>
               </div>
               <div className="complaint-list">
                 {complaints.map(c => {
-                  const canUpdate = isAdmin;
-                  const targetName = c.complaintFor === 'Staff' ? (c.staffName || 'Staff member') : (c.customerName || 'Customer');
+                  const canUpdate = true;
+                  const targetName = isAdmin ? (c.complaintFor === 'Staff' ? (c.staffName || 'Staff member') : (c.customerName || 'Customer')) : 'Assigned support case';
                   return <article className="complaint-card" key={c.id}>
                     <div className="complaint-card-head">
                       <div className="complaint-symbol"><MessageSquare size={18}/></div>
                       <div className="complaint-info">
                         <strong>{c.subject}</strong>
-                        <span>{c.complaintFor || 'Customer'} · {targetName} · Submitted {c.createdAt?new Date(c.createdAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'—'}</span>
+                        <span>{isAdmin ? (c.complaintFor || 'Customer') : 'Assigned case'} · {targetName} · Submitted {c.createdAt?new Date(c.createdAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'—'}</span>
                         <small>{c.details || 'No additional details.'}</small>
                       </div>
                       <span className={'priority ' + String(c.priority || 'Normal').toLowerCase()}>{c.priority || 'Normal'}</span>
@@ -2429,7 +2422,7 @@ function PaymentModal({ customers, initial, onClose, onSave }: any) {
 function ComplaintModal({ customers, staff, session, onClose, onSave }: any) {
   const isAdmin = session.user.role === 'admin';
   const [f, setF] = useState<any>({
-    complaintFor: 'Customer',
+    complaintFor: isAdmin ? 'Customer' : 'Staff',
     customerId: '',
     staffId: isAdmin ? '' : session.user.id,
     assignedTo: '',
@@ -2478,13 +2471,13 @@ function ComplaintModal({ customers, staff, session, onClose, onSave }: any) {
       await onSave({ ...f, customerName: customer?.name || '', staffId: isAdmin ? f.staffId : session.user.id, photoFile, videoFile });
       setSaving(false);
     }}>
-      <Field label="Complaint for" wide>
+      {isAdmin && <Field label="Complaint for" wide>
         <select value={f.complaintFor} onChange={event => setF({ ...f, complaintFor: event.target.value, customerId: '', staffId: isAdmin ? '' : session.user.id })}>
           <option value="Customer">Customer complaint</option>
           <option value="Staff">Staff complaint</option>
         </select>
-      </Field>
-      {f.complaintFor === 'Customer' ? <Field label="Select customer" wide>
+      </Field>}
+      {isAdmin && f.complaintFor === 'Customer' ? <Field label="Select customer" wide>
         <select required value={f.customerId} onChange={event => setF({ ...f, customerId: event.target.value })}>
           <option value="">Choose customer</option>
           {customers.map((item: Customer) => <option value={item.id} key={item.id}>{item.name} · {item.phone}</option>)}
@@ -2499,12 +2492,14 @@ function ComplaintModal({ customers, staff, session, onClose, onSave }: any) {
       <Field label="Priority"><select value={f.priority} onChange={event => setF({ ...f, priority: event.target.value })}><option>Low</option><option>Normal</option><option>High</option></select></Field>
       <Field label="Date"><input type="date" value={f.createdAt} onChange={event => setF({ ...f, createdAt: event.target.value })}/></Field>
       <Field label="What happened?" wide><textarea rows={3} maxLength={1500} value={f.details} onChange={event => setF({ ...f, details: event.target.value })} placeholder="Explain the issue in simple words" /></Field>
+      {isAdmin && <>
       <Field label="Location / address" wide><input maxLength={250} value={f.locationText} onChange={event => setF({ ...f, locationText: event.target.value })} placeholder="Enter area, building or address" /></Field>
       <div className="complaint-location-action wide">
         <button type="button" className="btn secondary compact" disabled={locating} onClick={chooseLocation}><MapPin size={14}/>{locating ? 'Getting location…' : 'Use current location'}</button>
         {Number.isFinite(f.latitude) && Number.isFinite(f.longitude) && <a href={'https://www.google.com/maps?q=' + f.latitude + ',' + f.longitude} target="_blank" rel="noreferrer">Location captured · Open map</a>}
         {locationError && <small>{locationError}</small>}
       </div>
+      </>}
       <Field label={isAdmin ? "Photo (optional)" : "Photo (required for staff)"} wide><input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={event => { const file = event.target.files?.[0] || null; if (file && validateFile(file, 'photo')) setPhotoFile(file); else setPhotoFile(null); }}/>{photoFile && <small className="complaint-file-name">{photoFile.name} · {(photoFile.size / 1024).toFixed(0)} KB</small>}</Field>
       <Field label="Video (optional)" wide><input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={event => { const file = event.target.files?.[0] || null; if (file && validateFile(file, 'video')) setVideoFile(file); else setVideoFile(null); }}/>{videoFile && <small className="complaint-file-name">{videoFile.name} · {(videoFile.size / 1024 / 1024).toFixed(1)} MB</small>}</Field>
       {isAdmin && <Field label="Assign complaint to" wide><select value={f.assignedTo} onChange={event => setF({ ...f, assignedTo: event.target.value })}><option value="">Leave unassigned</option>{activeStaff.map((member: Staff) => <option value={member.id} key={member.id}>{member.displayName}</option>)}</select></Field>}
