@@ -48,6 +48,34 @@ export function hasAdminManagementAccess(user: { role?: unknown; canManageAdmins
   return user.role === 'admin' && (user.canManageAdmins === true || user.isSuperAdmin === true);
 }
 
+/** A staff member may work only on complaint records explicitly linked to their own account. */
+export function canStaffAccessComplaint(complaint: Record<string, unknown>, userId: string): boolean {
+  const id = typeof userId === 'string' ? userId.trim() : '';
+  return !!id && [complaint.assignedTo, complaint.staffId, complaint.createdBy].some(value => value === id);
+}
+
+/** Allow-list the complaint fields required for staff work; exclude customer and admin metadata. */
+export function staffComplaintSummary(complaint: Record<string, unknown>): Record<string, unknown> {
+  const allowed = ['id', 'subject', 'details', 'priority', 'status', 'createdAt', 'resolutionDetails'];
+  const result: Record<string, unknown> = {};
+  for (const key of allowed) {
+    if (Object.prototype.hasOwnProperty.call(complaint, key) && complaint[key] !== undefined) result[key] = complaint[key];
+  }
+  if (Array.isArray(complaint.attachments)) {
+    result.attachments = complaint.attachments.map(attachment => {
+      if (!attachment || typeof attachment !== 'object') return null;
+      const item = attachment as Record<string, unknown>;
+      return {
+        ...(item.mediaId !== undefined ? { mediaId: item.mediaId } : {}),
+        ...(item.mimeType !== undefined ? { mimeType: item.mimeType } : {}),
+        ...(item.size !== undefined ? { size: item.size } : {}),
+        ...(item.createdAt !== undefined ? { createdAt: item.createdAt } : {}),
+      };
+    }).filter(Boolean);
+  }
+  return result;
+}
+
 
 export function isValidDateKey(value: unknown): boolean {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
