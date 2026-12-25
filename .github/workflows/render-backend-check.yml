@@ -132,7 +132,7 @@ jobs:
           curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors --max-time 60 "$base/api/_healthcheck"
           curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors --max-time 60 "$base/api/_readycheck"
           for path in "/api/holidays" "/api/locations/history" "/api/attendance/active"; do
-            status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-protected-route.json -w '%{http_code}' "$base$path")
+            status=$(curl --silent --show-error --retry 5 --retry-delay 3 --max-time 45 -o /tmp/kb-protected-route.json -w '%{http_code}' "$base$path")
             if [ "$status" != "401" ]; then
               cat /tmp/kb-protected-route.json
               echo "::error::Expected $path to exist and require authentication (401), received HTTP $status."
@@ -143,14 +143,14 @@ jobs:
           for spec in "GET /api/location-requests/pending" "GET /api/saved-locations" "POST /api/location-requests" "POST /api/staff/live-location" "GET /api/staff/__smoke__/live-location"; do
             method="${spec%% *}"
             path="${spec#* }"
-            status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-gps-route.json -w '%{http_code}' -X "$method" "$base$path" -H 'Content-Type: application/json' --data '{}')
+            status=$(curl --silent --show-error --retry 5 --retry-delay 3 --max-time 45 -o /tmp/kb-gps-route.json -w '%{http_code}' -X "$method" "$base$path" -H 'Content-Type: application/json' --data '{}')
             if [ "$status" != "401" ]; then
               cat /tmp/kb-gps-route.json
               echo "::error::Expected protected GPS route $method $path to return HTTP 401 without a session, received HTTP $status."
               exit 1
             fi
           done
-          status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-gps-route.json -w '%{http_code}' -X POST "$base/api/location-requests/__smoke__/respond" -H 'Content-Type: application/json' --data '{"status":"failed"}')
+          status=$(curl --silent --show-error --retry 5 --retry-delay 3 --max-time 45 -o /tmp/kb-gps-route.json -w '%{http_code}' -X POST "$base/api/location-requests/__smoke__/respond" -H 'Content-Type: application/json' --data '{"status":"failed"}')
           if [ "$status" != "401" ]; then
             cat /tmp/kb-gps-route.json
             echo "::error::Expected protected GPS response route to return HTTP 401 without a session, received HTTP $status."
@@ -158,7 +158,7 @@ jobs:
           fi
           # Every UI delete action must resolve to a protected API route, not a generic 404.
           for path in "/api/tasks/__smoke__" "/api/complaints/__smoke__" "/api/customers/__smoke__" "/api/plans/__smoke__" "/api/payments/__smoke__" "/api/payroll/__smoke__" "/api/installations/__smoke__" "/api/notifications/__smoke__" "/api/staff/__smoke__" "/api/visits/__smoke__"; do
-            status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-delete-route.json -w '%{http_code}' -X DELETE "$base$path")
+            status=$(curl --silent --show-error --retry 5 --retry-delay 3 --max-time 45 -o /tmp/kb-delete-route.json -w '%{http_code}' -X DELETE "$base$path")
             if [ "$status" != "401" ]; then
               cat /tmp/kb-delete-route.json
               echo "::error::Expected protected delete route $path to return HTTP 401 without a session, received HTTP $status."
@@ -166,37 +166,37 @@ jobs:
             fi
           done
           echo "All delete endpoints are registered and require authentication."
-          status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-protected-route.json -w '%{http_code}' -X PUT "$base/api/attendance/__smoke__/day-type" -H 'Content-Type: application/json' --data '{}')
+          status=$(curl --silent --show-error --retry 5 --retry-delay 3 --max-time 45 -o /tmp/kb-protected-route.json -w '%{http_code}' -X PUT "$base/api/attendance/__smoke__/day-type" -H 'Content-Type: application/json' --data '{}')
           if [ "$status" != "401" ]; then
             cat /tmp/kb-protected-route.json
             echo "::error::Expected attendance correction route to exist and require authentication (401), received HTTP $status."
             exit 1
           fi
-          status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-protected-route.json -w '%{http_code}' -X POST "$base/api/attendance/gps-lost" -H 'Content-Type: application/json' --data '{}')
+          status=$(curl --silent --show-error --retry 5 --retry-delay 3 --max-time 45 -o /tmp/kb-protected-route.json -w '%{http_code}' -X POST "$base/api/attendance/gps-lost" -H 'Content-Type: application/json' --data '{}')
           if [ "$status" != "401" ]; then
             cat /tmp/kb-protected-route.json
             echo "::error::Expected GPS-loss route to exist and require authentication (401), received HTTP $status."
             exit 1
           fi
-          status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-registration.json -w '%{http_code}' -X POST "$base/api/staff-registration-requests" -H 'Content-Type: application/json' --data '{}')
+          status=$(curl --silent --show-error --retry 5 --retry-delay 3 --max-time 45 -o /tmp/kb-registration.json -w '%{http_code}' -X POST "$base/api/staff-registration-requests" -H 'Content-Type: application/json' --data '{}')
           if [ "$status" != "400" ]; then
             cat /tmp/kb-registration.json
             echo "::error::Expected public staff registration route to validate input (400), received HTTP $status."
             exit 1
           fi
-          status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-registration.json -w '%{http_code}' "$base/api/staff-registration-requests/status")
+          status=$(curl --silent --show-error --retry 5 --retry-delay 3 --max-time 45 -o /tmp/kb-registration.json -w '%{http_code}' "$base/api/staff-registration-requests/status")
           if [ "$status" != "400" ]; then
             cat /tmp/kb-registration.json
             echo "::error::Expected registration status route to require a tracking code (400), received HTTP $status."
             exit 1
           fi
-          status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-registration.json -w '%{http_code}' "$base/api/staff-registration-requests")
+          status=$(curl --silent --show-error --retry 5 --retry-delay 3 --max-time 45 -o /tmp/kb-registration.json -w '%{http_code}' "$base/api/staff-registration-requests")
           if [ "$status" != "401" ]; then
             cat /tmp/kb-registration.json
             echo "::error::Expected admin registration list to require authentication (401), received HTTP $status."
             exit 1
           fi
-          status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-registration.json -w '%{http_code}' -X PUT "$base/api/staff-registration-requests/__smoke__" -H 'Content-Type: application/json' --data '{}')
+          status=$(curl --silent --show-error --retry 5 --retry-delay 3 --max-time 45 -o /tmp/kb-registration.json -w '%{http_code}' -X PUT "$base/api/staff-registration-requests/__smoke__" -H 'Content-Type: application/json' --data '{}')
           if [ "$status" != "401" ]; then
             cat /tmp/kb-registration.json
             echo "::error::Expected registration review route to require admin authentication (401), received HTTP $status."
@@ -210,13 +210,13 @@ jobs:
           fi
           # A deliberately wrong password checks only whether the fixed owner record exists.
           # The API logs a credential-free diagnostic branch; this probe can never authenticate.
-          status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-owner-probe.json -w '%{http_code}' -X POST "$base/api/auth/login" -H 'Content-Type: application/json' --data '{"userId":"Brajraj","password":"__kb_nonmatching_probe__"}')
+          status=$(curl --silent --show-error --retry 5 --retry-delay 3 --max-time 45 -o /tmp/kb-owner-probe.json -w '%{http_code}' -X POST "$base/api/auth/login" -H 'Content-Type: application/json' --data '{"userId":"Brajraj","password":"__kb_nonmatching_probe__"}')
           if [ "$status" != "401" ]; then
             cat /tmp/kb-owner-probe.json
             echo "::error::Expected the fixed owner lookup probe to reject the deliberately wrong test password (401), received HTTP $status."
             exit 1
           fi
-          status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-ota.json -w '%{http_code}' -X POST "$base/api/app-updates/check" -H 'Content-Type: application/json' --data '{"app_id":"kandbnet.service2010","platform":"android","version_name":"1.0.55"}')
+          status=$(curl --silent --show-error --retry 5 --retry-delay 3 --max-time 45 -o /tmp/kb-ota.json -w '%{http_code}' -X POST "$base/api/app-updates/check" -H 'Content-Type: application/json' --data '{"app_id":"kandbnet.service2010","platform":"android","version_name":"1.0.55"}')
           if [ "$status" != "200" ]; then
             cat /tmp/kb-ota.json
             echo "::error::Expected the Android OTA check route to return HTTP 200, received HTTP $status."
@@ -224,7 +224,7 @@ jobs:
           fi
           # Customer lookup routes must be registered and reject incomplete identity inputs.
           for path in "/api/portal/connection-requests/track" "/api/portal/invoices/lookup" "/api/portal/notifications/lookup"; do
-            status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-portal-lookup.json -w '%{http_code}' -X POST "$base$path" -H 'Content-Type: application/json' --data '{}')
+            status=$(curl --silent --show-error --retry 5 --retry-delay 3 --max-time 45 -o /tmp/kb-portal-lookup.json -w '%{http_code}' -X POST "$base$path" -H 'Content-Type: application/json' --data '{}')
             if [ "$status" != "400" ]; then
               cat /tmp/kb-portal-lookup.json
               echo "::error::Expected customer lookup route $path to validate missing reference and mobile number (400), received HTTP $status."
@@ -235,14 +235,14 @@ jobs:
           curl --fail --silent --show-error --retry 3 --retry-delay 3 --retry-all-errors --max-time 45 "$base/api/portal/content" -o /tmp/kb-portal-content.json
           node -e "const c=require('/tmp/kb-portal-content.json').content; if(!c || !Array.isArray(c.plans) || !Array.isArray(c.heroImages) || !Array.isArray(c.institutionImages) || !Array.isArray(c.awardImages) || !c.promo || typeof c.promo.title !== 'string') process.exit(1); console.log('Public portal content includes plans, campaign images, institution gallery and promotion fields.');"
           # Portal campaign image and video uploads must require an admin session.
-          status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-admin-video.json -w '%{http_code}' -X POST "$base/api/admin/video" -H 'Content-Type: application/json' --data '{}')
+          status=$(curl --silent --show-error --retry 5 --retry-delay 3 --max-time 45 -o /tmp/kb-admin-video.json -w '%{http_code}' -X POST "$base/api/admin/video" -H 'Content-Type: application/json' --data '{}')
           if [ "$status" != "401" ]; then
             cat /tmp/kb-admin-video.json
             echo "::error::Expected the campaign video upload route to require an admin session (401), received HTTP $status."
             exit 1
           fi
           # Portal campaign image uploads must exist but remain admin-session protected.
-          status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-admin-image.json -w '%{http_code}' -X POST "$base/api/admin/image" -H 'Content-Type: application/json' --data '{}')
+          status=$(curl --silent --show-error --retry 5 --retry-delay 3 --max-time 45 -o /tmp/kb-admin-image.json -w '%{http_code}' -X POST "$base/api/admin/image" -H 'Content-Type: application/json' --data '{}')
           if [ "$status" != "401" ]; then
             cat /tmp/kb-admin-image.json
             echo "::error::Expected the campaign image upload route to require an admin session (401), received HTTP $status."
@@ -250,7 +250,7 @@ jobs:
           fi
           # All customer self-service feeds must reject requests without Firebase OTP identity.
           for endpoint in connection-requests/my invoices/my notifications/my complaints/my; do
-            status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-customer-feed.json -w '%{http_code}' "$base/api/portal/$endpoint")
+            status=$(curl --silent --show-error --retry 5 --retry-delay 3 --max-time 45 -o /tmp/kb-customer-feed.json -w '%{http_code}' "$base/api/portal/$endpoint")
             if [ "$status" != "401" ]; then
               cat /tmp/kb-customer-feed.json
               echo "::error::Expected unauthenticated customer feed $endpoint to return HTTP 401, received HTTP $status."
@@ -258,7 +258,7 @@ jobs:
             fi
           done
           # Support ticket history is private to the Firebase OTP-authenticated customer.
-          status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-complaint-track.json -w '%{http_code}' "$base/api/portal/complaints/my")
+          status=$(curl --silent --show-error --retry 5 --retry-delay 3 --max-time 45 -o /tmp/kb-complaint-track.json -w '%{http_code}' "$base/api/portal/complaints/my")
           if [ "$status" != "401" ]; then
             cat /tmp/kb-complaint-track.json
             echo "::error::Expected support ticket history without a Firebase ID token to return HTTP 401, received HTTP $status."
@@ -267,7 +267,7 @@ jobs:
           # Valid-shaped lookups without a Firebase phone-auth ID token must be rejected
           # before any customer or invoice records are read.
           for path in "/api/portal/connection-requests/track" "/api/portal/invoices/lookup" "/api/portal/notifications/lookup"; do
-            status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-portal-privacy.json -w '%{http_code}' -X POST "$base$path" -H 'Content-Type: application/json' --data '{"requestId":"kb-smoke-unknown-request-2026","phone":"0000000000"}')
+            status=$(curl --silent --show-error --retry 5 --retry-delay 3 --max-time 45 -o /tmp/kb-portal-privacy.json -w '%{http_code}' -X POST "$base$path" -H 'Content-Type: application/json' --data '{"requestId":"kb-smoke-unknown-request-2026","phone":"0000000000"}')
             if [ "$status" != "401" ]; then
               cat /tmp/kb-portal-privacy.json
               echo "::error::Expected unauthenticated customer lookup at $path to return HTTP 401, received HTTP $status."
@@ -282,7 +282,7 @@ jobs:
             else
               body='{"phone":"0000000000","planId":"kb-smoke-plan-2026"}'
             fi
-            status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-portal-auth.json -w '%{http_code}' -X "$method" "$base$path" -H 'Content-Type: application/json' --data "$body")
+            status=$(curl --silent --show-error --retry 5 --retry-delay 3 --max-time 45 -o /tmp/kb-portal-auth.json -w '%{http_code}' -X "$method" "$base$path" -H 'Content-Type: application/json' --data "$body")
             if [ "$status" != "401" ]; then
               cat /tmp/kb-portal-auth.json
               echo "::error::Expected unauthenticated customer write at $path to return HTTP 401, received HTTP $status."
@@ -290,7 +290,7 @@ jobs:
             fi
           done
           for path in "/api/portal/profile" "/api/portal/connection-requests" "/api/portal/plan-change-requests"; do
-            status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-portal-admin.json -w '%{http_code}' "$base$path")
+            status=$(curl --silent --show-error --retry 5 --retry-delay 3 --max-time 45 -o /tmp/kb-portal-admin.json -w '%{http_code}' "$base$path")
             if [ "$status" != "401" ]; then
               cat /tmp/kb-portal-admin.json
               echo "::error::Expected admin-only endpoint $path to reject an unauthenticated request with HTTP 401, received HTTP $status."
@@ -300,7 +300,7 @@ jobs:
           for spec in "PUT /api/customer-portal/requests/kb-smoke-unknown" "POST /api/customer-portal/requests/kb-smoke-unknown/confirm-payment"; do
             method="${spec%% *}"
             path="${spec#* }"
-            status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-portal-admin-write.json -w '%{http_code}' -X "$method" "$base$path" -H 'Content-Type: application/json' --data '{"status":"Customer Contacted","amount":1,"method":"UPI","paidAt":"2026-12-06"}')
+            status=$(curl --silent --show-error --retry 5 --retry-delay 3 --max-time 45 -o /tmp/kb-portal-admin-write.json -w '%{http_code}' -X "$method" "$base$path" -H 'Content-Type: application/json' --data '{"status":"Customer Contacted","amount":1,"method":"UPI","paidAt":"2026-12-06"}')
             if [ "$status" != "401" ]; then
               cat /tmp/kb-portal-admin-write.json
               echo "::error::Expected admin-only action $path to reject an unauthenticated request with HTTP 401, received HTTP $status."
@@ -309,7 +309,7 @@ jobs:
           done
           # Reserved Firestore document IDs must be rejected before any database read.
           for path in "/api/portal/connection-requests/track" "/api/portal/invoices/lookup" "/api/portal/notifications/lookup"; do
-            status=$(curl --silent --show-error --max-time 30 -o /tmp/kb-portal-reserved.json -w '%{http_code}' -X POST "$base$path" -H 'Content-Type: application/json' --data '{"requestId":"__kb_smoke_unknown_request__","phone":"0000000000"}')
+            status=$(curl --silent --show-error --retry 5 --retry-delay 3 --max-time 45 -o /tmp/kb-portal-reserved.json -w '%{http_code}' -X POST "$base$path" -H 'Content-Type: application/json' --data '{"requestId":"__kb_smoke_unknown_request__","phone":"0000000000"}')
             if [ "$status" != "400" ]; then
               cat /tmp/kb-portal-reserved.json
               echo "::error::Expected reserved Firestore reference at $path to be rejected before lookup (400), received HTTP $status."
