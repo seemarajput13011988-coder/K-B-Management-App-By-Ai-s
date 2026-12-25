@@ -55,7 +55,7 @@ function AttendanceCalendar({ staffId, staffName, records, holidays }: { staffId
   </div>;
 }
 
-export default function StaffOperations({ session, customers, flash, compact = false, refreshTick = 0 }: { session: Session; customers: Array<{ id: string; name: string }>; flash: (message: string) => void; compact?: boolean; refreshTick?: number }) {
+export default function StaffOperations({ session, flash, compact = false, refreshTick = 0 }: { session: Session; flash: (message: string) => void; compact?: boolean; refreshTick?: number }) {
   const admin = session.user.role === 'admin';
   const superAdmin = admin && session.user.isSuperAdmin === true;
   const [attendance, setAttendance] = useState<Attendance[]>([]);
@@ -88,7 +88,6 @@ export default function StaffOperations({ session, customers, flash, compact = f
   const consentPromptedShiftRef = useRef<string | null>(null);
   const [announcementForm, setAnnouncementForm] = useState({ title: '', message: '' });
   const [messageForm, setMessageForm] = useState({ recipientId: '', message: '' });
-  const [visitForm, setVisitForm] = useState({ customerId: customers[0]?.id || '', purpose: 'Installation / service visit', notes: '' });
   const selectedGroupRef = useRef('');
   const today = localDay();
   const myToday = attendance.find(item => item.userId === session.user.id && item.workDate === today);
