@@ -74,7 +74,8 @@ type Payment = {
 type Staff = { id: string; userId: string; displayName: string; role: 'staff'; active: boolean };
 type AdminAccount = { id: string; userId: string; displayName: string; role: 'admin'; active: boolean; canManageAdmins?: boolean };
 type AttendanceRecord = { id: string; userId: string; displayName: string; workDate: string; checkInAt: string; checkOutAt?: string; dayType?: 'Full day' | 'Half day' };
-type Task = { id: string; title: string; details: string; assignedTo: string; assignedToName: string; priority: 'Low' | 'Normal' | 'High'; dueDate: string; status: 'Pending' | 'In progress' | 'Completed'; createdAt: string; createdByName: string };
+type TaskEvidenceAttachment = { mediaId: string; fileName: string; mimeType: string; size: number; createdAt: string; uploadedByMe?: boolean };
+type Task = { id: string; title: string; details: string; assignedTo: string; assignedToName: string; priority: 'Low' | 'Normal' | 'High'; dueDate: string; status: 'Pending' | 'In progress' | 'Completed'; createdAt: string; createdByName: string; attachments?: TaskEvidenceAttachment[] };
 type Complaint = {
   id: string;
   customerId?: string;
@@ -107,6 +108,22 @@ const dateLabel = (s: string) =>
         year: 'numeric',
       })
     : '—';
+
+type EvidencePayload = { fileName: string; mimeType: string; dataBase64: string };
+async function fileToEvidencePayload(file: File): Promise<EvidencePayload> {
+  const mimeType = file.type.toLowerCase();
+  const isImage = ['image/jpeg', 'image/png', 'image/webp'].includes(mimeType);
+  const isVideo = ['video/mp4', 'video/webm', 'video/quicktime', 'video/3gpp'].includes(mimeType);
+  if (!isImage && !isVideo) throw new Error('Use JPG, PNG or WEBP photos, or MP4, WEBM or MOV videos.');
+  const maxBytes = isImage ? 2 * 1024 * 1024 : 8 * 1024 * 1024;
+  if (file.size <= 0 || file.size > maxBytes) throw new Error(isImage ? 'Photo must be 2 MB or smaller.' : 'Video must be 8 MB or smaller.');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = '';
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
+  }
+  return { fileName: file.name.slice(0, 120), mimeType, dataBase64: btoa(binary) };
+}
 
 function Workspace({ session, onLogout }: { session: Session; onLogout: () => void }) {
   const isAdmin = session.user.role === 'admin';
@@ -1027,18 +1044,24 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                 </div>
                 <span className="result-count">{tasks.length} tasks · {pendingTasks} pending</span>
               </div>
-              {tasks.length ? <div className="task-list">{tasks.map(task => (
+              {tasks.length ? <div className="task-list">{tasks.map(task => {
+                const ownEvidence = (task.attachments || []).filter(file => file.uploadedByMe);
+                const hasPhotoEvidence = ownEvidence.some(file => file.mimeType.startsWith('image/'));
+                const hasVideoEvidence = ownEvidence.some(file => file.mimeType.startsWith('video/'));
+                const canComplete = isAdmin || (hasPhotoEvidence && hasVideoEvidence);
+                return (
                 <article className="task-card" key={task.id}>
                   <div className="task-card-main">
                     <div className="task-card-top"><span className={'priority ' + task.priority.toLowerCase()}>{task.priority} priority</span><span className={'task-state ' + task.status.toLowerCase().replace(/ /g, '-')}>{task.status}</span></div>
                     <h3>{task.title}</h3>
                     {task.details && <p>{task.details}</p>}
                     <div className="task-meta"><span><UserRound size={14}/>{isAdmin ? task.assignedToName : 'Assigned to you'}</span><span><CalendarDays size={14}/>Due {dateLabel(task.dueDate)}</span><span>Created by {task.createdByName}</span></div>
+                    {!isAdmin && task.status !== 'Completed' && <TaskEvidenceUpload taskId={task.id} needsPhoto={!hasPhotoEvidence} needsVideo={!hasVideoEvidence} onUploaded={async () => { await load(); flash('Task evidence uploaded. You can now complete this task once both files are saved.'); }} />}
                   </div>
-                  <label className="task-status-control"><span>Progress</span><select value={task.status} onChange={e => updateTask(task, e.target.value)}><option>Pending</option><option>In progress</option><option>Completed</option></select></label>
+                  <label className="task-status-control"><span>Progress</span><select value={task.status} onChange={e => updateTask(task, e.target.value)}><option>Pending</option><option>In progress</option><option value="Completed" disabled={!canComplete}>Completed</option></select></label>
                    {isAdmin && <button type="button" className="btn danger compact" onClick={() => removeTask(task)}>Delete</button>}
                 </article>
-              ))}</div> : <Empty icon={<ClipboardList />} title={isAdmin ? 'No tasks assigned yet' : 'No work assigned yet'} text={isAdmin ? 'Create a task and assign it to an active staff member.' : 'Your administrator will assign work here when it is ready.'} action={isAdmin ? 'Assign first task' : undefined} onClick={() => setShowTask(true)} />}
+              );})}</div> : <Empty icon={<ClipboardList />} title={isAdmin ? 'No tasks assigned yet' : 'No work assigned yet'} text={isAdmin ? 'Create a task and assign it to an active staff member.' : 'Your administrator will assign work here when it is ready.'} action={isAdmin ? 'Assign first task' : undefined} onClick={() => setShowTask(true)} />}
             </section>
           )}
 
@@ -1243,6 +1266,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       {showComplaint && (
         <ComplaintModal
           customers={customers}
+          isAdmin={isAdmin}
           onClose={() => setShowComplaint(false)}
           onSave={saveComplaint}
         />
