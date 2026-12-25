@@ -587,6 +587,17 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       flash(err instanceof Error ? err.message : 'Could not delete complaint.');
     }
   }
+  async function removeAdminAccount(account: AdminAccount) {
+    if (!canManageAdmins || account.userId.toLowerCase() === 'brajraj' || account.id === session.user.id) return;
+    if (!window.confirm('Permanently delete administrator "' + account.displayName + '"? Its active sessions will be revoked. The primary owner account is protected.')) return;
+    try {
+      await api.delete('/api/admins/' + account.id);
+      await load();
+      flash('Administrator account deleted and sessions revoked.');
+    } catch (err) {
+      flash(err instanceof Error ? err.message : 'Could not delete administrator account.');
+    }
+  }
 
   const nav = [
     { label: 'Overview', icon: LayoutDashboard },
@@ -956,8 +967,8 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
           {page === 'Admin Accounts' && canManageAdmins && (
             <section className="panel table-panel">
               <div className="toolbar"><div><h2>Admin accounts</h2><p className="subtle">Only the original Brajraj account can create additional admins.</p></div><span className="result-count">{adminAccounts.length} admins</span></div>
-              <div className="table-wrap"><table><thead><tr><th>ADMIN</th><th>USER ID</th><th>ACCESS</th><th>ROLE</th></tr></thead><tbody>
-                {adminAccounts.map(account => <tr key={account.id}><td><strong>{account.displayName}</strong></td><td>{account.userId}</td><td><span className={'status ' + (account.active ? 'active' : 'inactive')}>{account.active ? 'Active' : 'Disabled'}</span></td><td>{'Admin'}</td></tr>)}
+              <div className="table-wrap"><table><thead><tr><th>ADMIN</th><th>USER ID</th><th>ACCESS</th><th>ROLE</th><th>ACTIONS</th></tr></thead><tbody>
+                {adminAccounts.map(account => <tr key={account.id}><td><strong>{account.displayName}</strong></td><td>{account.userId}</td><td><span className={'status ' + (account.active ? 'active' : 'inactive')}>{account.active ? 'Active' : 'Disabled'}</span></td><td>Admin</td><td>{canManageAdmins && account.userId.toLowerCase() !== 'brajraj' && <button type="button" className="btn danger compact" disabled={account.id === session.user.id} onClick={() => removeAdminAccount(account)}>Delete</button>}</td></tr>)}
               </tbody></table></div>
               {!adminAccounts.length && <Empty icon={<ShieldCheck />} title="No admin accounts" text="Create the first additional admin account when needed." />}
             </section>
