@@ -110,10 +110,7 @@ try {
   await myDayButton.tap();
   await staffPage.waitForFunction(() => document.querySelector('.approved-bottom-nav button.active small')?.textContent?.trim() === 'My Day', null, { timeout: 10000 });
   await staffPage.getByRole('heading', { name: 'My workday', exact: true }).waitFor({ timeout: 10000 });
-  const pageHeadingText = await staffPage.locator('.page-heading h1').textContent().catch(() => 'missing');
-  if (pageHeadingText !== 'My Day') console.log('DEBUG: My Day workspace is active but page title text is: ' + pageHeadingText);
-  const allHeadings = await staffPage.locator('h1').allTextContents();
-  console.log('DEBUG Staff page headings after navigation: ' + JSON.stringify(allHeadings));
+  await staffPage.getByRole('heading', { name: 'My Day', exact: true }).waitFor({ timeout: 10000 });
   await delay(500);
   if (staffForbiddenRequests.length) throw new Error('Staff session called admin-only APIs: ' + [...new Set(staffForbiddenRequests)].join(', '));
   console.log('PASS: staff sign-in loads its workspace without customer, payment, roster, visit or location APIs; restricted workspaces are hidden and Complaints/My Day remain available.');
