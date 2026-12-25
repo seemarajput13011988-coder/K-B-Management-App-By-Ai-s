@@ -2173,7 +2173,7 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,rememberDevice:bool
      </div>
      <form className="approved-login-form" onSubmit={submit}>
        <label>Username or Login ID
-         <input value={id} onChange={event=>setId(event.target.value)} required autoComplete="username" placeholder="Enter your login ID or email"/>
+         <input value={id} onChange={event=>setId(event.target.value)} required autoComplete="username" placeholder="Enter your K&B login ID"/>
        </label>
        <label>Password
          <span className="approved-login-password">
