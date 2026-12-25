@@ -751,7 +751,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                           : page === taskPage
                             ? (isAdmin ? 'Assign work, set priorities and monitor team progress.' : 'Your assigned work, priorities and due dates.')
                             : page === 'My Day' || page === 'Team Operations'
-                              ? (isAdmin ? 'Attendance, team locations, announcements, messages and field visits.' : 'Your attendance, customer visits, team updates and messages.')
+                              ? (isAdmin ? 'Attendance, team locations, announcements, messages and field visits.' : 'Your attendance, assigned work, team updates and messages.')
                               : 'Track and resolve customer service requests.'}
               </p>
             </div>
