@@ -1266,6 +1266,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       {showComplaint && (
         <ComplaintModal
           customers={customers}
+          staff={staff}
           isAdmin={isAdmin}
           onClose={() => setShowComplaint(false)}
           onSave={saveComplaint}
