@@ -129,26 +129,44 @@ export default function StaffOperations({ session, customers, flash, compact = f
 
   const refresh = useCallback(async () => {
     try {
-      const [a, v, n, m, g, p, hr] = await Promise.all([
-        request('get', '/api/attendance'), request('get', '/api/visits'),
-        request('get', '/api/announcements'), request('get', '/api/messages'),
-        request('get', '/api/groups'), request('get', '/api/payments'), request('get', '/api/holidays')
+      const [a, n, m, g, hr] = await Promise.all([
+        request('get', '/api/attendance'),
+        request('get', '/api/announcements'),
+        request('get', '/api/messages'),
+        request('get', '/api/groups'),
+        request('get', '/api/holidays')
       ]);
       setAttendance(a.data.items || []);
       setHolidays(hr.data.items || []);
-      setVisits(v.data.items || []);
       setAnnouncements(n.data.items || []);
       setMessages(m.data.items || []);
-      setPayments(p.data.items || []);
       const availableGroups = (g.data.items || []) as ChatGroup[];
       setGroups(availableGroups);
       setSelectedGroupId(current => current && availableGroups.some(group => group.id === current) ? current : availableGroups[0]?.id || '');
       if (admin) {
-        const [l, s, h, rr] = await Promise.all([request('get', '/api/locations'), request('get', '/api/staff'), request('get', '/api/locations/history'), request('get', '/api/staff-registration-requests')]);
+        const [v, p, l, s, h, rr] = await Promise.all([
+          request('get', '/api/visits'),
+          request('get', '/api/payments'),
+          request('get', '/api/locations'),
+          request('get', '/api/staff'),
+          request('get', '/api/locations/history'),
+          request('get', '/api/staff-registration-requests')
+        ]);
+        setVisits(v.data.items || []);
+        setPayments(p.data.items || []);
         setLocations(l.data.items || []);
         setStaff(s.data.items || []);
         setLocationHistory(h.data.items || []);
         setRegistrationRequests(rr.data.items || []);
+      } else {
+        // No customer-linked visit history, payment records, staff roster or location data in staff state.
+        setVisits([]);
+        setPayments([]);
+        setLocations([]);
+        setStaff([]);
+        setLocationHistory([]);
+        setRegistrationRequests([]);
+        setAdmins([]);
       }
       if (superAdmin) {
         const ad = await request('get', '/api/admins');
@@ -643,11 +661,10 @@ export default function StaffOperations({ session, customers, flash, compact = f
       </div>
     </section>
 
-    <section className="panel ops-panel">
-      <div className="ops-panel-head"><div><span className="eyebrow">CUSTOMER SERVICE</span><h2>{admin ? 'Field visit history' : 'Record a customer visit'}</h2><p>{admin ? 'Service visits submitted by the team.' : 'Save what you did at a customer location.'}</p></div></div>
-      {!admin && <form className="ops-form ops-visit-form" onSubmit={e => { e.preventDefault(); if (visitForm.customerId && visitForm.purpose.trim()) submit('/api/visits', { ...visitForm, visitedAt: new Date().toISOString() }, 'Customer visit recorded.'); }}><select required value={visitForm.customerId} onChange={e => setVisitForm({ ...visitForm, customerId: e.target.value })}><option value="">Choose assigned customer</option>{customers.map(customer => <option key={customer.id} value={customer.id}>{customer.name}</option>)}</select><input required maxLength={120} value={visitForm.purpose} onChange={e => setVisitForm({ ...visitForm, purpose: e.target.value })} placeholder="Visit purpose"/><textarea rows={2} maxLength={1200} value={visitForm.notes} onChange={e => setVisitForm({ ...visitForm, notes: e.target.value })} placeholder="Work completed, issue found, follow-up needed..."/><button className="btn primary" disabled={busy || !customers.length}>Save visit</button>{!customers.length && <small className="ops-empty">No assigned customers are available for visits.</small>}</form>}
-      <div className="ops-feed">{sortedVisits.map(item => <article className="ops-feed-item" key={item.id}><div className="ops-message-top"><b>{item.customerName}</b><small>{stamp(item.visitedAt)}</small></div><p>{item.purpose}</p>{item.notes && <p>{item.notes}</p>}{admin && <small>Staff: {item.staffName}</small>}</article>)}{!visits.length && <p className="ops-empty">No field visits recorded yet.</p>}</div>
-    </section>
+    {admin && <section className="panel ops-panel">
+      <div className="ops-panel-head"><div><span className="eyebrow">CUSTOMER SERVICE</span><h2>Field visit history</h2><p>Service visits submitted by the team.</p></div></div>
+      <div className="ops-feed">{sortedVisits.map(item => <article className="ops-feed-item" key={item.id}><div className="ops-message-top"><b>{item.customerName}</b><small>{stamp(item.visitedAt)}</small></div><p>{item.purpose}</p>{item.notes && <p>{item.notes}</p>}<small>Staff: {item.staffName}</small></article>)}{!visits.length && <p className="ops-empty">No field visits recorded yet.</p>}</div>
+    </section>}
 
     {admin && attendanceCorrection && <section className="panel ops-panel"><div className="ops-panel-head"><div><span className="eyebrow">ATTENDANCE CORRECTION</span><h2>Correct day type</h2><p>Changes are recorded in the audit log.</p></div><button className="btn secondary compact" onClick={()=>setAttendanceCorrection(null)}>Cancel</button></div><form className="ops-form" onSubmit={correctAttendance}><select value={attendanceCorrection.dayType} onChange={e=>setAttendanceCorrection({...attendanceCorrection,dayType:e.target.value as 'Full day'|'Half day'})}><option>Full day</option><option>Half day</option></select><textarea required maxLength={300} rows={2} placeholder="Reason for correction" value={attendanceCorrection.reason} onChange={e=>setAttendanceCorrection({...attendanceCorrection,reason:e.target.value})}/><button className="btn primary" disabled={busy}>Save correction</button></form></section>}
     {!admin && <section className="panel ops-panel">
