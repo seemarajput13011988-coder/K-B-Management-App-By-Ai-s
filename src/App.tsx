@@ -720,7 +720,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
           </div>
         </header>
         <div className="content">
-          <div className="page-heading">
+          <div className="page-heading" key={page}>
             <div>
               <div className="eyebrow">
                 K&B NET SERVICE <span>•</span> OPERATIONS
