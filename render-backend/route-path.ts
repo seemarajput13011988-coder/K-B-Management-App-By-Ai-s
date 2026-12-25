@@ -77,6 +77,17 @@ export function staffComplaintSummary(complaint: Record<string, unknown>): Recor
 }
 
 
+
+/** Keep staff visit history useful without exposing customer identity or contact/location data. */
+export function staffVisitSummary(visit: Record<string, unknown>): Record<string, unknown> {
+  const allowed = ['id', 'purpose', 'notes', 'visitedAt'];
+  const result: Record<string, unknown> = {};
+  for (const key of allowed) {
+    if (Object.prototype.hasOwnProperty.call(visit, key) && visit[key] !== undefined) result[key] = visit[key];
+  }
+  return result;
+}
+
 export function isValidDateKey(value: unknown): boolean {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = Date.parse(value);
