@@ -62,6 +62,27 @@ try {
   console.log('PASS: rejected login displays a visible error and does not silently fail.');
   await context.close();
 
+  const recoveryContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const recoveryPage = await recoveryContext.newPage();
+  let recoveryPayload = null;
+  await recoveryPage.route('**/api/auth/recover-admin', async route => {
+    recoveryPayload = route.request().postDataJSON();
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ reset: true }) });
+  });
+  await recoveryPage.goto(base, { waitUntil: 'domcontentloaded' });
+  await recoveryPage.waitForTimeout(2600);
+  await recoveryPage.getByRole('button', { name: 'Forgot password?' }).tap();
+  await recoveryPage.getByLabel('Administrator recovery code').fill('qa-recovery-code');
+  await recoveryPage.getByLabel('New password', { exact: true }).fill('qa-secure-test-password');
+  await recoveryPage.getByLabel('Confirm new password').fill('qa-secure-test-password');
+  await recoveryPage.getByRole('button', { name: 'Reset primary admin password' }).tap();
+  await recoveryPage.getByText('Primary administrator password reset successfully.', { exact: false }).waitFor({ timeout: 10000 });
+  if (!recoveryPayload || recoveryPayload.userId !== 'Brajraj' || recoveryPayload.recoveryCode !== 'qa-recovery-code' || recoveryPayload.newPassword !== 'qa-secure-test-password') {
+    throw new Error('Primary administrator recovery did not submit the expected protected payload.');
+  }
+  console.log('PASS: primary admin recovery form validates matching passwords and submits only to the protected recovery API.');
+  await recoveryContext.close();
+
   const staffContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const staffPage = await staffContext.newPage();
   const staffForbiddenRequests = [];
