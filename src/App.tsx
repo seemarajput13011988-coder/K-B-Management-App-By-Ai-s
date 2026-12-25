@@ -844,36 +844,19 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                 </div>
               </div>
               <div className="stats-grid">
-                <Stat
-                  icon={<Users />}
-                  label={isAdmin ? 'Total customers' : 'My assigned customers'}
-                  value={customers.length}
-                  foot={isAdmin ? 'All registered connections' : 'Customers assigned to your account'}
-                  tint="blue"
-                />
-                <Stat
-                  icon={isAdmin ? <Activity /> : <ClipboardList />}
-                  label={isAdmin ? 'Active connections' : 'My pending tasks'}
-                  value={isAdmin ? active : pendingTasks}
-                  foot={isAdmin ? (customers.length ? Math.round((active / customers.length) * 100) + '% of total customers' : 'No customers yet') : 'Assigned work not yet completed'}
-                  tint="green"
-                />
-                <Stat
-                  icon={<IndianRupee />}
-                  label={isAdmin ? 'Payments recorded' : 'My collections'}
-                  value={money(collected)}
-                  foot={isAdmin ? 'Total recorded collections' : 'Payments recorded by you'}
-                  tint="purple"
-                />
-                <Stat
-                  icon={<MessageSquare />}
-                  label="Open complaints"
-                  value={openComplaints}
-                  foot="Awaiting resolution"
-                  tint="orange"
-                />
+                {isAdmin ? <>
+                  <Stat icon={<Users />} label="Total customers" value={customers.length} foot="All registered connections" tint="blue" />
+                  <Stat icon={<Activity />} label="Active connections" value={active} foot={customers.length ? Math.round((active / customers.length) * 100) + '% of total customers' : 'No customers yet'} tint="green" />
+                  <Stat icon={<IndianRupee />} label="Payments recorded" value={money(collected)} foot="Total recorded collections" tint="purple" />
+                  <Stat icon={<MessageSquare />} label="Open complaints" value={openComplaints} foot="Awaiting resolution" tint="orange" />
+                </> : <>
+                  <Stat icon={<ClipboardList />} label="Assigned tasks" value={tasks.length} foot="Work currently assigned to you" tint="blue" />
+                  <Stat icon={<Clock3 />} label="Pending tasks" value={pendingTasks} foot="Tasks not yet completed" tint="green" />
+                  <Stat icon={<MessageSquare />} label="Open complaints" value={openComplaints} foot="Service requests awaiting resolution" tint="orange" />
+                  <Stat icon={<CheckCircle2 />} label="Completed tasks" value={tasks.filter(task => task.status === 'Completed').length} foot="Work marked complete" tint="purple" />
+                </>}
               </div>
-              <div className="overview-grid">
+              {isAdmin && <div className="overview-grid">
                 <section className="panel">
                   <div className="panel-head">
                     <div>
@@ -946,13 +929,13 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                     to use.
                   </div>
                 </section>
-              </div>
-              <div className="chart-grid">
-                <MonthlyChart title={isAdmin ? 'Monthly collections' : 'Your recorded collections'} subtitle="Payment totals from the last six months" items={payments} dateKey="paidAt" valueKey="amount" moneyValue />
-                <MonthlyChart title="Customer additions" subtitle={isAdmin ? 'New connections added each month' : 'Your assigned customer base by join date'} items={customers} dateKey="joinedAt" countOnly />
-              </div>
+              </div>}
+              {isAdmin && <div className="chart-grid">
+                <MonthlyChart title="Monthly collections" subtitle="Payment totals from the last six months" items={payments} dateKey="paidAt" valueKey="amount" moneyValue />
+                <MonthlyChart title="Customer additions" subtitle="New connections added each month" items={customers} dateKey="joinedAt" countOnly />
+              </div>}
               {isAdmin && <div className="chart-grid"><StatusChart complaints={complaints} /><OverduePanel value={overdueValue} /></div>}
-              <section className="panel bottom-panel">
+              {isAdmin && <section className="panel bottom-panel">
                 <div className="panel-head">
                   <div>
                     <h2>Recent payments</h2>
@@ -965,8 +948,8 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                     View payments →
                   </button>
                 </div>
-                <PaymentTable rows={payments.slice(0, 4)} />
-              </section>
+                <PaymentTable rows={payments.slice(0, 4)} onDelete={removePayment} />
+              </section>}
             </>
           )}
 
