@@ -180,23 +180,32 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     syncLock.current = true;
     if (!silent) setLoading(true);
     try {
-      const [c, p, complaintResult, taskResult, attendanceResult, planResult] = await Promise.all([
-        api.get('/api/customers'),
-        api.get('/api/payments'),
+      const [complaintResult, taskResult, attendanceResult] = await Promise.all([
         api.get('/api/complaints'),
         api.get('/api/tasks'),
         api.get('/api/attendance'),
-        api.get('/api/plans'),
       ]);
-      setCustomers(c.data.items || []);
-      setPlans(planResult.data.items || []);
-      setPayments(p.data.items || []);
       setAttendanceRecords(attendanceResult.data.items || []);
       setComplaints(complaintResult.data.items || []);
       setTasks(taskResult.data.items || []);
       if (isAdmin) {
-        const s = await api.get('/api/staff');
+        const [c, p, planResult, s] = await Promise.all([
+          api.get('/api/customers'),
+          api.get('/api/payments'),
+          api.get('/api/plans'),
+          api.get('/api/staff'),
+        ]);
+        setCustomers(c.data.items || []);
+        setPlans(planResult.data.items || []);
+        setPayments(p.data.items || []);
         setStaff(s.data.items || []);
+      } else {
+        // Staff sessions must never request or retain customer, payment, plan or roster data.
+        setCustomers([]);
+        setPlans([]);
+        setPayments([]);
+        setStaff([]);
+        setAdminAccounts([]);
       }
       if (canManageAdmins) {
         const adminsResult = await api.get('/api/admins');
@@ -553,16 +562,18 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
     { label: 'Overview', icon: LayoutDashboard },
     { label: 'Calendar', icon: CalendarDays },
     { label: taskPage, icon: ClipboardList, count: pendingTasks || undefined },
-    ...(isAdmin ? [{ label: 'Team Operations', icon: Activity }] : [{ label: 'My Day', icon: CalendarDays }]),
-    { label: 'Customers', icon: Users, count: customers.length },
-    { label: 'Subscriptions', icon: CalendarDays },
-    { label: 'Inventory', icon: ClipboardList },
-    { label: 'Installations', icon: MapPin },
-    ...(isAdmin ? [{ label: 'Plans & Pricing', icon: Wifi }] : []),
-    ...(isAdmin ? [{ label: 'Staff', icon: UserRound, count: staff.length }] : []),
+    ...(isAdmin ? [
+      { label: 'Team Operations', icon: Activity },
+      { label: 'Customers', icon: Users, count: customers.length },
+      { label: 'Subscriptions', icon: CalendarDays },
+      { label: 'Inventory', icon: ClipboardList },
+      { label: 'Installations', icon: MapPin },
+      { label: 'Plans & Pricing', icon: Wifi },
+      { label: 'Staff', icon: UserRound, count: staff.length },
+      { label: 'Finance & Billing', icon: IndianRupee },
+      { label: 'Payments', icon: CreditCard },
+    ] : [{ label: 'My Day', icon: CalendarDays }]),
     ...(canManageAdmins ? [{ label: 'Admin Accounts', icon: ShieldCheck, count: adminAccounts.length || undefined }] : []),
-    ...(isAdmin ? [{ label: 'Finance & Billing', icon: IndianRupee }] : []),
-    { label: 'Payments', icon: CreditCard },
     {
       label: 'Complaints',
       icon: MessageSquare,
@@ -735,7 +746,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                   <Plus size={17} /> Add customer
                 </button>
               )}
-              {page === 'Payments' && (
+              {page === 'Payments' && isAdmin && (
                 <button
                   className="btn primary"
                   onClick={() => setShowPayment(true)}
@@ -780,9 +791,9 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
           {page === 'Calendar' && <CalendarWorkspace tasks={tasks} attendance={attendanceRecords} isAdmin={isAdmin} />}
           {page === (isAdmin ? 'Team Operations' : 'My Day') && <StaffOperations session={session} customers={customers} flash={flash} refreshTick={syncTick} />}
           {page === 'Finance & Billing' && isAdmin && <FinanceWorkspace session={session} customers={customers} payments={payments} flash={flash} refreshTick={syncTick} />}
-          {page === 'Subscriptions' && <SubscriptionWorkspace customers={customers} plans={plans} isAdmin={isAdmin} flash={flash} refreshTick={syncTick} />}
-          {page === 'Inventory' && <InventoryWorkspace isAdmin={isAdmin} flash={flash} refreshTick={syncTick} />}
-          {page === 'Installations' && <InstallationsWorkspace customers={customers} staff={staff} isAdmin={isAdmin} flash={flash} refreshTick={syncTick} />}
+          {page === 'Subscriptions' && isAdmin && <SubscriptionWorkspace customers={customers} plans={plans} isAdmin={isAdmin} flash={flash} refreshTick={syncTick} />}
+          {page === 'Inventory' && isAdmin && <InventoryWorkspace isAdmin={isAdmin} flash={flash} refreshTick={syncTick} />}
+          {page === 'Installations' && isAdmin && <InstallationsWorkspace customers={customers} staff={staff} isAdmin={isAdmin} flash={flash} refreshTick={syncTick} />}
           {page === 'Overview' && !isAdmin && <StaffOperations session={session} customers={customers} flash={flash} compact refreshTick={syncTick} />}
 
           {page === 'Overview' && (
@@ -1006,7 +1017,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
             </section>
           )}
 
-          {page === 'Customers' && (
+          {page === 'Customers' && isAdmin && (
             <section className="panel table-panel">
               <div className="toolbar">
                 <div className="searchbox">
@@ -1048,7 +1059,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
             </section>
           )}
 
-          {page === 'Plans & Pricing' && (
+          {page === 'Plans & Pricing' && isAdmin && (
             <section className="plan-manager">
               <div className="plan-toolbar">
                 <div>
@@ -1090,7 +1101,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
             </section>
           )}
 
-          {page === 'Payments' && (
+          {page === 'Payments' && isAdmin && (
             <section className="panel table-panel">
               <div className="toolbar">
                 <div>
@@ -1170,7 +1181,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
         ] : [
           { label: 'Overview', icon: LayoutDashboard },
           { label: 'My Work', icon: ClipboardList, count: pendingTasks || undefined },
-          { label: 'Installations', icon: MapPin },
+          { label: 'Complaints', icon: MessageSquare, count: openComplaints || undefined },
           { label: 'My Day', icon: CalendarDays },
           { label: 'More', icon: Menu },
         ]).map(item => (
