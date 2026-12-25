@@ -144,6 +144,22 @@ export async function signInAppUser(userId: string, password: string, _rememberD
   return result as LocalSession;
 }
 
+export async function recoverPrimaryAdminPassword(recoveryCode: string, newPassword: string) {
+  const code = recoveryCode.trim();
+  if (!code) throw new Error('Enter the primary administrator recovery code.');
+  if (newPassword.length < 10) throw new Error('Choose a new password with at least 10 characters.');
+  const response = await sendRequest('/api/auth/recover-admin', 'POST', {
+    userId: 'Brajraj',
+    recoveryCode: code,
+    newPassword,
+  });
+  if (response.status < 200 || response.status >= 300) {
+    const message = (response.data as any)?.error;
+    throw new Error(typeof message === 'string' ? message : 'Could not recover the primary administrator account.');
+  }
+  if (!(response.data as any)?.reset) throw new Error('The recovery service did not confirm the password reset.');
+}
+
 export async function changeAppUserId(currentPassword: string, newUserId: string) {
   const userId = newUserId.trim();
   if (!/^[a-zA-Z0-9_-]{3,32}$/.test(userId)) throw new Error('Use 3–32 letters, numbers, underscores or hyphens.');
