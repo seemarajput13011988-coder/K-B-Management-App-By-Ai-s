@@ -1862,84 +1862,100 @@ function PaymentModal({ customers, onClose, onSave }: any) {
     </Modal>
   );
 }
-function ComplaintModal({ customers, onClose, onSave }: any) {
+function TaskEvidenceUpload({ taskId, needsPhoto, needsVideo, onUploaded }: { taskId: string; needsPhoto: boolean; needsVideo: boolean; onUploaded: () => Promise<void> | void }) {
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [video, setVideo] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function uploadEvidence() {
+    setError('');
+    if ((needsPhoto && !photo) || (needsVideo && !video)) {
+      setError('Choose the missing photo and video evidence before uploading.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const attachments: EvidencePayload[] = [];
+      if (needsPhoto && photo) attachments.push(await fileToEvidencePayload(photo));
+      if (needsVideo && video) attachments.push(await fileToEvidencePayload(video));
+      await api.post('/api/tasks/' + taskId + '/media', { attachments });
+      setPhoto(null);
+      setVideo(null);
+      await onUploaded();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not upload task evidence.');
+    } finally { setBusy(false); }
+  }
+  if (!needsPhoto && !needsVideo) return null;
+  return <div className="task-evidence-upload">
+    <div><b>Completion evidence</b><small>Upload your own photo and video before marking this task completed.</small></div>
+    <div className="task-evidence-fields">
+      {needsPhoto && <label>Photo evidence (JPG / PNG / WEBP, max 2 MB)<input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={event => setPhoto(event.target.files?.[0] || null)}/>{photo && <small>{photo.name}</small>}</label>}
+      {needsVideo && <label>Video evidence (MP4 / WEBM / MOV, max 8 MB)<input type="file" accept="video/mp4,video/webm,video/quicktime,video/3gpp" capture="environment" onChange={event => setVideo(event.target.files?.[0] || null)}/>{video && <small>{video.name}</small>}</label>}
+    </div>
+    {error && <p className="task-evidence-error" role="alert">{error}</p>}
+    <button type="button" className="btn secondary compact" disabled={busy || (needsPhoto && !photo) || (needsVideo && !video)} onClick={() => void uploadEvidence()}>{busy ? 'Uploading evidence…' : 'Upload evidence'}</button>
+  </div>;
+}
+
+function ComplaintModal({ customers, staff = [], isAdmin = false, onClose, onSave }: any) {
   const [f, s] = useState<any>({
+    complaintFor: isAdmin ? 'Customer' : 'Staff',
     customerId: '',
+    staffId: '',
     subject: '',
     details: '',
     priority: 'Normal',
     status: 'Open',
     createdAt: new Date().toISOString().slice(0, 10),
   });
-  const c = customers.find((x: Customer) => x.id === f.customerId);
+  const [evidenceFiles, setEvidenceFiles] = useState<File[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [evidenceError, setEvidenceError] = useState('');
+  const customer = customers.find((x: Customer) => x.id === f.customerId);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setEvidenceError('');
+    setBusy(true);
+    try {
+      const attachments = await Promise.all(evidenceFiles.map(fileToEvidencePayload));
+      if (!isAdmin && !attachments.length) throw new Error('Attach at least one photo or video before submitting your complaint.');
+      if (isAdmin && f.complaintFor === 'Customer' && !f.customerId) throw new Error('Choose the customer for this complaint.');
+      if (isAdmin && f.complaintFor === 'Staff' && !f.staffId) throw new Error('Choose the staff member for this complaint.');
+      await onSave({
+        ...f,
+        complaintFor: isAdmin ? f.complaintFor : 'Staff',
+        customerId: isAdmin && f.complaintFor === 'Customer' ? f.customerId : undefined,
+        customerName: isAdmin && f.complaintFor === 'Customer' ? customer?.name || '' : '',
+        staffId: isAdmin && f.complaintFor === 'Staff' ? f.staffId : undefined,
+        attachments,
+      });
+    } catch (err) {
+      setEvidenceError(err instanceof Error ? err.message : 'Could not prepare complaint evidence.');
+    } finally { setBusy(false); }
+  }
   return (
-    <Modal
-      title="New complaint"
-      subtitle="Log a service issue for a customer."
-      onClose={onClose}
-    >
-      <form
-        className="form-grid"
-        onSubmit={e => {
-          e.preventDefault();
-          onSave({ ...f, customerId: f.customerId || undefined, customerName: c?.name || '' });        }}
-      >
-        <Field label="Customer (optional)" wide>
-          <select
-            value={f.customerId}
-            onChange={e => s({ ...f, customerId: e.target.value })}
-          >
-            <option value="">No specific customer / General complaint</option>
-            {customers.map((c: Customer) => (
-              <option value={c.id} key={c.id}>
-                {c.name} · {c.phone}
-              </option>
-            ))}
-          </select>
+    <Modal title="New complaint" subtitle={isAdmin ? 'Log a customer service issue or a staff-related complaint.' : 'Report a work-related issue for your staff account.'} onClose={onClose}>
+      <form className="form-grid" onSubmit={submit}>
+        {isAdmin ? <>
+          <Field label="Complaint type" wide><select value={f.complaintFor} onChange={event => s({ ...f, complaintFor: event.target.value, customerId: '', staffId: '' })}><option value="Customer">Customer complaint</option><option value="Staff">Staff complaint</option></select></Field>
+          {f.complaintFor === 'Customer' ? <Field label="Customer" wide><select required value={f.customerId} onChange={event => s({ ...f, customerId: event.target.value })}><option value="">Choose customer</option>{customers.map((item: Customer) => <option value={item.id} key={item.id}>{item.name} · {item.phone}</option>)}</select></Field> : <Field label="Staff member" wide><select required value={f.staffId} onChange={event => s({ ...f, staffId: event.target.value })}><option value="">Choose staff member</option>{staff.map((item: Staff) => <option value={item.id} key={item.id}>{item.displayName}</option>)}</select></Field>}
+        </> : <div className="form-hint wide">This complaint will be recorded against your staff account. Customer records remain hidden from staff users.</div>}
+        <Field label="Issue / subject" wide><input required maxLength={150} value={f.subject} onChange={event => s({ ...f, subject: event.target.value })} placeholder="Describe the issue briefly"/></Field>
+        <Field label="Priority"><select value={f.priority} onChange={event => s({ ...f, priority: event.target.value })}><option>Low</option><option>Normal</option><option>High</option></select></Field>
+        <Field label="Date"><input type="date" value={f.createdAt} onChange={event => s({ ...f, createdAt: event.target.value })}/></Field>
+        <Field label="Details" wide><textarea rows={3} maxLength={1500} value={f.details} onChange={event => s({ ...f, details: event.target.value })} placeholder="Describe the issue and work already completed"/></Field>
+        <Field label={isAdmin ? 'Evidence attachments (optional)' : 'Evidence photo or video (required)'} wide>
+          <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,video/3gpp" multiple onChange={event => setEvidenceFiles(Array.from(event.target.files || []).slice(0, 2))}/>
+          {evidenceFiles.map((file, index) => <small key={index}>{file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB</small>)}
+          <small>One photo up to 2 MB and one video up to 8 MB. Supported: JPG, PNG, WEBP, MP4, WEBM and MOV.</small>
         </Field>
-        <Field label="Issue / subject" wide>
-          <input
-            required
-            value={f.subject}
-            onChange={e => s({ ...f, subject: e.target.value })}
-            placeholder="e.g. Internet connection not working"
-          />
-        </Field>
-        <Field label="Priority">
-          <select
-            value={f.priority}
-            onChange={e => s({ ...f, priority: e.target.value })}
-          >
-            <option>Low</option>
-            <option>Normal</option>
-            <option>High</option>
-          </select>
-        </Field>
-        <Field label="Date">
-          <input
-            type="date"
-            value={f.createdAt}
-            onChange={e => s({ ...f, createdAt: e.target.value })}
-          />
-        </Field>
-        <Field label="Details" wide>
-          <textarea
-            rows={3}
-            value={f.details}
-            onChange={e => s({ ...f, details: e.target.value })}
-            placeholder="Describe the issue"
-          />
-        </Field>
+        {evidenceError && <p className="task-evidence-error wide" role="alert">{evidenceError}</p>}
         <div className="form-actions">
-          <button type="button" className="btn secondary" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn primary">
-            Create complaint
-          </button>
+          <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
+          <button type="submit" className="btn primary" disabled={busy}>{busy ? 'Submitting…' : 'Create complaint'}</button>
         </div>
       </form>
-      <p className="form-hint">You can log a general complaint without linking a customer, or select a customer if relevant.</p>
     </Modal>
   );
 }
