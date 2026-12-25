@@ -2182,7 +2182,7 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,rememberDevice:bool
          </span>
        </label>
        <label className="approved-remember"><input type="checkbox" checked={rememberDevice} onChange={event=>setRememberDevice(event.target.checked)}/><span>Remember this device<br/><small>Keep this account signed in on this phone.</small></span></label>
-       {msg&&<div className="approved-login-error" role="alert">{msg}</div>}
+       {msg&&<div className="approved-login-error" role="alert" aria-live="assertive" aria-atomic="true">{msg}</div>}
        <button type="submit" className="approved-login-submit" disabled={busy} aria-disabled={busy}>{busy?'Connecting to K&amp;B…':'Sign in securely'}</button>
      </form>
      <div className="approved-login-links">
