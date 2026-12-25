@@ -178,6 +178,10 @@ function protectedRoute(roles: Role[], handler: Handler): RouterMiddleware[] {
 type EvidenceInput = { fileName?: unknown; mimeType?: unknown; dataBase64?: unknown };
 async function saveEvidenceFiles(collectionName: string, parentField: string, parentId: string, user: UserRecord, rawFiles: unknown[]) {
   if (rawFiles.length > 2) throw new Error('Attach no more than one photo and one video.');
+  const mimeTypes = rawFiles.map(raw => cleanText((raw as EvidenceInput | null)?.mimeType, 100).toLowerCase());
+  if (mimeTypes.filter(type => type.startsWith('image/')).length > 1 || mimeTypes.filter(type => type.startsWith('video/')).length > 1) {
+    throw new Error('Attach no more than one photo and one video.');
+  }
   const prepared = rawFiles.map((raw, index) => {
     const file = (raw || {}) as EvidenceInput;
     const fileName = cleanText(file.fileName, 120) || ('evidence-' + (index + 1));
