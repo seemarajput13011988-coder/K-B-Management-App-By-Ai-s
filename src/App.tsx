@@ -529,6 +529,16 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       flash('Could not add complaint');
     }
   }
+  async function removePayment(payment: Payment) {
+    if (!window.confirm('Delete the payment of ' + money(payment.amount) + ' recorded for ' + payment.customerName + '? The customer ledger will be recalculated and this action will be audited.')) return;
+    try {
+      await api.delete('/api/payments/' + payment.id);
+      await load();
+      flash('Payment deleted and finance audit updated.');
+    } catch (err) {
+      flash(err instanceof Error ? err.message : 'Could not delete payment.');
+    }
+  }
   async function saveTask(data: { title: string; details: string; assignedTo: string; priority: string; dueDate: string }) {
     try {
       await api.post('/api/tasks', data);
@@ -548,6 +558,16 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       flash(err instanceof Error ? err.message : 'Could not update task');
     }
   }
+  async function removeTask(task: Task) {
+    if (!window.confirm('Delete task "' + task.title + '"? Its attached task files will also be removed and the action will be audited.')) return;
+    try {
+      await api.delete('/api/tasks/' + task.id);
+      await load();
+      flash('Task deleted.');
+    } catch (err) {
+      flash(err instanceof Error ? err.message : 'Could not delete task.');
+    }
+  }
   async function updateComplaint(item: Complaint, status: string) {
     try {
       await api.put('/api/complaints/' + item.id, { ...item, status });
@@ -555,6 +575,16 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       flash('Complaint status updated');
     } catch {
       flash('Could not update complaint');
+    }
+  }
+  async function removeComplaint(item: Complaint) {
+    if (!window.confirm('Delete complaint "' + item.subject + '"? Its uploaded complaint attachments will also be removed and the action will be audited.')) return;
+    try {
+      await api.delete('/api/complaints/' + item.id);
+      await load();
+      flash('Complaint deleted.');
+    } catch (err) {
+      flash(err instanceof Error ? err.message : 'Could not delete complaint.');
     }
   }
 
@@ -1012,6 +1042,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                     <div className="task-meta"><span><UserRound size={14}/>{isAdmin ? task.assignedToName : 'Assigned to you'}</span><span><CalendarDays size={14}/>Due {dateLabel(task.dueDate)}</span><span>Created by {task.createdByName}</span></div>
                   </div>
                   <label className="task-status-control"><span>Progress</span><select value={task.status} onChange={e => updateTask(task, e.target.value)}><option>Pending</option><option>In progress</option><option>Completed</option></select></label>
+                   {isAdmin && <button type="button" className="btn danger compact" onClick={() => removeTask(task)}>Delete</button>}
                 </article>
               ))}</div> : <Empty icon={<ClipboardList />} title={isAdmin ? 'No tasks assigned yet' : 'No work assigned yet'} text={isAdmin ? 'Create a task and assign it to an active staff member.' : 'Your administrator will assign work here when it is ready.'} action={isAdmin ? 'Assign first task' : undefined} onClick={() => setShowTask(true)} />}
             </section>
@@ -1110,7 +1141,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                 </div>
                 <span className="result-count">{payments.length} records</span>
               </div>
-              <PaymentTable rows={payments} />
+              <PaymentTable rows={payments} onDelete={removePayment} />
               {!payments.length && (
                 <Empty
                   icon={<CreditCard />}
@@ -1150,7 +1181,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
                     <span className={'priority ' + c.priority.toLowerCase()}>
                       {c.priority}
                     </span>
-                    {isAdmin ? <select aria-label="Complaint status" value={c.status} onChange={e => updateComplaint(c, e.target.value)}><option>Open</option><option>In progress</option><option>Resolved</option></select> : <span className="status inactive">{c.status}</span>}
+                    {isAdmin ? <><select aria-label="Complaint status" value={c.status} onChange={e => updateComplaint(c, e.target.value)}><option>Open</option><option>In progress</option><option>Resolved</option></select><button type="button" className="btn danger compact" onClick={() => removeComplaint(c)}>Delete</button></> : <span className="status inactive">{c.status}</span>}
                   </div>
                 ))}
               </div>
@@ -1427,7 +1458,7 @@ function CustomerTable({ rows, onView, onEdit, onDelete }: any) {
     </div>
   );
 }
-function PaymentTable({ rows }: any) {
+function PaymentTable({ rows, onDelete }: { rows: Payment[]; onDelete: (payment: Payment) => void }) {
   return (
     <div className="table-wrap payment-table-wrap">
       <table>
@@ -1439,6 +1470,7 @@ function PaymentTable({ rows }: any) {
             <th>DATE</th>
             <th>AMOUNT</th>
             <th>STATUS</th>
+             <th>ACTIONS</th>
           </tr>
         </thead>
         <tbody>
@@ -1453,6 +1485,11 @@ function PaymentTable({ rows }: any) {
               <td className="amount">{money(p.amount)}</td>
               <td>
                 <span className="status active">Paid</span>
+               </td>
+               <td><button type="button" className="btn danger compact" onClick={() => onDelete(p)}>Delete</button></td>
+             </tr>
+             {/* payment row */}
+             <tr key={p.id}>
               </td>
             </tr>
           ))}
