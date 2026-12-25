@@ -43,8 +43,10 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-KB-Data-Namespace'],
 }));
-// The admin-only media upload endpoint accepts a bounded MP4 payload; all other API JSON remains capped at 8 MB.
+// Evidence uploads are base64 encoded. One 2 MB photo plus one 8 MB video stays under this 16 MB JSON ceiling.
+ // Other APIs retain the smaller 8 MB request limit; the admin-only portal video route has its own bounded limit.
 app.use('/api/admin/video', express.json({ limit: '42mb' }));
+app.use(['/api/tasks', '/api/complaints'], express.json({ limit: '16mb' }));
 app.use(express.json({ limit: '8mb' }));
 
 // The QA app explicitly opts into a separate qa__ Firestore namespace.
