@@ -11,7 +11,7 @@ import InstallationsWorkspace from './InstallationsWorkspace';
 import CalendarWorkspace from './CalendarWorkspace';
 import { useAppPreferences } from './appPreferences';
 import { acknowledgeOtaBundle, checkForOtaUpdate, reloadForOtaUpdate } from './lib/ota';
-import { api as client, changeAppPassword, changeAppUserId, signInAppUser, signOutAppUser, submitStaffRegistrationRequest, getStaffRegistrationStatus } from './lib/api';
+import { api as client, changeAppPassword, changeAppUserId, signInAppUser, recoverPrimaryAdminPassword, signOutAppUser, submitStaffRegistrationRequest, getStaffRegistrationStatus } from './lib/api';
 import {
   Activity,
   Bell,
@@ -2061,6 +2061,13 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,rememberDevice:bool
  const [registrationBusy,setRegistrationBusy]=useState(false);
  const [registrationMessage,setRegistrationMessage]=useState('');
  const [registrationError,setRegistrationError]=useState(false);
+ const [recoveryOpen,setRecoveryOpen]=useState(false);
+ const [recoveryCode,setRecoveryCode]=useState('');
+ const [recoveryPassword,setRecoveryPassword]=useState('');
+ const [recoveryConfirmation,setRecoveryConfirmation]=useState('');
+ const [recoveryBusy,setRecoveryBusy]=useState(false);
+ const [recoveryMessage,setRecoveryMessage]=useState('');
+ const [recoveryError,setRecoveryError]=useState(false);
  const [registrationStatus,setRegistrationStatus]=useState<{status:'pending'|'approved'|'rejected';createdAt:string;reviewedAt?:string|null;reviewedByName?:string|null}|null>(null);
  useEffect(()=>{
    let stopped=false;
@@ -2082,6 +2089,20 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,rememberDevice:bool
    try{await onLogin(id,pw,rememberDevice);}
    catch(error){setMsg(error instanceof Error?error.message:'Sign-in failed. Check your details and try again.');}
    finally{setBusy(false);}
+ }
+ async function submitRecovery(event:FormEvent){
+   event.preventDefault();
+   setRecoveryMessage('');setRecoveryError(false);
+   if(recoveryPassword!==recoveryConfirmation){setRecoveryMessage('The new passwords do not match.');setRecoveryError(true);return;}
+   setRecoveryBusy(true);
+   try{
+     await recoverPrimaryAdminPassword(recoveryCode,recoveryPassword);
+     setRecoveryMessage('Primary administrator password reset successfully. Sign in with Brajraj and the new password.');
+     setRecoveryCode('');setRecoveryPassword('');setRecoveryConfirmation('');
+   }catch(error){
+     setRecoveryMessage(error instanceof Error?error.message:'Could not reset the primary administrator password.');
+     setRecoveryError(true);
+   }finally{setRecoveryBusy(false);}
  }
  async function submitRegistration(){
    setRegistrationBusy(true);setRegistrationMessage('');setRegistrationError(false);
@@ -2124,8 +2145,17 @@ function LoginScreen({onLogin}:{onLogin:(id:string,pw:string,rememberDevice:bool
        <button type="submit" className="approved-login-submit" disabled={busy} aria-disabled={busy}>{busy?'Connecting to K&amp;B…':'Sign in securely'}</button>
      </form>
      <div className="approved-login-links">
-       <button type="button" onClick={()=>setMsg('For a password reset, contact your K&B administrator. No demo or shared passwords are used.')}>Forgot password?</button>
+       <button type="button" onClick={()=>{setRecoveryOpen(value=>!value);setMsg('');setRecoveryMessage('');}}>{recoveryOpen?'Close password recovery':'Forgot password?'}</button>
      </div>
+     {recoveryOpen&&<form className="approved-login-recovery" onSubmit={submitRecovery}>
+       <b>Primary administrator recovery</b>
+       <p>This recovery option is only for the primary Brajraj administrator account. It requires the private recovery code configured for the K&amp;B server.</p>
+       <label>Administrator recovery code<input type="password" autoComplete="off" required value={recoveryCode} onChange={event=>setRecoveryCode(event.target.value)} placeholder="Enter recovery code"/></label>
+       <label>New password<input type="password" autoComplete="new-password" required minLength={10} maxLength={128} value={recoveryPassword} onChange={event=>setRecoveryPassword(event.target.value)} placeholder="At least 10 characters"/></label>
+       <label>Confirm new password<input type="password" autoComplete="new-password" required minLength={10} maxLength={128} value={recoveryConfirmation} onChange={event=>setRecoveryConfirmation(event.target.value)} placeholder="Enter the new password again"/></label>
+       <button type="submit" className="btn primary" disabled={recoveryBusy}>{recoveryBusy?'Resetting…':'Reset primary admin password'}</button>
+       {recoveryMessage&&<div className={recoveryError?'approved-login-error':'form-hint'} role="status">{recoveryMessage}</div>}
+     </form>}
      <div className="approved-login-request">
        <details open={registrationOpen} onToggle={event=>setRegistrationOpen((event.currentTarget as HTMLDetailsElement).open)}>
          <summary>Request staff access</summary>
