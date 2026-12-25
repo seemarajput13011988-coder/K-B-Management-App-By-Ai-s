@@ -1,4 +1,5 @@
 import { router, json, error, db, secrets, firestore, FieldValue, firebaseAuth, firebaseStorage } from './firestore-adapter.js';
+import { staffVisitSummary } from './route-path.js';
 import type { RouterMiddleware } from './firestore-adapter.js';
 import { attendanceAbsenceDecision, canStaffAccessComplaint, computeShiftDeadline, isConfirmedGpsLossReason, isFreshLocationTimestamp, isGpsGraceExemptHolidayStatus, isValidDateRange, staffComplaintSummary, storageObjectPath } from './route-path.js';
 import { isValidPortalConnectionRequest, isValidPortalPlanChangeRequest, isValidPortalComplaintInput, isValidPortalImageSignature, isValidPortalRequestReference, normalizeVerifiedIndianPhone } from './portal-validation.js';
@@ -1591,7 +1592,7 @@ export const handler = router({
     return id ? json({ id, ...record }, 201) : error('Could not create customer.', 500);
   }),
 
-  'PUT /api/customers/:id': protectedRoute(['admin', 'staff'], async ({ params, body }, user) => {
+  'PUT /api/customers/:id': protectedRoute(['admin'], async ({ params, body }, user) => {
     const input = (body || {}) as Customer;
     const [existing] = await db.get<Customer>('customers', [params.id], { consistent: true });
     if (!existing) return error('Customer not found.', 404);
@@ -3037,7 +3038,10 @@ export const handler = router({
 
   'GET /api/visits': protectedRoute(['admin', 'staff'], async (_ctx, user) => {
     const result = await db.list<Record<string, unknown>>('visits', { limit: 300 });
-    return json({ items: user.role === 'admin' ? result.items : result.items.filter(item => item.staffId === user.id) });
+    const items = user.role === 'admin'
+      ? result.items
+      : result.items.filter(item => item.staffId === user.id).map(item => staffVisitSummary(item));
+    return json({ items });
   }),
 
   'POST /api/visits': protectedRoute(['staff'], async ({ body }, user) => {
