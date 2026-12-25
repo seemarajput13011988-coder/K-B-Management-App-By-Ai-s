@@ -100,8 +100,11 @@ try {
   }
   await staffPage.locator('.approved-bottom-nav').getByRole('button', { name: 'Complaints' }).tap();
   await staffPage.getByRole('heading', { name: 'Complaints' }).waitFor({ timeout: 10000 });
-  await staffPage.locator('.approved-bottom-nav').getByRole('button', { name: 'My Day' }).tap();
-  await staffPage.getByRole('heading', { name: 'My Day' }).waitFor({ timeout: 10000 });
+  await staffPage.locator('.approved-bottom-nav').getByRole('button', { name: 'My Day' }).click();
+  await staffPage.waitForFunction(() => document.querySelector('.page-heading h1')?.textContent?.trim() === 'My Day', null, { timeout: 10000 }).catch(async error => {
+    const currentHeading = await staffPage.locator('.page-heading h1').textContent().catch(() => 'missing');
+    throw new Error('Staff bottom navigation did not open My Day; current heading: ' + currentHeading + '. ' + error.message);
+  });
   await delay(500);
   if (staffForbiddenRequests.length) throw new Error('Staff session called admin-only APIs: ' + [...new Set(staffForbiddenRequests)].join(', '));
   console.log('PASS: staff sign-in loads its workspace without customer, payment, roster, visit or location APIs; restricted workspaces are hidden and Complaints/My Day remain available.');
