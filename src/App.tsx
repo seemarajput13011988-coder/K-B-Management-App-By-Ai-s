@@ -789,12 +789,12 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
             </section>
           )}
           {page === 'Calendar' && <CalendarWorkspace tasks={tasks} attendance={attendanceRecords} isAdmin={isAdmin} />}
-          {page === (isAdmin ? 'Team Operations' : 'My Day') && <StaffOperations session={session} customers={customers} flash={flash} refreshTick={syncTick} />}
+          {page === (isAdmin ? 'Team Operations' : 'My Day') && <StaffOperations session={session} flash={flash} refreshTick={syncTick} />}
           {page === 'Finance & Billing' && isAdmin && <FinanceWorkspace session={session} customers={customers} payments={payments} flash={flash} refreshTick={syncTick} />}
           {page === 'Subscriptions' && isAdmin && <SubscriptionWorkspace customers={customers} plans={plans} isAdmin={isAdmin} flash={flash} refreshTick={syncTick} />}
           {page === 'Inventory' && isAdmin && <InventoryWorkspace isAdmin={isAdmin} flash={flash} refreshTick={syncTick} />}
           {page === 'Installations' && isAdmin && <InstallationsWorkspace customers={customers} staff={staff} isAdmin={isAdmin} flash={flash} refreshTick={syncTick} />}
-          {page === 'Overview' && !isAdmin && <StaffOperations session={session} customers={customers} flash={flash} compact refreshTick={syncTick} />}
+          {page === 'Overview' && !isAdmin && <StaffOperations session={session} flash={flash} compact refreshTick={syncTick} />}
 
           {page === 'Overview' && (
             <>
