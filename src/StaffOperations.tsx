@@ -481,6 +481,18 @@ export default function StaffOperations({ session, flash, compact = false, refre
     catch(err){flash(err instanceof Error?err.message:'Could not update administrator.');}
     finally{setBusy(false);}
   }
+  async function deleteAdminAccount(item:{id:string;displayName:string;userId:string}) {
+    if (item.userId.toLowerCase() === 'brajraj' || item.id === session.user.id) return;
+    if (!window.confirm('Permanently remove administrator account "' + item.displayName + '"? Its active sessions will be revoked. The primary owner account is protected.')) return;
+    setBusy(true);
+    try {
+      await request('delete', '/api/admins/' + item.id);
+      await refresh();
+      flash('Administrator account deleted and active sessions revoked.');
+    } catch (err) {
+      flash(err instanceof Error ? err.message : 'Could not delete administrator account.');
+    } finally { setBusy(false); }
+  }
   async function correctAttendance(event:FormEvent) {
     event.preventDefault(); if(!attendanceCorrection?.reason.trim())return; setBusy(true);
     try{await request('put','/api/attendance/'+attendanceCorrection.id+'/day-type',{dayType:attendanceCorrection.dayType,reason:attendanceCorrection.reason});setAttendanceCorrection(null);await refresh();flash('Attendance corrected and audit logged.');}
@@ -556,7 +568,7 @@ export default function StaffOperations({ session, flash, compact = false, refre
         <input required minLength={12} type="password" autoComplete="new-password" placeholder="Temporary password (12+ characters)" value={adminForm.password} onChange={e=>setAdminForm({...adminForm,password:e.target.value})}/>
         <button className="btn primary" disabled={busy}>Add administrator</button>
       </form>
-      <div className="ops-location-list">{admins.map(item=><article className="ops-location-card" key={item.id}><div className="ops-person"><span className="avatar">{item.displayName.slice(0,2).toUpperCase()}</span><div><b>{item.displayName}</b><small>{item.userId} · {item.userId.toLowerCase()==='brajraj'?'Primary owner':'Administrator'}</small></div></div><div className="ops-location-detail"><span className={item.active?'ops-pill is-live':'ops-pill is-idle'}>{item.active?'ACTIVE':'DISABLED'}</span>{item.userId.toLowerCase()!=='brajraj' && <button className={'btn compact '+(item.active?'danger':'secondary')} disabled={busy} onClick={()=>updateAdminAccount(item,!item.active)}>{item.active?'Deactivate':'Reactivate'}</button>}</div></article>)}</div>
+      <div className="ops-location-list">{admins.map(item=><article className="ops-location-card" key={item.id}><div className="ops-person"><span className="avatar">{item.displayName.slice(0,2).toUpperCase()}</span><div><b>{item.displayName}</b><small>{item.userId} · {item.userId.toLowerCase()==='brajraj'?'Primary owner':'Administrator'}</small></div></div><div className="ops-location-detail"><span className={item.active?'ops-pill is-live':'ops-pill is-idle'}>{item.active?'ACTIVE':'DISABLED'}</span>{item.userId.toLowerCase()!=='brajraj' && <><button className={'btn compact '+(item.active?'danger':'secondary')} disabled={busy} onClick={()=>updateAdminAccount(item,!item.active)}>{item.active?'Deactivate':'Reactivate'}</button><button className="btn danger compact" disabled={busy || item.id === session.user.id} onClick={()=>deleteAdminAccount(item)}>Delete</button></>}</div></article>)}</div>
     </section>}
 
     {admin && <section className="panel ops-panel">
