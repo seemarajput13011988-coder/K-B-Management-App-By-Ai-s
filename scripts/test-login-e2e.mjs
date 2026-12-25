@@ -120,7 +120,7 @@ try {
     if (staffWorkspaceText.includes(restrictedLabel)) throw new Error('Staff workspace exposed restricted section: ' + restrictedLabel);
   }
   await staffPage.locator('.approved-bottom-nav').getByRole('button', { name: 'Complaints' }).tap();
-  await staffPage.getByRole('heading', { name: 'Complaints' }).waitFor({ timeout: 10000 });
+  await staffPage.waitForFunction(() => document.querySelector('.page-heading h1')?.textContent?.trim() === 'Complaints', null, { timeout: 10000 });
   const myDayButton = staffPage.locator('.approved-bottom-nav').getByRole('button', { name: 'My Day' });
   await myDayButton.scrollIntoViewIfNeeded();
   const myDayBefore = await myDayButton.evaluate(element => {
