@@ -100,10 +100,18 @@ try {
   }
   await staffPage.locator('.approved-bottom-nav').getByRole('button', { name: 'Complaints' }).tap();
   await staffPage.getByRole('heading', { name: 'Complaints' }).waitFor({ timeout: 10000 });
-  await staffPage.locator('.approved-bottom-nav').getByRole('button', { name: 'My Day' }).click();
+  const myDayButton = staffPage.locator('.approved-bottom-nav').getByRole('button', { name: 'My Day' });
+  await myDayButton.scrollIntoViewIfNeeded();
+  const myDayBefore = await myDayButton.evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    return { text: element.textContent, className: element.className, disabled: element.disabled, rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }, viewport: { width: innerWidth, height: innerHeight } };
+  });
+  console.log('DEBUG My Day navigation before tap: ' + JSON.stringify(myDayBefore));
+  await myDayButton.tap();
   await staffPage.waitForFunction(() => document.querySelector('.page-heading h1')?.textContent?.trim() === 'My Day', null, { timeout: 10000 }).catch(async error => {
     const currentHeading = await staffPage.locator('.page-heading h1').textContent().catch(() => 'missing');
-    throw new Error('Staff bottom navigation did not open My Day; current heading: ' + currentHeading + '. ' + error.message);
+    const navState = await staffPage.locator('.approved-bottom-nav button').evaluateAll(elements => elements.map(element => ({ text: element.textContent, className: element.className, rect: (() => { const r = element.getBoundingClientRect(); return { x:r.x,y:r.y,width:r.width,height:r.height }; })() })));
+    throw new Error('Staff bottom navigation did not open My Day; current heading: ' + currentHeading + '; nav: ' + JSON.stringify(navState) + '. ' + error.message);
   });
   await delay(500);
   if (staffForbiddenRequests.length) throw new Error('Staff session called admin-only APIs: ' + [...new Set(staffForbiddenRequests)].join(', '));
