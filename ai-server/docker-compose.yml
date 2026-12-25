@@ -1,0 +1,26 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: kb-ai-model
+    restart: unless-stopped
+    volumes:
+      - kb_ollama_data:/root/.ollama
+    # Keep the model API inside the Docker network; never publish 11434 publicly.
+
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kb-ai-private-gateway
+    restart: unless-stopped
+    depends_on:
+      - ollama
+    environment:
+      PORT: "11435"
+      OLLAMA_URL: "http://ollama:11434"
+      KB_AI_INTERNAL_TOKEN: ${KB_AI_INTERNAL_TOKEN:?Create a private token in the local .env file}
+    ports:
+      - "127.0.0.1:11435:11435"
+
+volumes:
+  kb_ollama_data:

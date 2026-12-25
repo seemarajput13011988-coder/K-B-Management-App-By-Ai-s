@@ -2,6 +2,19 @@ name: Deploy K&B Management Nexus to Firebase Hosting
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - render-backend-migration
+    paths:
+      - 'src/**'
+      - 'index.html'
+      - 'package.json'
+      - 'vite.config.*'
+      - 'firebase.json'
+      - '.firebaserc'
+      - 'firestore.rules'
+      - 'scripts/**'
+      - '.github/workflows/firebase-hosting-deploy.yml'
 
 permissions:
   contents: read
@@ -13,7 +26,7 @@ jobs:
       - name: Check out migration branch
         uses: actions/checkout@v4
         with:
-          ref: firebase-migration
+          ref: render-backend-migration
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -33,16 +46,46 @@ jobs:
           VITE_FIREBASE_STORAGE_BUCKET: kandb-net-sevice.firebasestorage.app
           VITE_FIREBASE_MESSAGING_SENDER_ID: '847932976304'
           VITE_FIREBASE_APP_ID: '1:847932976304:web:87148565df2a329a5f9f75'
-          VITE_FIREBASE_FUNCTIONS_URL: https://asia-south1-kandb-net-sevice.cloudfunctions.net/api
-          VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
+          VITE_API_BASE_URL: https://kandb-management-nexus-api-zv7f.onrender.com
         run: |
           npx tsc --noEmit
           npm run build
 
+      - name: Configure Firebase service account for Firestore rules
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KANDB_NET_SEVICE }}
+        run: |
+          set -euo pipefail
+          test -n "$FIREBASE_SERVICE_ACCOUNT_JSON" || (echo "Missing Firebase deployment service account secret." && exit 1)
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-service-account.json"
+          node -e "const fs=require('node:fs'); const c=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/firebase-service-account.json','utf8')); if(c.type!=='service_account'||c.project_id!=='kandb-net-sevice') throw new Error('Firebase service account project mismatch.'); console.log('Firebase deployment identity validated.');"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
+
+      - name: Configure Firebase Phone Authentication for the Customer Nexus portal
+        id: configure_phone_auth
+        run: node scripts/configure-firebase-phone-auth.mjs
+
+      - name: Verify the intended Management Nexus Hosting site
+        run: npx --yes firebase-tools hosting:sites:get kandbnexus --project kandb-net-sevice --non-interactive
+
+      - name: Attempt Firestore rules deployment
+        id: deploy_firestore_rules
+        continue-on-error: true
+        run: npx --yes firebase-tools deploy --only firestore:rules --project kandb-net-sevice --non-interactive
+
+      - name: Report Firestore rules deployment status
+        if: steps.deploy_firestore_rules.outcome == 'failure'
+        run: |
+          echo "::warning::Firestore rules were not deployed. The service account needs Firebase Rules Admin permission (firebaserules.rulesets.create and firebaserules.releases.create). Do not weaken rules to bypass this permission."
+          echo "## Firestore rules deployment" >> "$GITHUB_STEP_SUMMARY"
+          echo "The Hosting release can proceed, but Firestore rules were not deployed. Grant Firebase Rules Admin to the configured service account and rerun this workflow." >> "$GITHUB_STEP_SUMMARY"
+
       - name: Deploy production Hosting site
+        if: ${{ success() && steps.deploy_firestore_rules.outcome != 'cancelled' }}
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KANDB_NET_SEVICE }}
           projectId: kandb-net-sevice
+          target: management
           channelId: live
