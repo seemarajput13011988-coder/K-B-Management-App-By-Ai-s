@@ -1,7 +1,7 @@
 import { router, json, error, db, secrets, firestore, FieldValue, firebaseAuth, firebaseStorage } from './firestore-adapter.js';
 import { staffVisitSummary } from './route-path.js';
 import type { RouterMiddleware } from './firestore-adapter.js';
-import { attendanceAbsenceDecision, canStaffAccessComplaint, computeShiftDeadline, isConfirmedGpsLossReason, isFreshLocationTimestamp, isGpsGraceExemptHolidayStatus, isValidDateRange, staffComplaintSummary, storageObjectPath } from './route-path.js';
+import { attendanceAbsenceDecision, canStaffAccessComplaint, computeShiftDeadline, isConfirmedGpsLossReason, isFreshLocationTimestamp, isGpsGraceExemptHolidayStatus, isValidDateRange, requestDataNamespace, staffComplaintSummary, storageObjectPath } from './route-path.js';
 import { isValidPortalConnectionRequest, isValidPortalPlanChangeRequest, isValidPortalComplaintInput, isValidPortalImageSignature, isValidPortalRequestReference, normalizeVerifiedIndianPhone } from './portal-validation.js';
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 const notifySubscribers = async (..._args: unknown[]) => undefined; // Live updates are refreshed through the authenticated API.
@@ -329,6 +329,35 @@ async function signIn(userId: string, password: string) {
   if (!user || !user.active) return null;
   if (!equalSecret(hashPassword(password, user.salt), user.passwordHash)) return null;
   return user;
+}
+
+/**
+ * QA APKs use a physically separate Firestore namespace. Authenticate an
+ * existing K&B account against production credentials, then mirror only that
+ * account record into QA so its session and all subsequent data remain isolated.
+ * No production collection is written by this preview sign-in path.
+ */
+async function signInForRequest(userId: string, password: string) {
+  const namespace = requestDataNamespace.getStore() || 'production';
+  const localUser = await signIn(userId, password);
+  if (localUser || namespace !== 'preview') return localUser;
+
+  const productionUser = await requestDataNamespace.run('production', () => signIn(userId, password));
+  if (!productionUser) return null;
+
+  const record = { ...productionUser } as unknown as Record<string, unknown>;
+  const [existing] = await db.get<UserRecord>('users', [productionUser.id]);
+  if (existing) {
+    await db.tx.update('users', [{ id: productionUser.id, record }], { patch: false });
+  } else {
+    const [created] = await db.tx.add('users', [record]);
+    if (!created) {
+      // A simultaneous first login may have created the same mirror. Refresh it
+      // from the validated production record before issuing the preview session.
+      await db.tx.update('users', [{ id: productionUser.id, record }], { patch: false });
+    }
+  }
+  return productionUser;
 }
 
 
@@ -1330,7 +1359,7 @@ export const handler = router({
     const password = typeof input.password === 'string' ? input.password : '';
     if (!userId || password.length < 1) return error('Enter your user ID and password.', 400);
     try {
-      const user = await signIn(userId, password);
+      const user = await signInForRequest(userId, password);
       if (!user) return error('The user ID or password is incorrect.', 401);
       const session = await createSession(user);
       return json({ ...session, user: safeUser(user) });
