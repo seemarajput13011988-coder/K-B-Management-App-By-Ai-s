@@ -1470,27 +1470,19 @@ function PaymentTable({ rows, onDelete }: { rows: Payment[]; onDelete: (payment:
             <th>DATE</th>
             <th>AMOUNT</th>
             <th>STATUS</th>
-             <th>ACTIONS</th>
+            <th>ACTIONS</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((p: Payment) => (
-            <tr key={p.id}>
-              <td>
-                <b>{p.customerName}</b>
-              </td>
-              <td>{p.month}</td>
-              <td>{p.method}</td>
-              <td>{dateLabel(p.paidAt)}</td>
-              <td className="amount">{money(p.amount)}</td>
-              <td>
-                <span className="status active">Paid</span>
-               </td>
-               <td><button type="button" className="btn danger compact" onClick={() => onDelete(p)}>Delete</button></td>
-             </tr>
-             {/* payment row */}
-             <tr key={p.id}>
-              </td>
+          {rows.map(payment => (
+            <tr key={payment.id}>
+              <td><b>{payment.customerName}</b></td>
+              <td>{payment.month}</td>
+              <td>{payment.method}</td>
+              <td>{dateLabel(payment.paidAt)}</td>
+              <td className="amount">{money(payment.amount)}</td>
+              <td><span className="status active">Paid</span></td>
+              <td><button type="button" className="btn danger compact" onClick={() => onDelete(payment)}>Delete</button></td>
             </tr>
           ))}
         </tbody>
