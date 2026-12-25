@@ -61,6 +61,51 @@ try {
   await failurePage.getByRole('alert').getByText('Invalid test credentials.').waitFor({ timeout: 10000 });
   console.log('PASS: rejected login displays a visible error and does not silently fail.');
   await context.close();
+
+  const staffContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const staffPage = await staffContext.newPage();
+  const staffForbiddenRequests = [];
+  const forbiddenStaffPaths = new Set([
+    '/api/customers', '/api/payments', '/api/plans', '/api/staff', '/api/admins',
+    '/api/locations', '/api/locations/history', '/api/visits', '/api/inventory',
+    '/api/installations', '/api/subscriptions'
+  ]);
+  await staffPage.route('**/api/**', async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/api/auth/login') {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+        token: 'qa-browser-staff-session-token', expiresAt: Date.now() + 3600000,
+        user: { id: 'qa-staff', userId: 'qa-staff', displayName: 'QA Staff', role: 'staff', active: true }
+      }) });
+      return;
+    }
+    if (forbiddenStaffPaths.has(url.pathname)) {
+      staffForbiddenRequests.push(url.pathname);
+      await route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ error: 'Forbidden in staff QA test.' }) });
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [] }) });
+  });
+  await staffPage.goto(base, { waitUntil: 'domcontentloaded' });
+  await staffPage.waitForTimeout(2600);
+  await staffPage.locator('input[autocomplete="username"]').fill('qa-staff');
+  await staffPage.locator('input[autocomplete="current-password"]').fill('qa-password-for-browser-test');
+  await staffPage.getByRole('button', { name: 'Sign in securely' }).tap();
+  await staffPage.getByText('Your work at a glance', { exact: true }).waitFor({ timeout: 10000 });
+  await staffPage.getByRole('button', { name: 'More' }).tap();
+  await staffPage.getByText('All workspaces', { exact: true }).waitFor({ timeout: 10000 });
+  const staffWorkspaceText = (await staffPage.locator('.approved-more-tile').allTextContents()).join(' ');
+  for (const restrictedLabel of ['Customers', 'Payments', 'Installations', 'Subscriptions', 'Inventory', 'Finance & Billing', 'Admin Accounts', 'Staff', 'Plans & Pricing', 'Team Operations']) {
+    if (staffWorkspaceText.includes(restrictedLabel)) throw new Error('Staff workspace exposed restricted section: ' + restrictedLabel);
+  }
+  await staffPage.locator('.approved-bottom-nav').getByRole('button', { name: 'Complaints' }).tap();
+  await staffPage.getByRole('heading', { name: 'Complaints' }).waitFor({ timeout: 10000 });
+  await staffPage.locator('.approved-bottom-nav').getByRole('button', { name: 'My Day' }).tap();
+  await staffPage.getByRole('heading', { name: 'My Day' }).waitFor({ timeout: 10000 });
+  await delay(500);
+  if (staffForbiddenRequests.length) throw new Error('Staff session called admin-only APIs: ' + [...new Set(staffForbiddenRequests)].join(', '));
+  console.log('PASS: staff sign-in loads its workspace without customer, payment, roster, visit or location APIs; restricted workspaces are hidden and Complaints/My Day remain available.');
+  await staffContext.close();
 } finally {
   if (browser) await browser.close();
   server.kill('SIGTERM');
