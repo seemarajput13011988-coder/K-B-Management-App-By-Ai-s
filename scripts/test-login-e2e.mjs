@@ -181,7 +181,7 @@ try {
 
   await staffPage.locator('.approved-bottom-nav').getByRole('button', { name: 'Complaints' }).tap();
   await staffPage.waitForFunction(() => document.querySelector('.page-heading h1')?.textContent?.trim() === 'Complaints', null, { timeout: 10000 });
-  await staffPage.getByRole('button', { name: 'New complaint' }).tap();
+  await staffPage.locator('.page-heading').getByRole('button', { name: 'New complaint' }).tap();
   await staffPage.getByLabel('Issue / subject').fill('QA staff evidence complaint');
   await staffPage.locator('.modal input[type="file"]').setInputFiles({ name: 'complaint-photo.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('qa-complaint-evidence') });
   await staffPage.getByRole('button', { name: 'Create complaint' }).tap();
