@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canStaffAccessComplaint, hasAdminManagementAccess, staffComplaintSummary } from './route-path.js';
+import { canStaffAccessComplaint, hasAdminManagementAccess, staffComplaintSummary, staffVisitSummary } from './route-path.js';
 
 test('primary owner legacy super-admin flag retains admin-management access', () => {
   assert.equal(hasAdminManagementAccess({ role: 'admin', isSuperAdmin: true }), true);
@@ -39,4 +39,19 @@ test('staff complaint response omits customer identity, locations, finances and 
   });
   assert.deepEqual(Object.keys(safe).sort(), ['attachments','createdAt','details','id','priority','status','subject']);
   assert.deepEqual(safe.attachments, [{ mediaId: 'media-a', mimeType: 'image/jpeg', size: 100, createdAt: 'now' }]);
+});
+
+test('staff visit history omits customer identity, contact details, staff metadata and precise location', () => {
+  const safe = staffVisitSummary({
+    id: 'visit-a', customerId: 'customer-a', customerName: 'Private Customer',
+    phone: '9999999999', address: 'Private address', latitude: 1, longitude: 2,
+    staffId: 'staff-a', staffName: 'Worker A',
+    purpose: 'Router check', notes: 'Checked the assigned service issue',
+    visitedAt: '2026-12-24T10:00:00.000Z',
+  });
+  assert.deepEqual(Object.keys(safe).sort(), ['id', 'notes', 'purpose', 'visitedAt']);
+  assert.equal(safe.customerName, undefined);
+  assert.equal(safe.phone, undefined);
+  assert.equal(safe.address, undefined);
+  assert.equal(safe.latitude, undefined);
 });
