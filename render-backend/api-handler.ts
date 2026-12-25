@@ -522,6 +522,9 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
       const password = typeof input.password === 'string' ? input.password : '';
       if (!userId || !password) { send(res, 400, { error: 'Enter your user ID and password.' }); return; }
       let matches = (await list('users')).filter(item => String(item.userId || '').toLowerCase() === userId.toLowerCase());
+      let previewSourceMatches = 0;
+      let previewCredentialVerified = false;
+      let previewMirrorCreated = false;
 
       // A preview login begins with an empty QA database. Mirror only the
       // authenticated account identity from production after its existing salted
@@ -533,6 +536,7 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
           String(item.userId || '').toLowerCase() === userId.toLowerCase() &&
           item.active === true && ['admin', 'staff'].includes(String(item.role))
         );
+        previewSourceMatches = sourceMatches.length;
         if (sourceMatches.length === 1) {
           const source = sourceMatches[0];
           const sourcePasswordMatches = Boolean(source.salt && source.passwordHash &&
@@ -542,6 +546,7 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
             (process.env.ADMIN_INITIAL_PASSWORD || '').length >= 10 &&
             equalSecret(password, process.env.ADMIN_INITIAL_PASSWORD || '');
           if (sourcePasswordMatches || ownerBootstrapMatches) {
+            previewCredentialVerified = true;
             const previewRef = db.collection('users').doc(String(source.id));
             await db.runTransaction(async transaction => {
               const existingPreviewUser = await transaction.get(previewRef);
@@ -561,6 +566,7 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
                 createdAt: now(),
                 qaMirroredAt: now(),
               });
+              previewMirrorCreated = true;
             });
             matches = (await list('users')).filter(item => String(item.userId || '').toLowerCase() === userId.toLowerCase());
           }
@@ -570,7 +576,11 @@ export async function apiHandler(req: any, res: any, next?: (error?: any) => voi
       const authTrace = (result: string, matchedAccounts = matches.length, bootstrapConfigured = Boolean((process.env.ADMIN_INITIAL_PASSWORD || '').length >= 10), existingAdminPresent?: boolean) => {
         // Never log usernames, passwords, hashes, salts, or request bodies.
         console.info('[AUTH_DIAGNOSTIC]', JSON.stringify({
-          principal: authPrincipal, matchedAccounts, bootstrapConfigured,
+          principal: authPrincipal, namespace: requestDataNamespace.getStore() || 'production',
+          matchedAccounts, bootstrapConfigured,
+          ...(requestDataNamespace.getStore() === 'preview' ? {
+            previewSourceMatches, previewCredentialVerified, previewMirrorCreated,
+          } : {}),
           ...(typeof existingAdminPresent === 'boolean' ? { existingAdminPresent } : {}),
           result,
         }));
